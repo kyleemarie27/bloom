@@ -54,6 +54,11 @@ createServer(async (req, res) => {
     url.pathname = "/api/logs";
     url.searchParams.set("oura", ouraStep[1]);
   }
+  // And /api/goals → /api/settings?goals=1.
+  if (url.pathname === "/api/goals") {
+    url.pathname = "/api/settings";
+    url.searchParams.set("goals", "1");
+  }
   const name = url.pathname.replace(/^\/api\//, "").replace(/[^a-z-]/g, "");
   const file = new URL(`../api/${name}.ts`, import.meta.url);
   if (!name || name.startsWith("_") || !existsSync(file)) {

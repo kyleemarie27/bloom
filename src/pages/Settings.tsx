@@ -3,6 +3,7 @@ import { prettyDate } from "../../shared/dates";
 import { api, type ImportBatch } from "../lib/api";
 import { activePregnancy } from "../../shared/pregnancy";
 import { MemoryCard } from "../components/MemoryCard";
+import { GoalsSettings } from "../components/Goals";
 import { OuraSettings } from "../components/OuraSettings";
 import { ReferenceSettings } from "../components/LhUpload";
 import { DEFAULT_WAIT_LIST, namesOf } from "../../shared/types";
@@ -10,13 +11,17 @@ import { PregnancySettings } from "../components/PregnancySettings";
 import { SecuritySettings } from "../components/SecuritySettings";
 import { useStore } from "../lib/store";
 
-export function SettingsPage() {
-  const { settings, setSettings, reload, setAuthed, aiEnabled, role } = useStore();
+export function SettingsPage({ focus }: { focus?: string }) {
+  const { settings, setSettings, reload, setAuthed, aiEnabled, role, goals } = useStore();
   const [form, setForm] = useState(settings);
   const [saved, setSaved] = useState(false);
   const [batches, setBatches] = useState<ImportBatch[]>([]);
 
   useEffect(() => setForm(settings), [settings]);
+  // #/settings/goals (from Today's goal line) opens on the Goals card.
+  useEffect(() => {
+    if (focus && goals) document.getElementById(focus)?.scrollIntoView({ block: "start" });
+  }, [focus, !!goals]);
   useEffect(() => {
     if (role === "me") api.imports().then((r) => setBatches(r.batches)).catch(() => {});
   }, [role]);
@@ -32,6 +37,8 @@ export function SettingsPage() {
       <h1>Settings</h1>
 
       {role === "partner" ? <SecuritySettings /> : <>
+      <GoalsSettings />
+
       <PregnancySettings />
 
       {aiEnabled && <MemoryCard />}

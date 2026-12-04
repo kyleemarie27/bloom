@@ -954,3 +954,26 @@ i.ld-pending { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mute
 .compare-label b { color: var(--ink); }
 .compare-add { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px; border-radius: 12px; border: 1.5px dashed var(--line); }
 .ref-preview { width: 100%; max-height: 240px; object-fit: contain; border-radius: 10px; background: var(--surface-2); }
+
+/* ---------- goals (shared/goals.ts) ---------- */
+.goal-line { display: flex; align-items: center; gap: 10px; padding: 12px 14px; text-decoration: none; color: var(--ink); }
+.goal-line .goal-pill { flex: none; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+.goal-line .goal-text { flex: 1; font-size: 14px; }
+.goal-line .goal-more { color: var(--muted); font-size: 20px; }
+.goal-line.mode-deficit .goal-pill { background: var(--follicular-soft); color: var(--follicular); }
+.goal-line.mode-maintenance .goal-pill { background: var(--luteal-soft); color: var(--luteal); }
+.goal-line.mode-pregnancy .goal-pill { background: var(--preg-soft); color: var(--preg); }
+.goal-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.goal-row { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.goal-row.off { opacity: 0.6; }
+.goal-rank { width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.goal-chip { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
+.goal-chip.m-deficit { background: var(--follicular-soft); color: var(--follicular); }
+.goal-chip.m-maintenance, .goal-chip.m-hold { background: var(--luteal-soft); color: var(--luteal); }
+.goal-chip.m-trying { background: var(--brand-soft); color: var(--brand); }
+.goal-chip.m-pregnant { background: var(--preg-soft); color: var(--preg); }
+.goal-chip.m-done { background: var(--follicular-soft); color: var(--follicular); }
+.goal-move { display: flex; flex-direction: column; }
+.goal-move .btn { min-height: 30px; padding: 2px 8px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.grid3 > * { min-width: 0; }

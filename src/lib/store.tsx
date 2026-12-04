@@ -5,6 +5,7 @@ import type { WearableDay } from "../../shared/wearable";
 import { api, AuthError, type AuthStatus, type Evidence, type LabResult, type OuraStatus, type Role } from "./api";
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
 import { localToday } from "../../shared/dates";
+import { goalState, type Goal, type GoalState } from "../../shared/goals";
 
 interface Store {
   loading: boolean;
@@ -30,6 +31,11 @@ interface Store {
   /** Pull the latest nights from Oura if the last sync is more than a few hours old. */
   syncOura: (force?: boolean) => Promise<void>;
   settings: Settings;
+  /** Ranked goals (main account only; null for the partner or before they load). */
+  goals: Goal[] | null;
+  setGoals: (g: Goal[]) => Promise<void>;
+  /** Today's goal modes and limits from shared/goals.ts. Null without goals. */
+  goalInfo: GoalState | null;
   model: CycleModel;
   byDate: Map<string, DayLog>;
   reload: () => Promise<void>;
@@ -55,10 +61,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [predictionHistory, setPredictionHistory] = useState<PredictionHistoryItem[]>([]);
   const [predicting, setPredicting] = useState(false);
   const [settings, setSettingsState] = useState<Settings>(DEFAULT_SETTINGS);
+  const [goals, setGoalsState] = useState<Goal[] | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [d, s] = await Promise.all([api.data(), api.settings()]);
+      // Goals are the main account's alone: the partner's request is refused, so they stay null.
+      const [d, s, g] = await Promise.all([api.data(), api.settings(), api.goals().catch((e) => {
+        if (e instanceof AuthError) throw e;
+        return null;
+      })]);
+      setGoalsState(g?.goals ?? null);
       setDayLogs(d.dayLogs);
       setLhTests(d.lhTests);
       setWearable(d.wearable ?? []);
@@ -136,7 +148,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSettingsState(r.settings);
   }, []);
 
+  const setGoals = useCallback(async (g: Goal[]) => {
+    const r = await api.saveGoals(g);
+    setGoalsState(r.goals);
+  }, []);
+
   const model = useMemo(() => buildModel(dayLogs, lhTests, settings, wearable), [dayLogs, lhTests, settings, wearable]);
+  const today = localToday();
+  const goalInfo = useMemo(
+    () => (goals ? goalState({ goals, settings, model, logs: dayLogs, today, prediction: prediction?.date === today ? prediction : null }) : null),
+    [goals, settings, model, dayLogs, today, prediction],
+  );
   const byDate = useMemo(() => new Map(dayLogs.map((d) => [d.date, d])), [dayLogs]);
 
   const value: Store = {
@@ -158,6 +180,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     predicting,
     refreshPrediction,
     settings,
+    goals,
+    setGoals,
+    goalInfo,
     model,
     byDate,
     reload,
@@ -168,7 +193,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (v) {
         refreshAuth();
         reload();
-      } else setAuth(null);
+      } else {
+        setAuth(null);
+        setGoalsState(null);
+      }
     },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

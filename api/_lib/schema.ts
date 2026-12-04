@@ -180,6 +180,22 @@ ALTER TABLE lh_tests ADD COLUMN IF NOT EXISTS photo_hash TEXT;
 ALTER TABLE lh_tests ADD COLUMN IF NOT EXISTS taps JSONB;
 CREATE INDEX IF NOT EXISTS lh_tests_photo_hash ON lh_tests(photo_hash);
 
+-- Added with the goal engine (docs/PRD.md): one row per goal, rank is the priority order.
+-- target is lb for lose/maintain and % body fat for body_comp; band_* is the set point's band.
+-- For weight loss, started is when it was last turned on: hard stops before it are ignored.
+CREATE TABLE IF NOT EXISTS goals (
+  id          SERIAL PRIMARY KEY,
+  rank        INTEGER NOT NULL,
+  kind        TEXT NOT NULL UNIQUE CHECK (kind IN ('conceive','lose','maintain','body_comp')),
+  target      NUMERIC(5,1),
+  band_low    NUMERIC(5,1),
+  band_high   NUMERIC(5,1),
+  active      BOOLEAN NOT NULL DEFAULT true,
+  started     DATE,
+  ended       DATE,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  JSONB NOT NULL

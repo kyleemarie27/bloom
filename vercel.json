@@ -1,7 +1,10 @@
 {
   "framework": "vite",
   "functions": { "api/**/*.ts": { "maxDuration": 60 } },
-  "rewrites": [{ "source": "/api/oura/:step", "destination": "/api/logs?oura=:step" }],
+  "rewrites": [
+    { "source": "/api/oura/:step", "destination": "/api/logs?oura=:step" },
+    { "source": "/api/goals", "destination": "/api/settings?goals=1" }
+  ],
   "crons": [{ "path": "/api/oura/cron", "schedule": "15 15 * * *" }],
   "headers": [
     {

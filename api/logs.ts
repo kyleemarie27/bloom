@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { method, requireRole, route } from "./_lib/auth.js";
+import { getSession, method, requireRole, route } from "./_lib/auth.js";
 import { HttpError, q } from "./_lib/db.js";
 import { isISODate } from "../shared/dates.js";
 import { authorizeUrl, disconnectOura, finishConnect, ouraStatus, syncOura } from "./_lib/oura.js";
@@ -30,7 +30,9 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
       q("SELECT id, date, kind, text, source, created_at AS \"createdAt\" FROM evidence ORDER BY date DESC, id DESC"),
       q(`SELECT id, date, panel, test, value_num AS "valueNum", value_text AS "valueText", unit, ref_low AS "refLow", ref_high AS "refHigh", flag, status, source FROM lab_results ORDER BY date, test`),
     ]);
-    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: lab.rows };
+    // Labs are hers alone: the partner's view never gets them (CLAUDE.md, partner-view rule).
+    const partner = (await getSession(req))?.role === "partner";
+    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: partner ? [] : lab.rows };
   }
   await requireRole(req, "me");
   const log = cleanDayLog(req.body?.log);

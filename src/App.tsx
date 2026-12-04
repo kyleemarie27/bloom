@@ -63,7 +63,7 @@ export function App() {
         {page === "calendar" ? <CalendarPage />
           : page === "day" ? <DayPage date={arg ?? today} />
           : page === "insights" ? <InsightsPage />
-          : page === "settings" ? <SettingsPage />
+          : page === "settings" ? <SettingsPage focus={arg} />
           : page === "import" ? <ImportPage />
           : page === "weeks" ? <WeeksPage />
           : page === "week" ? <WeekPage week={Number(arg)} tab={route[2]} />

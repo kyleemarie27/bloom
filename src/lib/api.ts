@@ -2,6 +2,7 @@ import type { WearableDay } from "../../shared/wearable";
 import type { DuelDay, DuelPicks, DuelQuiz, DuelScores } from "../../shared/duel";
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
 import type { EvidenceItem, LabRow } from "../../shared/labs";
+import type { Goal } from "../../shared/goals";
 
 /** Where she tapped the control and test lines on the (resized) photo. */
 export interface StripTaps { c: { x: number; y: number }; t: { x: number; y: number } }
@@ -109,6 +110,9 @@ export const api = {
   saveDay: (log: DayLog) => call<{ log: DayLog }>("logs", { method: "PUT", json: { log } }),
   settings: () => call<{ settings: Settings }>("settings"),
   saveSettings: (settings: Settings) => call<{ settings: Settings }>("settings", { method: "PUT", json: { settings } }),
+  /** Main account only (the partner gets 403): goals carry weight targets. */
+  goals: () => call<{ goals: Goal[] }>("goals"),
+  saveGoals: (goals: Goal[]) => call<{ goals: Goal[] }>("goals", { method: "PUT", json: { goals } }),
   analyzeStrip: (image: string) => call<LhReading>("lh-analyze", { method: "POST", json: { image, mediaType: "image/jpeg" } }),
   saveLh: (test: LhTest, photo?: string, extra?: { hash?: string; taps?: StripTaps }) => call<{ test: LhTest }>("lh", { method: "POST", json: { test, photo, ...extra } }),
   lhReference: () => call<{ image: string | null }>("lh?reference=1"),
