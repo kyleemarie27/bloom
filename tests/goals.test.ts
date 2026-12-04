@@ -273,6 +273,12 @@ describe("cleanGoals", () => {
     expect(out.map((g) => g.rank)).toEqual([1, 2, 3, 4]);
   });
 
+  it("won't save a body-fat target below 18%", () => {
+    const b = cleanGoals([{ kind: "body_comp", target: 12 }]).find((g) => g.kind === "body_comp")!;
+    expect(b.target).toBe(18);
+    expect(cleanGoals([{ kind: "body_comp", target: 22 }]).find((g) => g.kind === "body_comp")!.target).toBe(22);
+  });
+
   it("clamps targets to sane numbers and orders the band", () => {
     const out = cleanGoals([{ kind: "maintain", target: 9999, bandLow: 140, bandHigh: 130 }]);
     const m = out.find((g) => g.kind === "maintain")!;

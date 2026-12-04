@@ -75,6 +75,11 @@ export const LIMITS = {
   fatMinPct: 25,
   /** Body fat assumed for the lean-mass estimate until a DEXA is loaded. */
   assumedBodyFat: 0.2,
+  /**
+   * Lowest body-fat target Settings accepts while the goals include conceiving. Low body fat is linked
+   * to irregular or absent ovulation, so a lower target can't be saved.
+   */
+  minBodyFatTargetPct: 18,
 } as const;
 
 const LB_PER_KG = 2.20462;
@@ -372,7 +377,7 @@ export function cleanGoals(raw: unknown): Goal[] {
       id: Number.isInteger(x.id) ? x.id : undefined,
       rank: Number.isFinite(Number(x.rank)) ? Number(x.rank) : d.rank,
       kind,
-      target: kind === "conceive" ? null : weight ? num(x.target, 70, 400) : num(x.target, 5, 50),
+      target: kind === "conceive" ? null : weight ? num(x.target, 70, 400) : num(x.target, LIMITS.minBodyFatTargetPct, 50),
       bandLow: lo,
       bandHigh: hi,
       active: x.active !== false,

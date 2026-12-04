@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { localToday } from "../../shared/dates";
-import { GOAL_LABEL, sortGoals, type Goal, type GoalMode, type GoalState } from "../../shared/goals";
+import { GOAL_LABEL, LIMITS, sortGoals, type Goal, type GoalMode, type GoalState } from "../../shared/goals";
 import { useStore } from "../lib/store";
 
 const MODE_LABEL: Record<GoalMode, string> = {
@@ -155,7 +155,8 @@ export function GoalsSettings() {
               {g.kind === "body_comp" && (
                 <div className="grid2">
                   <label><div className="field-label">Body fat target (%)</div>
-                    <input type="number" step="0.5" min={5} max={50} value={g.target ?? ""} onChange={(e) => update("body_comp", { target: num(e.target.value) })} /></label>
+                    <input type="number" step="0.5" min={LIMITS.minBodyFatTargetPct} max={50} value={g.target ?? ""} onChange={(e) => update("body_comp", { target: num(e.target.value) })} />
+                    <div className="tiny muted">Not below {LIMITS.minBodyFatTargetPct}%: lower body fat can stop ovulation.</div></label>
                 </div>
               )}
               <label className="row" style={{ gap: 10 }}>

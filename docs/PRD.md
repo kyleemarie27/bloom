@@ -116,7 +116,7 @@ Eight modules, each with what it must do. Phase numbers match the build plan bel
 - Log in two taps from Today: number pad, morning by default, past dates allowed.
 - Insights → Weight: daily dots, 7-day average line, goal band shaded, cycle phases as a light background so water swings read as cycle, not fat.
 - Weekly rate from the 14-day trend, shown as "about 0.3 lb a week".
-- Import a scale export (CSV) or Apple Health export of body mass through the existing import wizard.
+- No smart scale: weigh-ins are typed in. Optionally import an Apple Health export of body mass through the existing import wizard.
 
 ### M2. DEXA (phase 1)
 
@@ -275,10 +275,15 @@ Feedback from using Phase N-1: <paste notes here>
 ### Open questions
 
 - [ ] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
-- [ ] Does the deficit stay off for the whole first cycle after a loss, or only until a confirmed ovulation?
-- [ ] Smart scale: is there one whose export we should support (Withings, Renpho, Apple Health)?
+- [ ] Smart scale: none for now. Weight is logged by hand (plus an Apple Health body-mass import if that turns out to be easy); revisit if a scale is added.
 - [ ] Should food photos be kept after parsing, or deleted to save space and limit what goes to the API?
 - [ ] Repo name: keep style-skill, or rename to bloom before this grows?
-- [ ] Earlier notes set 130 lb at about 22% body fat; this plan uses 135 lb as the set point. Keep 22% as the longevity target?
 - [ ] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
 - [ ] Apple Health route: an export app that posts to Bloom on a schedule, or a Shortcut you tap? And does Ladder write its workouts to Apple Health on your phone?
+
+### Decided
+
+- **First cycle after a loss** (Dec 4, 2026): maintenance for the whole cycle, until the next period. It's the conservative choice and costs at most one cycle of slow progress. Revisit with her doctor if wanted.
+- **Longevity target** (Dec 4, 2026): keep about 22% body fat. It sits at the lower end of the healthy range for women and is compatible with conceiving as long as it's reached by building lean mass, not by eating less; the engine already never lets goal 4 set a calorie target. Settings won't accept a target below 18%.
+- **Set point** (Dec 4, 2026): 135 lb, band 133 to 137 lb (replaces the earlier 130 lb note).
+- **Smart scale**: none; weight is entered by hand.
