@@ -1,0 +1,284 @@
+# Bloom Health PRD
+
+Dec 3, 2026 · Kylee
+
+## Summary
+
+Bloom grows from a fertility tracker into one personal health app, where every suggestion is checked against a ranked set of goals: get pregnant and carry a healthy pregnancy first, lose about 5 lb safely second, then hold a 135 lb set point. This matters because the goals pull against each other, and today no app sees fertility signals, labs, body composition and food together, so each one gives advice the others would veto. Bloom already stores labs, Oura nights, LH strips, cycles, notes and a pregnancy mode, and its prediction engine already treats everything as evidence with hard rules kept in code. This PRD adds weight, DEXA, food, medical history and a care team, plus a goal engine and a coaching layer on top of that same pattern.
+
+## TLDR
+
+- Build on the Bloom repo (kyleemarie27/style-skill): same stack (React PWA, Vercel functions, Neon Postgres, Claude API), same review-before-save import pattern.
+- New core idea: a goal engine. Goals are ranked, each has a mode tied to the cycle, and hard rules live in code so the AI can explain them but never override them.
+- Weight loss is gentle by design: a small deficit from period to ovulation only, maintenance from ovulation to test day, and it shuts off on a positive test.
+- Seven new modules: weight, DEXA, movement with a calendar that counts only the workouts you mean, food logging (voice, photo, saved combos), targets that recalculate whenever new body data arrives, medical history and care team, and a Noom-style coach that reads your own data.
+- Ship in five phases (0 to 4), each with its own Claude Code brief and "done when" checks, so every build is small enough to test before the next one starts.
+
+## What Bloom has today, and what this adds
+
+About half of the data layer already exists, so the work is mostly new tables plus one new engine. Read against the repo as of its last push on Nov 27, 2026.
+
+| Area | In Bloom now | This PRD adds |
+|---|---|---|
+| Cycle and fertility | Cycle engine, LH strip photo reading (T/C ratio), Clue and Premom import, fertile window, after-loss rules, partner view | Cycle phase becomes an input to the goal engine |
+| Oura | Nightly temp deviation, resting HR, HRV; daily sync | Steps, activity and sleep score, used by the coach |
+| Labs | lab_results table; PDF, photo, CSV or JSON import with review; trend charts | A lab catalog (what each test is, why it matters per goal), a "labs you have vs. could ask about" view |
+| Weight | Only inside pregnancy logs (day_logs.preg) | Daily weigh-ins, trend line, rate of change, goal band |
+| Body composition | None | DEXA scans (BodySpec PDF import), body fat %, lean mass, visceral fat, bone density |
+| Food | None | Voice, photo and saved-combo logging; nutrients that matter for fertility |
+| Medical history | Free-text notes and evidence only | Conditions, meds, supplements, procedures, family history, allergies |
+| Care team | Pregnancy appointments and doctor questions | Contacts (OB, PCP, Materna, dietitian), visits, documents, follow-ups |
+| AI | Daily line, Ask, memories, evidence-based prediction | Goal-aware coach: daily lesson, weekly check-in, food feedback |
+| Login and security | Two logins, sessions, CSP, rate limits | No change; the partner view never sees weight, food or labs |
+
+## Goals and the goal engine
+
+Goals are ranked, and a higher goal can always pause a lower one, never the reverse. The engine decides each day which mode each goal is in, and every screen and every AI prompt reads that decision instead of working it out again.
+
+### Current ranking (editable in Settings → Goals)
+
+1. **Conceive and carry a healthy pregnancy.** Never paused.
+2. **Lose about 5 lb, gently.** Target 135 lb. Paused whenever goal 1 needs it.
+3. **Hold 135 lb as a set point.** Takes over once goal 2 is met, with a band of 133 to 137 lb before anything nudges.
+4. **Longevity and body composition** (from earlier notes: about 22% body fat). Informs advice, never sets a calorie target on its own.
+
+### Daily mode, by where you are in the cycle
+
+| Phase (from Bloom's cycle engine) | Weight goal mode | Food guidance leans toward |
+|---|---|---|
+| Period to ovulation | Small deficit allowed | Protein, iron (replacing period losses), fiber |
+| Fertile window | Maintenance | Steady eating, no new restrictions |
+| Ovulation to test day | Maintenance | Folate, choline, no alcohol (from your wait list) |
+| First cycle after a loss | Maintenance (default; see open questions) | Recovery, iron |
+| Positive test | Weight loss off; pregnancy weight-gain guidance on | Prenatal nutrition (Bloom's library already has this) |
+
+Why maintenance after ovulation: the weight goal is small and has time; a possible early pregnancy does not. This is a conservative default, not a medical rule.
+
+### How the engine works (for the build)
+
+- A pure function in `shared/goals.ts`: `goalState(settings, cycleModel, pregnancy, today)` returns each goal's mode, the active limits (deficit size, calorie and protein floors) and a one-line reason.
+- Same split as `predict.ts`: code owns the hard rules, Claude writes the words. A prompt can explain a limit but the server clamps any number the AI returns to the limits.
+- Every coach message and food suggestion carries tags for the goals it serves and any it works against, so a tradeoff is always stated, never hidden.
+
+## Guardrails
+
+These live in code and tests, not in prompts, so no AI answer can talk past them.
+
+- **Rate cap.** Planned loss is at most 0.5 lb a week, averaged over 14 days of weigh-ins. Faster than that, the coach eases off instead of praising it.
+- **Floors.** Computed from your own data and never crossed, in any mode. The numbers are in the table below.
+- **Hard stops.** A positive test, a new pregnancy, or a loss turns weight loss off at once. It comes back only when you turn it on.
+- **Trend, not the daily number.** Today's weight shows next to a 7-day moving average; the coach only ever talks about the average. Cycle water swings are explained, not judged.
+- **No diagnosis.** Labs and DEXA are read as "typical", "good to know" or "worth asking about", the same wording Bloom already uses for scans.
+- **Nothing saves without a tap.** Every AI read of a photo, a PDF or a dictated meal is shown for review first, as imports work today.
+- **Partner view stays out.** Weight, food, labs, DEXA and medical history are never shown to the partner login, and their chats never see them.
+
+**Default floors and limits.** Hard-coded defaults, recalculated from each new DEXA and weigh-in. Editable in Settings, but the app warns before you lower one.
+
+| Limit | Rule | Example |
+|---|---|---|
+| Calorie floor | Food minus workout burn never below 35 kcal per kg of lean mass; maintenance days aim for 45 | 47 kg lean mass: floor about 1,650 kcal plus that day's workouts |
+| Daily deficit | At most 250 kcal, and only from period to ovulation | Maintenance from ovulation to test day |
+| Rate of loss | At most 0.5 lb a week on the 14-day trend | Faster than that, targets ease up |
+| Protein | At least 1.4 g per kg of goal weight, target 1.6 | 135 lb: at least 86 g, target 98 g |
+| Fat | At least 25% of calories | 1,900 kcal: at least 53 g |
+| No DEXA yet | Lean mass estimated from weight at 20% body fat (errs toward a higher floor) | Swapped for real numbers once a scan is loaded |
+
+**Why the calorie floor uses lean mass:** in a controlled study, LH pulses (which drive ovulation) were disrupted when energy available after exercise fell below about 30 kcal per kg of lean mass (Loucks and Thuma, 2003). The floor of 35 keeps a margin above that line, and 45 is the level usually treated as adequate. These are conservative defaults from published research, not personal medical advice.
+
+**Expected pace.** A 250 kcal deficit on roughly 12 days a cycle comes to about 3,000 kcal, a little under 1 lb a month. So 5 lb takes about 5 to 6 months. That is slow on purpose: progress keeps moving, and nothing about it competes with conceiving. If a positive test comes first, weight loss simply stops.
+
+## Data model additions
+
+Eleven new tables in `api/_lib/schema.ts`, added with `CREATE TABLE IF NOT EXISTS` like the rest, so the database upgrades itself on the next deploy. Every row carries `source` and, where it came from a file, `batch_id`, so imports stay undoable.
+
+| Table | Key fields | Notes |
+|---|---|---|
+| goals | id, rank, kind (conceive, lose, maintain, body_comp), target, band, active, started, ended | One row per goal; rank is the priority order |
+| weights | date, taken_at, lb, source (manual, scale, import) | Several a day allowed; the trend uses the first morning reading |
+| body_scans | date, provider, body_fat_pct, lean_lb, fat_lb, visceral_fat, bone_density_z, regions JSONB, pdf | One row per DEXA; region detail kept as JSON |
+| foods | id, name, serving, kcal, protein_g, carbs_g, fat_g, fiber_g, micros JSONB, source | Your own food library, grows as you log |
+| meals | id, date, slot (breakfast, lunch, dinner, snack), items JSONB, kcal, protein_g, photo, transcript, confidence | items = food id or free text, plus amount |
+| combos | id, name, items JSONB, slot, uses | Saved combinations like "usual breakfast" |
+| lab_catalog | test, aliases, category, unit, why_by_goal JSONB, typical_cadence | Seeded from a file; maps messy lab names to one test |
+| medical | id, kind (condition, med, supplement, procedure, allergy, family), name, detail, start, end, active | One list for history; supplements move here from notes |
+| care_contacts | id, name, role, practice, phone, email, portal_url, notes | Plus care_visits (date, contact_id, reason, summary, follow_up) and documents (date, kind, file, linked_to) |
+
+Oura grows by three columns on `wearable_days`: steps, active_kcal, sleep_score.
+
+Three more tables for movement and targets: `workouts` (date, type, minutes, kcal, source, external_id, counts_toward_goal), `activity_goals` (type, per_week, min_minutes, active) and `targets` (date, kcal, protein_g, burn_estimate, mode, reason, inputs JSONB), kept as history so you can see how your targets moved.
+
+## Modules and requirements
+
+Eight modules, each with what it must do. Phase numbers match the build plan below.
+
+### M1. Weight (phase 1)
+
+- Log in two taps from Today: number pad, morning by default, past dates allowed.
+- Insights → Weight: daily dots, 7-day average line, goal band shaded, cycle phases as a light background so water swings read as cycle, not fat.
+- Weekly rate from the 14-day trend, shown as "about 0.3 lb a week".
+- Import a scale export (CSV) or Apple Health export of body mass through the existing import wizard.
+
+### M2. DEXA (phase 1)
+
+- Add a scan from a BodySpec PDF: AI transcribes it into rows, you review, then save (same flow as labs).
+- Scan history: body fat %, lean mass, fat mass, visceral fat, bone density, with change since the last scan.
+- Lean mass sets the default protein target (shown with its math, editable).
+- Reminder for the next scan at a cadence you set (default every 3 months, paused during pregnancy).
+
+### M3. Food logging (phase 2)
+
+- **Say it:** a mic button uses the phone's dictation; you say "two eggs, sourdough toast with butter, half an avocado" and Claude turns it into items with amounts.
+- **Snap it:** a photo goes to Claude for items and portion estimates, each with a confidence; anything low-confidence asks one question ("about how many tablespoons of olive oil?").
+- **Tap it:** saved combos and your 10 most-logged foods sit on top; one tap logs a whole combo.
+- Every entry shows for review and edit before it saves, and the parsed items join your food library so repeats get faster.
+- Calories and macros sit at the top of the day: calories eaten against today's target, and protein, carbs and fat in grams against theirs. Below that, a short list of nutrients that matter for goal 1 (folate, choline, iron, omega-3, fiber), plus caffeine and alcohol.
+- No red numbers and no "over budget". Feedback is one line from the coach, tied to the day's mode.
+
+### M4. Labs, expanded (phase 3)
+
+- Seed lab_catalog with the panels in your health coach files and the ones commonly discussed for fertility and metabolic health: thyroid (TSH, free T4, TPO antibodies), iron (ferritin, iron panel), vitamin D, B12, folate, A1c and fasting glucose and insulin, lipids, CBC, CMP, hs-CRP, and cycle hormones (AMH, mid-luteal progesterone, prolactin).
+- **Labs you have:** latest value, trend, date, flag, and why it matters for each active goal.
+- **Labs you could ask about:** catalog tests with no result, or older than their typical cadence, written as questions for your doctor, never as orders.
+- One-time import of the existing Biomarker_Tracking.xlsx and the 2019 to 2026 health timeline from your outputs folder.
+
+### M5. Medical history and care team (phase 3)
+
+- One list for conditions, medications, supplements (prenatal, omega-3 and the rest), procedures, allergies and family history, each with dates and on/off.
+- Care team: add any contact with role, practice, phone, email, portal link. Tap to call or email.
+- Visits: date, who, why, a summary, follow-ups that land in Bloom's existing appointments and doctor questions.
+- Visit packet: extends the current printable visit summary with recent labs, weight trend, last DEXA, meds and open questions, shaped for the contact's role.
+
+### M6. Coach (phase 4)
+
+- **Today card:** one line on today's mode and one thing to do, written from your data ("Window opens Thursday, so this week is maintenance. Aim for 110 g protein; you hit it 4 of the last 7 days.").
+- **Daily lesson:** a 2-minute read, Noom style, picked for your goals and phase from a lesson bank, personalized by Claude with your numbers. Topics rotate: hunger and the luteal phase, protein and lean mass, sleep and appetite, what your labs mean, set points.
+- **Weekly check-in:** Sunday summary of weight trend, food patterns, sleep and cycle, with one adjustment for the week ahead.
+- **Ask knows everything:** Bloom's Ask gets weight, food, DEXA, labs, history and the goal state in its context, with one-tap "log this meal" and "save to history" actions like it has today.
+
+### M7. Movement and the activity calendar (phase 1)
+
+Goals count the workouts you mean, not every walk.
+
+- Weekly movement goals in Settings, one per type, set to strength 2 to 3x, yoga 1x, and one cardio session or outdoor hike a week. A session counts when it's logged in Oura (or quick-logged in Bloom) as strength, yoga, cardio or a hike, with no minimum length.
+- Walks still matter, just differently. They add to the calories you burned, but they never tick off a workout goal.
+- **Calendar view:** a month grid with a colored dot per workout type, and a ring per week showing how many goals you hit. Tap a day to see its sessions. Cycle phase shows as a light band, the same as the weight chart.
+- **Where workouts come from:** quick log on Today (type, minutes, one tap), Oura's workout and session data pulled on the existing daily sync, and Apple Health through an export app or an iPhone Shortcut that posts to Bloom (if Ladder writes your strength sessions to Apple Health, they come in this way). The same session from two sources is merged, not counted twice.
+- **Mode-aware:** after ovulation and in pregnancy, Bloom's wait list rules apply (no hot yoga or sauna), and the coach suggests swaps rather than skipping a goal.
+
+### M8. Targets that update themselves (phase 2)
+
+Your calorie and macro targets (protein, carbs, fat) recalculate in the background every time new body data arrives, so you never have to redo the math.
+
+- **What triggers a recalculation:** a new weigh-in, a new DEXA, a logged or synced workout, the nightly Oura sync, a change in goal mode (for example, the fertile window opening).
+- **How the number is built:** resting burn from your DEXA lean mass (the Katch-McArdle formula), plus activity burn from Oura's daily calorie data and your logged workouts (counted at a discount, since wearables tend to overestimate), plus or minus today's mode (small deficit, maintenance, or pregnancy).
+- **It learns from you:** after 2 to 3 weeks of weigh-ins and food logs, Bloom compares what you ate with how your 7-day average weight actually moved, and corrects its estimate of your burn. This catches errors in both the formula and the food estimates.
+- **Smooth, never jumpy:** the daily target moves at most 100 kcal a week, and the floors and the 0.5 lb a week cap from Guardrails always win.
+- **Every change explains itself:** each new target is saved with its reason, and Today says so when it moves ("Target is now 1,900, up 50, because your new DEXA shows more lean mass").
+- **Protein follows lean mass:** a new DEXA resets the protein target from your new lean mass.
+
+**Where AI comes in:** once a week, and whenever a big change lands (a new DEXA, a new goal mode, a new lab result), Claude reads your weight trend, DEXA, labs, cycle phase, workouts and food logs against your goals, and proposes calorie and macro targets with its reasoning in plain words. The code then checks the proposal against the guardrails. Small moves inside the limits apply on their own; anything bigger shows on Today for you to accept with one tap.
+
+## Phased build plan
+
+Five phases, each shipped and used for a few days before the next starts. Each phase is done only when every check below passes and `npm test` is green.
+
+### Phase 0. Groundwork
+
+Goals table, `shared/goals.ts`, Settings → Goals, and a CLAUDE.md for the repo.
+
+- [ ] Settings shows the four goals in rank order and saves changes.
+- [ ] `goalState()` returns the right mode for every row of the phase table above, covered by unit tests, including after-loss and positive-test cases.
+- [ ] Today shows a one-line goal mode ("This week: maintenance").
+
+### Phase 1. Weight, DEXA and movement
+
+- [ ] Weight logs in two taps and shows on Insights with the 7-day average and goal band.
+- [ ] A BodySpec PDF imports into a reviewed body_scans row; history shows change since the last scan.
+- [ ] Weekly rate is computed from the trend and tested against known series.
+- [ ] Partner login cannot load any weight or DEXA route (test returns 403).
+- [ ] Workouts come in from quick log and Oura; a session seen twice is stored once (test).
+- [ ] Walks add to activity burn but never count toward a workout goal (test).
+- [ ] The calendar shows a dot per workout type and a weekly ring for goals hit.
+
+### Phase 2. Food logging
+
+- [ ] Dictation, photo and combo logging each produce a reviewable meal; nothing saves without a tap.
+- [ ] Saved combos log in one tap; top 10 foods show first.
+- [ ] Day view shows calories against the mode's range, protein against target, and the goal-1 nutrient list.
+- [ ] Any suggestion below the calorie or protein floor is clamped server-side (unit test).
+- [ ] `BLOOM_FAKE_AI=1` returns canned parses so the screens work without a key.
+- [ ] A new weigh-in, DEXA or workout recalculates targets within a minute, with the reason saved.
+- [ ] Targets never move more than 100 kcal in a week and never go below the floors (tests with extreme inputs).
+- [ ] After 3 weeks of sample data, the learned burn estimate converges on the true value in a simulated test.
+
+### Phase 3. Labs, history, care team
+
+- [ ] Lab names from your existing files map to catalog tests (fixture test with real names from your reports).
+- [ ] "Labs you have" and "Labs you could ask about" both render from data, not hard-coded lists.
+- [ ] Biomarker spreadsheet and health timeline import with review and can be undone.
+- [ ] Care contacts, visits and documents work; follow-ups land in appointments; the visit packet prints.
+
+### Phase 4. Coach
+
+- [ ] Today card, daily lesson and Sunday check-in are written from real data and cached once a day.
+- [ ] Ask's context includes goal state, weight trend, recent meals, latest DEXA, labs and history.
+- [ ] Every coach output names the goals it serves; any number it states is within the limits from `goalState()` (test with a prompt that pushes for a bigger deficit).
+
+## Handoff to Claude Code
+
+Give Claude Code one phase at a time, in the Bloom repo, with this doc exported to Markdown and saved as `docs/PRD.md`.
+
+1. Export this doc as Markdown and commit it to the repo as `docs/PRD.md`.
+2. Start Phase 0 with the prompt below. It writes CLAUDE.md first, so every later session starts with the same rules.
+3. After each phase: deploy, use it for a few days, then paste what felt off into the next phase's prompt.
+
+### Phase 0 prompt
+
+```
+Read docs/PRD.md and the README. We're extending Bloom, not starting over.
+
+First, write CLAUDE.md at the repo root with: the stack, the folder map,
+the rule that hard health limits live in shared/ code with unit tests and
+AI output is always clamped to them, the review-before-save rule for every
+AI read, the partner-view privacy rule, and "run npm test and npm run
+typecheck before saying a phase is done".
+
+Then build Phase 0 from the PRD: the goals table, shared/goals.ts with
+goalState(), Settings > Goals, and the one-line goal mode on Today.
+Write the tests first from the phase table in the PRD.
+
+Stop when every Phase 0 check in the PRD passes. Show me screenshots of
+Settings > Goals and Today, and list anything in the PRD you think is
+wrong or unclear before starting Phase 1.
+```
+
+### Prompt for each later phase
+
+```
+Read CLAUDE.md and docs/PRD.md. Build Phase N only. Write the tests for
+its "done when" checks first, then the feature. Reuse the existing
+import/review flow and the Claude helpers in api/_lib/claude.ts.
+Stop when every Phase N check passes and show me screenshots.
+Feedback from using Phase N-1: <paste notes here>
+```
+
+## Non-goals and open questions
+
+### Not in scope
+
+- A native iOS app. Mobile web, installed to the home screen, is enough.
+- A full nutrition database or barcode scanning. Claude estimates, your library learns, you correct.
+- Exercise programming. Your strength app stays; Bloom only reads activity from Oura.
+- Live links to patient portals or labs. Results come in as files.
+- Anyone but you and your partner using it.
+
+### Open questions
+
+- [ ] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
+- [ ] Does the deficit stay off for the whole first cycle after a loss, or only until a confirmed ovulation?
+- [ ] Smart scale: is there one whose export we should support (Withings, Renpho, Apple Health)?
+- [ ] Should food photos be kept after parsing, or deleted to save space and limit what goes to the API?
+- [ ] Repo name: keep style-skill, or rename to bloom before this grows?
+- [ ] Earlier notes set 130 lb at about 22% body fat; this plan uses 135 lb as the set point. Keep 22% as the longevity target?
+- [ ] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
+- [ ] Apple Health route: an export app that posts to Bloom on a schedule, or a Shortcut you tap? And does Ladder write its workouts to Apple Health on your phone?
