@@ -4,6 +4,7 @@ import { api, type ImportBatch } from "../lib/api";
 import { activePregnancy } from "../../shared/pregnancy";
 import { MemoryCard } from "../components/MemoryCard";
 import { GoalsSettings } from "../components/Goals";
+import { ActivityGoalsSettings } from "../components/Body";
 import { OuraSettings } from "../components/OuraSettings";
 import { ReferenceSettings } from "../components/LhUpload";
 import { DEFAULT_WAIT_LIST, namesOf } from "../../shared/types";
@@ -38,6 +39,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
 
       {role === "partner" ? <SecuritySettings /> : <>
       <GoalsSettings />
+      <ActivityGoalsSettings />
 
       <PregnancySettings />
 

@@ -977,3 +977,33 @@ i.ld-pending { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mute
 .goal-move .btn { min-height: 30px; padding: 2px 8px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .grid3 > * { min-width: 0; }
+
+/* ---------- body: weight, DEXA, movement (Phase 1) ---------- */
+.body-card { gap: 14px; }
+.body-row { display: flex; align-items: center; gap: 12px; }
+.body-big { font-family: var(--serif); font-size: 26px; line-height: 1.1; font-weight: 600; }
+.chip.static.hit { background: var(--follicular-soft); border-color: var(--follicular-soft); color: var(--follicular); }
+.weight-input { display: flex; align-items: baseline; gap: 8px; justify-content: center; }
+.weight-input input { font-family: var(--serif); font-size: 44px; text-align: center; width: 180px; padding: 8px; }
+.weight-input span { font-size: 18px; color: var(--muted); }
+.workout-types { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.workout-type { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 12px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px; font-weight: 600; font-size: 15px; color: var(--ink); }
+.workout-type i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-bottom: 4px; }
+.workout-type small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.workout-type:hover { border-color: var(--brand); }
+.type-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.mcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 40px; gap: 4px; align-items: center; }
+.mcal .dow { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
+.mcal button { position: relative; appearance: none; border: 0; background: var(--surface-2); border-radius: 10px; aspect-ratio: 1 / 1.05; padding: 4px 2px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; font-size: 13px; color: var(--ink); cursor: pointer; }
+.mcal button.out { opacity: 0.4; }
+.mcal button.today { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+.mcal button.sel { background: var(--brand-soft); }
+.mdots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 8px; }
+.mdots i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.mdots i.small { width: 5px; height: 5px; margin-top: 1.5px; }
+.mband { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; opacity: 0.5; }
+.mring { display: flex; justify-content: center; }
+.weight-input input::-webkit-outer-spin-button, .weight-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.weight-input input { -moz-appearance: textfield; appearance: textfield; }

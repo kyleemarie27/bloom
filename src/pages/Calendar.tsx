@@ -3,11 +3,13 @@ import { timeline } from "../../shared/cycle";
 import { addDays, diffDays, localToday, parseISO } from "../../shared/dates";
 import { activePregnancy, lmpForDueDate } from "../../shared/pregnancy";
 import { useStore } from "../lib/store";
+import { MovementCalendar } from "../components/MovementCalendar";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-export function CalendarPage() {
-  const { model, dayLogs, lhTests, byDate, settings, prediction } = useStore();
+export function CalendarPage({ view }: { view?: string }) {
+  const { model, dayLogs, lhTests, byDate, settings, prediction, goals } = useStore();
+  const movement = view === "movement" && !!goals;
   const preg = activePregnancy(settings);
   const lmp = preg ? lmpForDueDate(preg.dueDate) : null;
   const appts = new Set(preg?.appointments.map((a) => a.date));
@@ -62,6 +64,13 @@ export function CalendarPage() {
         <h1>{MONTHS[first.getUTCMonth()]} {first.getUTCFullYear()}</h1>
         <button className="btn ghost" onClick={() => shift(1)} aria-label="Next month">›</button>
       </div>
+      {goals && (
+        <div className="tabs" role="tablist" style={{ alignSelf: "center" }}>
+          <button role="tab" aria-selected={!movement} onClick={() => (window.location.hash = "#/calendar")}>Cycle</button>
+          <button role="tab" aria-selected={movement} onClick={() => (window.location.hash = "#/calendar/movement")}>Movement</button>
+        </div>
+      )}
+      {movement ? <MovementCalendar cursor={cursor} /> : <>
       <div className="card">
         <div className="cal">
           {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} className="dow">{d}</div>)}
@@ -107,6 +116,7 @@ export function CalendarPage() {
         <span><span style={{ color: "var(--brand)" }}>♥</span>Sex</span>
         <span><i style={{ background: "var(--high)", borderRadius: 99, width: 8, height: 8 }} />LH high or peak</span>
       </div>}
+      </>}
       <button className="btn" onClick={() => setCursor(today.slice(0, 7) + "-01")}>Back to today</button>
     </div>
   );

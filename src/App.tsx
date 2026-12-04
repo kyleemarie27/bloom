@@ -60,7 +60,7 @@ export function App() {
         {page === "today" && auth?.setup && (
           <a className="notice warn small setup-nudge" href="#/settings">🔒 You're still using the shared setup password. <b>Set your own ›</b></a>
         )}
-        {page === "calendar" ? <CalendarPage />
+        {page === "calendar" ? <CalendarPage view={arg} />
           : page === "day" ? <DayPage date={arg ?? today} />
           : page === "insights" ? <InsightsPage />
           : page === "settings" ? <SettingsPage focus={arg} />

@@ -107,6 +107,7 @@ export default route(async (req: VercelRequest) => {
         : DEFAULT_SETTINGS.waitList,
       quietWait: b.quietWait !== false,
       names: b.names && typeof b.names === "object" ? { me: text(b.names.me, 40), partner: text(b.names.partner, 40) } : null,
+      dexaEveryMonths: clamp(b.dexaEveryMonths, 0, 24, DEFAULT_SETTINGS.dexaEveryMonths!),
     };
     await q(
       "INSERT INTO settings (key, value) VALUES ('main', $1) ON CONFLICT (key) DO UPDATE SET value=$1",

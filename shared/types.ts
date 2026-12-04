@@ -168,6 +168,8 @@ export interface Settings {
   quietWait?: boolean;
   /** First names, used outside pregnancy too (the partner's view says "How Kylee is doing"). */
   names?: { me?: string | null; partner?: string | null } | null;
+  /** Months between DEXA scans, for the "next scan" reminder (paused in pregnancy). 0 = no reminder. */
+  dexaEveryMonths?: number;
 }
 
 /** First names: Settings first, then the ones saved with a pregnancy. Empty when not set. */
@@ -196,6 +198,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pregnancy: null,
   waitList: DEFAULT_WAIT_LIST,
   quietWait: true,
+  dexaEveryMonths: 3,
 };
 
 /** What an importer (or the AI extractor) produces before anything is saved. */

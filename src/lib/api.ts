@@ -3,6 +3,8 @@ import type { DuelDay, DuelPicks, DuelQuiz, DuelScores } from "../../shared/duel
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
 import type { EvidenceItem, LabRow } from "../../shared/labs";
 import type { Goal } from "../../shared/goals";
+import type { BodyScan, WeightEntry } from "../../shared/body";
+import type { ActivityGoal, Workout } from "../../shared/workouts";
 
 /** Where she tapped the control and test lines on the (resized) photo. */
 export interface StripTaps { c: { x: number; y: number }; t: { x: number; y: number } }
@@ -68,6 +70,8 @@ export interface OuraStatus {
   lastSync: string | null;
   lastError: string | null;
   redirectUri: string;
+  /** This sign-in can read workouts (false: reconnect once). */
+  workouts?: boolean;
 }
 
 export interface LhReading {
@@ -96,7 +100,19 @@ export const api = {
   sessions: () => call<{ sessions: SignedIn[] }>("auth?sessions=1"),
   endSession: (id: string) => call(`auth?session=${encodeURIComponent(id)}`, { method: "DELETE" }),
   logoutOthers: () => call("auth?others=1", { method: "DELETE" }),
-  data: () => call<{ dayLogs: DayLog[]; lhTests: LhTest[]; wearable?: WearableDay[]; oura?: OuraStatus; evidence?: Evidence[]; labs?: LabResult[] }>("logs"),
+  data: () => call<{
+    dayLogs: DayLog[]; lhTests: LhTest[]; wearable?: WearableDay[]; oura?: OuraStatus; evidence?: Evidence[]; labs?: LabResult[];
+    weights?: WeightEntry[]; scans?: BodyScan[]; workouts?: Workout[]; activityGoals?: ActivityGoal[];
+  }>("logs"),
+  addWeight: (date: string, lb: number, takenAt: string | null) => call<{ weight: WeightEntry }>("body/weights", { method: "POST", json: { date, lb, takenAt } }),
+  deleteWeight: (id: number) => call(`body/weights?id=${id}`, { method: "DELETE" }),
+  /** Read a DEXA report (a BodySpec PDF or a photo) into a scan for review. Nothing is saved. */
+  readDexa: (body: { fileName: string; mediaType: string; data: string }) => call<{ scan: BodyScan | null; warnings: string[] }>("import-extract", { method: "POST", json: { ...body, source: "dexa" } }),
+  saveScan: (scan: BodyScan, pdf: string | null) => call<{ scan: BodyScan }>("body/scans", { method: "POST", json: { scan, pdf, source: pdf ? "pdf" : "manual" } }),
+  deleteScan: (id: number) => call(`body/scans?id=${id}`, { method: "DELETE" }),
+  addWorkout: (workout: Workout) => call<{ workout: Workout; merged: boolean }>("body/workouts", { method: "POST", json: { workout } }),
+  deleteWorkout: (id: number) => call(`body/workouts?id=${id}`, { method: "DELETE" }),
+  saveActivityGoals: (goals: ActivityGoal[]) => call<{ goals: ActivityGoal[] }>("body/activity-goals", { method: "PUT", json: { goals } }),
   predict: (date: string, force = false) => call<{ prediction: Prediction; history: PredictionHistoryItem[]; fresh: boolean }>("daily-note?predict=1", { method: "POST", json: { date, force } }),
   addEvidence: (items: EvidenceItem[], source = "manual") => call<{ saved: number }>("logs?evidence=1", { method: "POST", json: { items: items.map((i) => ({ ...i, source })) } }),
   deleteEvidence: (id: number) => call("logs?evidence=1&id=" + id, { method: "DELETE" }),

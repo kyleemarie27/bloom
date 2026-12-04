@@ -3,6 +3,7 @@ import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/mes
 import { levelForRatio, normalizeRatio } from "../shared/lh.js";
 import { cleanScan, parseScanText } from "../shared/scans.js";
 import type { ImportBundle, Scan } from "../shared/types.js";
+import { cleanBodyScan, REGION_KEYS } from "../shared/body.js";
 import { method, route } from "./_lib/auth.js";
 import { askJson, askText, fakeAi } from "./_lib/claude.js";
 import { HttpError } from "./_lib/db.js";
@@ -161,6 +162,49 @@ const FAKE_SCAN = {
   warnings: ["(demo mode)"],
 };
 
+const DEXA_SYSTEM = `You read DEXA body composition reports (BodySpec and similar: PDFs or photos) and copy the results into fields. Copy; don't interpret.
+
+Rules:
+- Use the most recent scan in the report (reports often include earlier scans for comparison). date is its scan date, YYYY-MM-DD.
+- Pounds for masses (convert kg × 2.2046). bodyFatPct is total body fat %. totalLb is total mass, fatLb fat tissue, leanLb lean tissue (without bone), bmcLb bone mineral content.
+- visceralLb is visceral adipose tissue (VAT) mass in lb; if only volume (in³) is given, leave it 0 and mention the volume in warnings.
+- bmd is total bone mineral density in g/cm². boneT and boneZ are its T-score and Z-score (they can be negative).
+- regions: fat % for arms, legs, trunk, android and gynoid, and agRatio (the android/gynoid ratio).
+- provider is the company name if shown, e.g. "BodySpec".
+- Fill every field. For anything the report doesn't give, use 0 for numbers and "" for text.
+- Put anything you weren't sure about in warnings.`;
+
+const DEXA_FIELDS = {
+  date: t, provider: t, bodyFatPct: n, totalLb: n, fatLb: n, leanLb: n, bmcLb: n, visceralLb: n, bmd: n, boneT: n, boneZ: n,
+  regions: { type: "object", additionalProperties: false, required: [...REGION_KEYS], properties: Object.fromEntries(REGION_KEYS.map((k) => [k, n])) },
+};
+const DEXA_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["scan", "warnings"],
+  properties: {
+    scan: { type: "object", additionalProperties: false, required: Object.keys(DEXA_FIELDS), properties: DEXA_FIELDS },
+    warnings: { type: "array", items: { type: "string" } },
+  },
+};
+
+const FAKE_DEXA = {
+  scan: {
+    date: "2026-09-12", provider: "BodySpec", bodyFatPct: 27.1, totalLb: 140.3, fatLb: 38.0, leanLb: 97.2, bmcLb: 5.1, visceralLb: 0.42,
+    bmd: 1.198, boneT: 0.7, boneZ: 0.9, regions: { arms: 26.3, legs: 31.2, trunk: 24.4, android: 25.6, gynoid: 34.8, agRatio: 0.74 },
+  },
+  warnings: ["(demo mode)"],
+};
+
+/** The AI's "not given" (0 / "") back to null; T- and Z-scores of exactly 0 are kept only when BMD is there. */
+export function dexaFromAi(x: Record<string, any>) {
+  const z = (v: unknown) => (v === 0 || v === "" ? null : v);
+  const out: Record<string, unknown> = Object.fromEntries(Object.entries(x).filter(([k]) => k !== "regions").map(([k, v]) => [k, z(v)]));
+  if (x.bmd) { out.boneT = x.boneT; out.boneZ = x.boneZ; }
+  out.regions = x.regions ? Object.fromEntries(Object.entries(x.regions).filter(([, v]) => v)) : null;
+  return cleanBodyScan(out);
+}
+
 /**
  * POST /api/import-extract {fileName, mediaType, data (base64) | text, source}
  * Fallback for files the built-in parsers don't recognize: PDFs, screenshots, odd CSVs.
@@ -190,6 +234,16 @@ export default route(async (req: VercelRequest) => {
       maxTokens: 8000,
     }));
     return { text: out };
+  }
+  if (source === "dexa") {
+    // A DEXA report: one scan for the review form. Nothing is saved until she taps save.
+    const out = fakeAi()
+      ? FAKE_DEXA
+      : await within(50_000, askJson<{ scan: Record<string, unknown>; warnings: string[] }>({
+          system: DEXA_SYSTEM, schema: DEXA_SCHEMA, effort: "low", maxTokens: 4000,
+          content: [...content, { type: "text" as const, text: "This is a DEXA body composition report. Copy the latest scan's results." }],
+        }));
+    return { scan: dexaFromAi(out.scan), warnings: out.warnings };
   }
   if (source === "scan") {
     // An ultrasound report: return one scan for the form to show before anything is saved.

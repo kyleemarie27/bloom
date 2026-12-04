@@ -6,6 +6,7 @@ import { AskBloomCard } from "../components/AskBloom";
 import { AfterLossCard, CycleBar, InvitationCard, PlanCard, SignalsCard, WaitListCard } from "../components/CycleCards";
 import { DuelCard } from "../components/DuelCard";
 import { GoalLine } from "../components/Goals";
+import { BodyCard } from "../components/Body";
 import { CycleCard, PredictionCard } from "../components/Prediction";
 import { AddButton } from "../components/AddSheet";
 import { DailyNote } from "../components/DailyNote";
@@ -56,6 +57,7 @@ function CycleToday() {
       <DuelCard />
       <CycleCard />
       <GoalLine />
+      <BodyCard />
 
       <div className="card stack">
         <div className="row between wrap">

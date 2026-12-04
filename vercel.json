@@ -3,7 +3,8 @@
   "functions": { "api/**/*.ts": { "maxDuration": 60 } },
   "rewrites": [
     { "source": "/api/oura/:step", "destination": "/api/logs?oura=:step" },
-    { "source": "/api/goals", "destination": "/api/settings?goals=1" }
+    { "source": "/api/goals", "destination": "/api/settings?goals=1" },
+    { "source": "/api/body/:kind", "destination": "/api/logs?body=:kind" }
   ],
   "crons": [{ "path": "/api/oura/cron", "schedule": "15 15 * * *" }],
   "headers": [

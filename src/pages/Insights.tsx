@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { addDays, diffDays, localToday, prettyDate } from "../../shared/dates";
 import { HealthChecks } from "../components/HealthChecks";
 import { LabsCard } from "../components/LabsCard";
+import { DexaCard } from "../components/DexaCard";
+import { WeightCard } from "../components/WeightChart";
 import { LhChart } from "../components/LhChart";
 import { TempChart } from "../components/TempChart";
 import { tempPattern } from "../../shared/wearable";
@@ -104,6 +106,8 @@ export function InsightsPage() {
         </div>
       ) : null}
 
+      <WeightCard />
+      <DexaCard />
       <LabsCard />
       <HealthChecks />
 

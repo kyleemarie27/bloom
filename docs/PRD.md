@@ -186,19 +186,19 @@ Five phases, each shipped and used for a few days before the next starts. Each p
 
 Goals table, `shared/goals.ts`, Settings → Goals, and a CLAUDE.md for the repo.
 
-- [ ] Settings shows the four goals in rank order and saves changes.
-- [ ] `goalState()` returns the right mode for every row of the phase table above, covered by unit tests, including after-loss and positive-test cases.
-- [ ] Today shows a one-line goal mode ("This week: maintenance").
+- [x] Settings shows the four goals in rank order and saves changes.
+- [x] `goalState()` returns the right mode for every row of the phase table above, covered by unit tests, including after-loss and positive-test cases.
+- [x] Today shows a one-line goal mode ("This week: maintenance").
 
 ### Phase 1. Weight, DEXA and movement
 
-- [ ] Weight logs in two taps and shows on Insights with the 7-day average and goal band.
-- [ ] A BodySpec PDF imports into a reviewed body_scans row; history shows change since the last scan.
-- [ ] Weekly rate is computed from the trend and tested against known series.
-- [ ] Partner login cannot load any weight or DEXA route (test returns 403).
-- [ ] Workouts come in from quick log and Oura; a session seen twice is stored once (test).
-- [ ] Walks add to activity burn but never count toward a workout goal (test).
-- [ ] The calendar shows a dot per workout type and a weekly ring for goals hit.
+- [x] Weight logs in two taps and shows on Insights with the 7-day average and goal band.
+- [x] A BodySpec PDF imports into a reviewed body_scans row; history shows change since the last scan.
+- [x] Weekly rate is computed from the trend and tested against known series.
+- [x] Partner login cannot load any weight or DEXA route (test returns 403).
+- [x] Workouts come in from quick log and Oura; a session seen twice is stored once (test).
+- [x] Walks add to activity burn but never count toward a workout goal (test).
+- [x] The calendar shows a dot per workout type and a weekly ring for goals hit.
 
 ### Phase 2. Food logging
 
@@ -287,3 +287,6 @@ Feedback from using Phase N-1: <paste notes here>
 - **Longevity target** (Dec 4, 2026): keep about 22% body fat. It sits at the lower end of the healthy range for women and is compatible with conceiving as long as it's reached by building lean mass, not by eating less; the engine already never lets goal 4 set a calorie target. Settings won't accept a target below 18%.
 - **Set point** (Dec 4, 2026): 135 lb, band 133 to 137 lb (replaces the earlier 130 lb note).
 - **Smart scale**: none; weight is entered by hand.
+- **Oura workouts** (Phase 1): need Oura's "workout" permission, so Oura has to be reconnected once (Settings → Oura shows a button). Oura "sessions" (meditation, breathing, naps) aren't workouts and aren't imported.
+- **Weight-loss goal met** (Phase 1): when the 7-day average reaches the target, the goal is marked ended, so a later water swing doesn't restart weight loss.
+- **Lean mass for the floors** (Phase 1): fat-free mass from the DEXA (lean tissue plus bone), the measure the energy-availability research uses.

@@ -15,7 +15,8 @@ Bloom is a private health app for one person (Kylee) and her partner: cycle and 
 ```
 api/              One file per Vercel function. Keep the count at 12 or fewer (Hobby plan limit):
                   add new endpoints as a query flag on an existing file plus a rewrite in
-                  vercel.json (see /api/oura/* → /api/logs?oura=*, /api/goals → /api/settings?goals=1)
+                  vercel.json (see /api/oura/* → /api/logs?oura=*, /api/body/* → /api/logs?body=*,
+                  /api/goals → /api/settings?goals=1)
                   and mirror the rewrite in scripts/dev-api.ts.
 api/_lib/         Server-only helpers: auth (sessions, roles), db, schema, claude, predict, oura.
 shared/           Pure engines used by both browser and server: cycle, pregnancy, labs, scans,

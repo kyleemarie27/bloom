@@ -4,6 +4,7 @@ import { HttpError, q } from "./_lib/db.js";
 import { isISODate } from "../shared/dates.js";
 import { authorizeUrl, disconnectOura, finishConnect, ouraStatus, syncOura } from "./_lib/oura.js";
 import { cleanDayLog, DAY_COLS, LH_COLS } from "./_lib/rows.js";
+import { bodyRoute, loadActivityGoals, loadScans, loadWeights, loadWorkouts } from "./_lib/body.js";
 
 /**
  * GET  /api/logs            → every day log + LH test + wearable night (small enough for one person's history)
@@ -15,24 +16,33 @@ import { cleanDayLog, DAY_COLS, LH_COLS } from "./_lib/rows.js";
  *   POST   sync      → pull the last 10 nights now
  *   DELETE disconnect
  *   GET    cron      → the daily Vercel cron job (needs CRON_SECRET)
+ *
+ * Weight, DEXA, workouts and movement goals too (/api/body/<kind> → /api/logs?body=<kind>, see _lib/body.ts).
  */
 const main = route(async (req: VercelRequest, res: VercelResponse) => {
   if (req.query.oura) return oura(req, res, String(req.query.oura));
+  if (req.query.body) return bodyRoute(req, res, String(req.query.body));
   if (req.query.evidence) return evidence(req);
   if (req.query.labs) return labs(req);
   const m = method(req, "GET", "PUT");
   if (m === "GET") {
-    const [days, lh, nights, status, ev, lab] = await Promise.all([
+    // Labs, weight, DEXA and workouts are hers alone: the partner's view never gets them (CLAUDE.md).
+    const partner = (await getSession(req))?.role === "partner";
+    const mine = <T,>(f: () => Promise<T[]>) => (partner ? Promise.resolve([] as T[]) : f());
+    const [days, lh, nights, status, ev, lab, weights, scans, workouts, activityGoals] = await Promise.all([
       q(`SELECT ${DAY_COLS} FROM day_logs ORDER BY date`),
       q(`SELECT ${LH_COLS} FROM lh_tests ORDER BY date, id`),
-      q(`SELECT date, temp_dev AS "tempDev", rhr, hrv FROM wearable_days WHERE date > now() - interval '400 days' ORDER BY date`),
+      q(`SELECT date, temp_dev AS "tempDev", rhr, hrv${partner ? "" : `, steps, active_kcal AS "activeKcal", sleep_score AS "sleepScore"`}
+         FROM wearable_days WHERE date > now() - interval '400 days' ORDER BY date`),
       ouraStatus(req),
       q("SELECT id, date, kind, text, source, created_at AS \"createdAt\" FROM evidence ORDER BY date DESC, id DESC"),
-      q(`SELECT id, date, panel, test, value_num AS "valueNum", value_text AS "valueText", unit, ref_low AS "refLow", ref_high AS "refHigh", flag, status, source FROM lab_results ORDER BY date, test`),
+      mine(async () => (await q(`SELECT id, date, panel, test, value_num AS "valueNum", value_text AS "valueText", unit, ref_low AS "refLow", ref_high AS "refHigh", flag, status, source FROM lab_results ORDER BY date, test`)).rows),
+      mine(loadWeights),
+      mine(loadScans),
+      mine(loadWorkouts),
+      mine(loadActivityGoals),
     ]);
-    // Labs are hers alone: the partner's view never gets them (CLAUDE.md, partner-view rule).
-    const partner = (await getSession(req))?.role === "partner";
-    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: partner ? [] : lab.rows };
+    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: lab, weights, scans, workouts, activityGoals };
   }
   await requireRole(req, "me");
   const log = cleanDayLog(req.body?.log);

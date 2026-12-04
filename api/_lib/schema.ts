@@ -196,6 +196,73 @@ CREATE TABLE IF NOT EXISTS goals (
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Phase 1 (docs/PRD.md): weigh-ins, DEXA scans, workouts and weekly movement goals. Main account only.
+-- Several weigh-ins a day are fine; the trend uses each day's first reading (taken_at NULL = morning).
+CREATE TABLE IF NOT EXISTS weights (
+  id          SERIAL PRIMARY KEY,
+  date        DATE NOT NULL,
+  taken_at    TIMESTAMPTZ,
+  lb          NUMERIC(5,1) NOT NULL,
+  source      TEXT NOT NULL DEFAULT 'manual',
+  batch_id    INTEGER REFERENCES import_batches(id) ON DELETE CASCADE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS weights_date ON weights(date);
+
+-- One row per DEXA scan. Pounds and percent; regions holds fat % by region and the A/G ratio.
+CREATE TABLE IF NOT EXISTS body_scans (
+  id              SERIAL PRIMARY KEY,
+  date            DATE NOT NULL,
+  provider        TEXT,
+  body_fat_pct    NUMERIC(4,1),
+  total_lb        NUMERIC(5,1),
+  fat_lb          NUMERIC(5,1),
+  lean_lb         NUMERIC(5,1),
+  bmc_lb          NUMERIC(4,2),
+  visceral_fat    NUMERIC(4,2),
+  bmd             NUMERIC(4,3),
+  bone_density_t  NUMERIC(3,1),
+  bone_density_z  NUMERIC(3,1),
+  regions         JSONB,
+  pdf             BYTEA,
+  source          TEXT NOT NULL DEFAULT 'manual',
+  batch_id        INTEGER REFERENCES import_batches(id) ON DELETE CASCADE,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Workouts from a quick log, Oura or Apple Health. The same session from two sources is merged into one
+-- row (shared/workouts.ts); source becomes e.g. 'manual+oura'. counts_toward_goal is false for walks.
+CREATE TABLE IF NOT EXISTS workouts (
+  id                  SERIAL PRIMARY KEY,
+  date                DATE NOT NULL,
+  type                TEXT NOT NULL CHECK (type IN ('strength','yoga','cardio','hike','walk','other')),
+  minutes             INTEGER,
+  kcal                INTEGER,
+  start_at            TIMESTAMPTZ,
+  label               TEXT,
+  source              TEXT NOT NULL DEFAULT 'manual',
+  external_id         TEXT,
+  counts_toward_goal  BOOLEAN NOT NULL DEFAULT true,
+  batch_id            INTEGER REFERENCES import_batches(id) ON DELETE CASCADE,
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS workouts_date ON workouts(date);
+CREATE UNIQUE INDEX IF NOT EXISTS workouts_external ON workouts(external_id) WHERE external_id IS NOT NULL;
+
+-- Weekly movement goals: one row per kind (strength, yoga, cardio_hike).
+CREATE TABLE IF NOT EXISTS activity_goals (
+  type         TEXT PRIMARY KEY CHECK (type IN ('strength','yoga','cardio_hike')),
+  per_week     INTEGER NOT NULL,
+  up_to        INTEGER,
+  min_minutes  INTEGER NOT NULL DEFAULT 0,
+  active       BOOLEAN NOT NULL DEFAULT true
+);
+
+-- Oura's daily activity and sleep score, for the coach and the calorie target.
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS steps INTEGER;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_kcal INTEGER;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS sleep_score INTEGER;
+
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  JSONB NOT NULL

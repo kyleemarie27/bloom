@@ -1,12 +1,16 @@
 import type { VercelRequest } from "@vercel/node";
 import { randomBytes } from "node:crypto";
 import { addDays } from "../../shared/dates.js";
+import { classifyActivity, type Workout } from "../../shared/workouts.js";
+import { saveWorkout } from "./body.js";
 import { getPool, HttpError, q } from "./db.js";
 
 /**
  * Oura, over its OAuth2 API (v2). Bloom keeps the tokens in the settings table (key 'oura'),
- * never sends them to the browser, and pulls three numbers per night: skin temperature deviation,
- * lowest resting heart rate and average HRV.
+ * never sends them to the browser, and pulls three numbers per night (skin temperature deviation,
+ * lowest resting heart rate and average HRV), plus each day's steps, active calories and sleep score,
+ * and workouts. Workouts need the "workout" scope: sign-ins from before it was added skip them until
+ * she reconnects (Settings → Oura says so).
  *
  * Setup (once): register an app at https://cloud.ouraring.com/oauth/applications with the redirect
  * URI https://<your Bloom domain>/api/oura/callback, then add OURA_CLIENT_ID and OURA_CLIENT_SECRET
@@ -15,7 +19,7 @@ import { getPool, HttpError, q } from "./db.js";
 const AUTHORIZE = "https://cloud.ouraring.com/oauth/authorize";
 const TOKEN = "https://api.ouraring.com/oauth/token";
 const API = "https://api.ouraring.com/v2/usercollection";
-const SCOPES = "daily personal";
+const SCOPES = "daily personal workout";
 
 interface Tokens {
   access: string;
@@ -25,6 +29,8 @@ interface Tokens {
   connectedAt: string;
   lastSync?: string | null;
   lastError?: string | null;
+  /** The scopes this sign-in asked for. Missing on sign-ins from before workouts were added. */
+  scopes?: string | null;
 }
 
 export interface OuraStatus {
@@ -35,6 +41,8 @@ export interface OuraStatus {
   lastError: string | null;
   /** The redirect URI to register with Oura. */
   redirectUri: string;
+  /** This sign-in can read workouts. False means: reconnect once to bring them in. */
+  workouts: boolean;
 }
 
 export const ouraConfigured = () => !!(process.env.OURA_CLIENT_ID && process.env.OURA_CLIENT_SECRET);
@@ -45,6 +53,8 @@ export function redirectUri(req: VercelRequest): string {
   const local = /^localhost|^127\./.test(host);
   return `${local ? "http" : "https"}://${host}/api/oura/callback`;
 }
+
+const hasWorkoutScope = (t: Tokens | null) => !!t?.scopes?.split(" ").includes("workout");
 
 async function load(): Promise<Tokens | null> {
   const { rows } = await q<{ value: Tokens }>("SELECT value FROM settings WHERE key='oura'");
@@ -63,6 +73,7 @@ export async function ouraStatus(req: VercelRequest): Promise<OuraStatus> {
     lastSync: t?.lastSync ?? null,
     lastError: t?.lastError ?? null,
     redirectUri: redirectUri(req),
+    workouts: hasWorkoutScope(t),
   };
 }
 
@@ -105,7 +116,7 @@ export async function finishConnect(req: VercelRequest, code: unknown, state: un
   }
   if (typeof code !== "string" || !code) throw new HttpError(400, "Oura didn't send a sign-in code.");
   const t = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(req) });
-  await store({ ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null });
+  await store({ ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null, scopes: SCOPES });
   await syncOura(90);
 }
 
@@ -141,6 +152,29 @@ async function get<T>(access: string, path: string, start: string, end: string):
 }
 
 interface Readiness { day: string; temperature_deviation: number | null }
+interface Activity { day: string; steps: number | null; active_calories: number | null }
+interface DailySleep { day: string; score: number | null }
+interface OuraWorkout {
+  id: string; day: string; activity: string | null; label?: string | null; calories: number | null;
+  start_datetime: string | null; end_datetime: string | null;
+}
+
+/** An Oura workout as a Bloom workout (type from the activity name, minutes from start and end). */
+export function fromOuraWorkout(w: OuraWorkout): Workout {
+  const start = w.start_datetime ? Date.parse(w.start_datetime) : NaN;
+  const end = w.end_datetime ? Date.parse(w.end_datetime) : NaN;
+  const minutes = Number.isFinite(start) && Number.isFinite(end) && end > start ? Math.round((end - start) / 60_000) : null;
+  return {
+    date: w.day,
+    type: classifyActivity(w.label || w.activity),
+    minutes,
+    kcal: typeof w.calories === "number" ? Math.round(w.calories) : null,
+    startAt: Number.isFinite(start) ? new Date(start).toISOString() : null,
+    label: (w.label || w.activity || "").slice(0, 60) || null,
+    source: "oura",
+    externalId: `oura:${w.id}`,
+  };
+}
 interface Sleep { day: string; type: string; lowest_heart_rate: number | null; average_hrv: number | null; total_sleep_duration: number | null }
 
 /** One row per night from Oura's readiness (temperature) and sleep (heart rate, HRV) data. */
@@ -191,6 +225,30 @@ export async function syncOura(days = 10): Promise<number | null> {
            ON CONFLICT (date) DO UPDATE SET temp_dev=$2, rhr=$3, hrv=$4, updated_at=now()`,
           [n.date, n.tempDev, n.rhr, n.hrv],
         );
+      }
+      // Daily activity and sleep score, and workouts. A failure here never loses the nights above.
+      try {
+        const [activity, dailySleep] = await Promise.all([
+          get<Activity>(t.access, "daily_activity", start, addDays(end, 1)),
+          get<DailySleep>(t.access, "daily_sleep", start, addDays(end, 1)),
+        ]);
+        const days = new Map<string, { steps: number | null; kcal: number | null; score: number | null }>();
+        const day = (d: string) => days.get(d) ?? days.set(d, { steps: null, kcal: null, score: null }).get(d)!;
+        for (const a of activity) Object.assign(day(a.day), { steps: a.steps ?? null, kcal: a.active_calories ?? null });
+        for (const z of dailySleep) day(z.day).score = z.score ?? null;
+        for (const [d, v] of days) {
+          await q(
+            `INSERT INTO wearable_days (date, steps, active_kcal, sleep_score, source, updated_at) VALUES ($1,$2,$3,$4,'oura',now())
+             ON CONFLICT (date) DO UPDATE SET steps=COALESCE($2, wearable_days.steps), active_kcal=COALESCE($3, wearable_days.active_kcal),
+               sleep_score=COALESCE($4, wearable_days.sleep_score), updated_at=now()`,
+            [d, v.steps, v.kcal, v.score],
+          );
+        }
+        if (hasWorkoutScope(t)) {
+          for (const w of await get<OuraWorkout>(t.access, "workout", start, addDays(end, 1))) await saveWorkout(fromOuraWorkout(w));
+        }
+      } catch (e) {
+        console.error(`Oura activity/workouts skipped: ${(e as Error).message}`);
       }
       await store({ ...((await load()) ?? t), lastSync: new Date().toISOString(), lastError: null });
       return nights.length;

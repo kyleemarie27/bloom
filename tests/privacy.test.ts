@@ -21,6 +21,9 @@ vi.mock("../api/_lib/db", () => {
       if (text.includes("UPDATE sessions")) return { rows: [{ id_hash: "h", role }] };
       if (text.includes("FROM goals")) return { rows: DEFAULT_GOALS.map((g, i) => ({ ...g, id: i + 1, started: "2026-12-01" })) };
       if (text.includes("FROM lab_results")) return { rows: [{ id: 1, date: "2026-11-01", test: "TSH", valueNum: 1.8 }] };
+      if (text.includes("FROM weights")) return { rows: [{ id: 1, date: "2026-12-01", lb: 139.4 }] };
+      if (text.includes("FROM body_scans")) return { rows: [{ id: 1, date: "2026-09-01", bodyFatPct: 27 }] };
+      if (text.includes("FROM workouts")) return { rows: [{ id: 1, date: "2026-12-01", type: "yoga" }] };
       if (text.includes("oura_tokens") || text.includes("FROM settings")) return { rows: [] };
       return { rows: [] };
     },
@@ -66,11 +69,34 @@ describe("partner view privacy", () => {
     expect(r.body.goals.map((g: any) => g.kind)).toEqual(["conceive", "lose", "maintain", "body_comp"]);
   });
 
-  it("leaves lab results out of the partner's data", async () => {
+  it("leaves labs, weight, DEXA and workouts out of the partner's data", async () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
-    expect((await call(logs, {})).body.labs).toEqual([]);
+    const theirs = (await call(logs, {})).body;
+    for (const k of ["labs", "weights", "scans", "workouts", "activityGoals"]) expect(theirs[k], k).toEqual([]);
+    expect(queries.some((x) => /FROM (weights|body_scans|workouts|lab_results)/.test(x))).toBe(false);
     role = "me";
-    expect((await call(logs, {})).body.labs).toHaveLength(1);
+    const mine = (await call(logs, {})).body;
+    for (const k of ["labs", "weights", "scans", "workouts"]) expect(mine[k], k).toHaveLength(1);
+  });
+
+  it("refuses every weight, DEXA and workout route to the partner (403)", async () => {
+    const { default: logs } = await import("../api/logs");
+    role = "partner";
+    for (const kind of ["weights", "scans", "scan-pdf", "workouts", "activity-goals"]) {
+      for (const m of ["GET", "POST", "PUT", "DELETE"]) {
+        const r = await call(logs, { body: kind, id: "1" }, m, { date: "2026-12-01", lb: 140 });
+        expect(r.status, `${m} ${kind}`).toBe(403);
+      }
+    }
+    expect(queries.some((x) => /weights|body_scans|workouts|activity_goals/.test(x))).toBe(false);
+  });
+
+  it("serves weights to the main account", async () => {
+    const { default: logs } = await import("../api/logs");
+    role = "me";
+    const r = await call(logs, { body: "weights" });
+    expect(r.status).toBe(200);
+    expect(r.body.weights).toHaveLength(1);
   });
 });

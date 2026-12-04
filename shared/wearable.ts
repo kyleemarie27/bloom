@@ -12,6 +12,10 @@ export interface WearableDay {
   rhr: number | null;
   /** Average overnight HRV, ms. */
   hrv: number | null;
+  /** That day's steps, active calories and sleep score (Oura's daily activity and sleep). */
+  steps?: number | null;
+  activeKcal?: number | null;
+  sleepScore?: number | null;
 }
 
 export interface ThermalShift {

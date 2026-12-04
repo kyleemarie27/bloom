@@ -6,6 +6,9 @@ import { api, AuthError, type AuthStatus, type Evidence, type LabResult, type Ou
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
 import { localToday } from "../../shared/dates";
 import { goalState, type Goal, type GoalState } from "../../shared/goals";
+import { fatFreeLb, weightSummary, type BodyScan, type WeightEntry, type WeightSummary } from "../../shared/body";
+import type { ActivityGoal, Workout } from "../../shared/workouts";
+import { activePregnancy } from "../../shared/pregnancy";
 
 interface Store {
   loading: boolean;
@@ -36,6 +39,13 @@ interface Store {
   setGoals: (g: Goal[]) => Promise<void>;
   /** Today's goal modes and limits from shared/goals.ts. Null without goals. */
   goalInfo: GoalState | null;
+  /** Weigh-ins, DEXA scans, workouts and movement goals (empty for the partner). */
+  weights: WeightEntry[];
+  scans: BodyScan[];
+  workouts: Workout[];
+  activityGoals: ActivityGoal[];
+  /** Latest weight, 7-day average and weekly rate as of today. */
+  weight: WeightSummary;
   model: CycleModel;
   byDate: Map<string, DayLog>;
   reload: () => Promise<void>;
@@ -62,6 +72,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [predicting, setPredicting] = useState(false);
   const [settings, setSettingsState] = useState<Settings>(DEFAULT_SETTINGS);
   const [goals, setGoalsState] = useState<Goal[] | null>(null);
+  const [weights, setWeights] = useState<WeightEntry[]>([]);
+  const [scans, setScans] = useState<BodyScan[]>([]);
+  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [activityGoals, setActivityGoals] = useState<ActivityGoal[]>([]);
 
   const reload = useCallback(async () => {
     try {
@@ -77,6 +91,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setOura(d.oura ?? null);
       setEvidence(d.evidence ?? []);
       setLabs(d.labs ?? []);
+      setWeights(d.weights ?? []);
+      setScans(d.scans ?? []);
+      setWorkouts(d.workouts ?? []);
+      setActivityGoals(d.activityGoals ?? []);
       setSettingsState(s.settings);
       setAuthed(true);
     } catch (e) {
@@ -155,10 +173,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const model = useMemo(() => buildModel(dayLogs, lhTests, settings, wearable), [dayLogs, lhTests, settings, wearable]);
   const today = localToday();
-  const goalInfo = useMemo(
-    () => (goals ? goalState({ goals, settings, model, logs: dayLogs, today, prediction: prediction?.date === today ? prediction : null }) : null),
-    [goals, settings, model, dayLogs, today, prediction],
-  );
+  const weight = useMemo(() => weightSummary(weights, today), [weights, today]);
+  // The goal engine gets the trend (never one day's number) and lean mass from the latest DEXA.
+  // In pregnancy the floors stay, but a pre-pregnancy scan says nothing useful about lean mass now.
+  const goalInfo = useMemo(() => {
+    if (!goals) return null;
+    const scan = scans.at(-1);
+    const body = {
+      weightLb: weight.avg,
+      lossRateLbPerWeek: weight.rate,
+      leanLb: scan && !activePregnancy(settings) ? fatFreeLb(scan) : null,
+    };
+    return goalState({ goals, settings, model, logs: dayLogs, today, body, prediction: prediction?.date === today ? prediction : null });
+  }, [goals, settings, model, dayLogs, today, prediction, weight, scans]);
   const byDate = useMemo(() => new Map(dayLogs.map((d) => [d.date, d])), [dayLogs]);
 
   const value: Store = {
@@ -183,6 +210,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     goals,
     setGoals,
     goalInfo,
+    weights,
+    scans,
+    workouts,
+    activityGoals,
+    weight,
     model,
     byDate,
     reload,
