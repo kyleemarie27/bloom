@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { buildModel, type CycleModel } from "../../shared/cycle";
 import { DEFAULT_SETTINGS, type DayLog, type LhTest, type Settings } from "../../shared/types";
 import type { WearableDay } from "../../shared/wearable";
-import { api, AuthError, type AuthStatus, type Evidence, type LabResult, type OuraStatus, type Role } from "./api";
+import { api, AuthError, type AuthStatus, type Evidence, type LabResult, type OuraStatus, type Role, type TargetsView } from "./api";
+import type { Combo, Food, Meal } from "../../shared/food";
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
 import { localToday } from "../../shared/dates";
 import { goalState, type Goal, type GoalState } from "../../shared/goals";
@@ -44,6 +45,12 @@ interface Store {
   scans: BodyScan[];
   workouts: Workout[];
   activityGoals: ActivityGoal[];
+  /** Food (empty for the partner) and today's targets (null until loaded, or for the partner). */
+  meals: Meal[];
+  foods: Food[];
+  combos: Combo[];
+  targets: TargetsView | null;
+  setTargets: (t: TargetsView) => void;
   /** Latest weight, 7-day average and weekly rate as of today. */
   weight: WeightSummary;
   model: CycleModel;
@@ -76,6 +83,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [scans, setScans] = useState<BodyScan[]>([]);
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [activityGoals, setActivityGoals] = useState<ActivityGoal[]>([]);
+  const [meals, setMeals] = useState<Meal[]>([]);
+  const [foods, setFoods] = useState<Food[]>([]);
+  const [combos, setCombos] = useState<Combo[]>([]);
+  const [targets, setTargets] = useState<TargetsView | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -95,7 +106,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setScans(d.scans ?? []);
       setWorkouts(d.workouts ?? []);
       setActivityGoals(d.activityGoals ?? []);
+      setMeals(d.meals ?? []);
+      setFoods(d.foods ?? []);
+      setCombos(d.combos ?? []);
       setSettingsState(s.settings);
+      // Targets are recomputed by the server on every read (main account only).
+      if (g) api.targets().then(setTargets).catch(() => {});
       setAuthed(true);
     } catch (e) {
       if (e instanceof AuthError) setAuthed(false);
@@ -214,6 +230,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     scans,
     workouts,
     activityGoals,
+    meals,
+    foods,
+    combos,
+    targets,
+    setTargets,
     weight,
     model,
     byDate,

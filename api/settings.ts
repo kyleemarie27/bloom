@@ -1,7 +1,9 @@
 import type { VercelRequest } from "@vercel/node";
 import { isISODate } from "../shared/dates.js";
 import { cleanScan } from "../shared/scans.js";
-import { cleanGoals, DEFAULT_GOALS, type Goal } from "../shared/goals.js";
+import { cleanGoals } from "../shared/goals.js";
+import { loadGoals, saveGoals } from "./_lib/goals.js";
+import { recomputeTargets, requestToday } from "./_lib/targets.js";
 import { DEFAULT_SETTINGS, type Pregnancy, type Scan, type Settings } from "../shared/types.js";
 import { getSession, method, requireRole, route } from "./_lib/auth.js";
 import { HttpError, q } from "./_lib/db.js";
@@ -46,30 +48,6 @@ function cleanPregnancy(p: any): Pregnancy | null {
   };
 }
 
-const GOAL_COLS = `id, rank, kind, target, band_low AS "bandLow", band_high AS "bandHigh", active,
-  started::text AS started, ended::text AS ended`;
-
-/** The goals, in rank order. Seeded from the defaults the first time, with weight loss starting today. */
-async function loadGoals(): Promise<Goal[]> {
-  const { rows } = await q<Goal>(`SELECT ${GOAL_COLS} FROM goals ORDER BY rank`);
-  if (rows.length === DEFAULT_GOALS.length) return cleanGoals(rows);
-  const today = new Date().toISOString().slice(0, 10);
-  const seeded = cleanGoals([...rows, ...DEFAULT_GOALS.filter((d) => !rows.some((r) => r.kind === d.kind)).map((d) => ({ ...d, started: today }))]);
-  await saveGoals(seeded);
-  return loadGoals();
-}
-
-async function saveGoals(goals: Goal[]) {
-  for (const g of goals) {
-    await q(
-      `INSERT INTO goals (rank, kind, target, band_low, band_high, active, started, ended, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now())
-       ON CONFLICT (kind) DO UPDATE SET rank=$1, target=$3, band_low=$4, band_high=$5, active=$6, started=$7, ended=$8, updated_at=now()`,
-      [g.rank, g.kind, g.target, g.bandLow, g.bandHigh, g.active, g.started, g.ended],
-    );
-  }
-}
-
 /**
  * GET /api/goals → { goals }   PUT /api/goals { goals } → { goals }
  * (Vercel rewrites /api/goals to /api/settings?goals=1.) Main account only: goals carry weight targets.
@@ -77,7 +55,10 @@ async function saveGoals(goals: Goal[]) {
 async function goalsRoute(req: VercelRequest) {
   await requireRole(req, "me");
   const m = method(req, "GET", "PUT");
-  if (m === "PUT") await saveGoals(cleanGoals(req.body?.goals));
+  if (m === "PUT") {
+    await saveGoals(cleanGoals(req.body?.goals));
+    await recomputeTargets(requestToday(req)); // a goal change can change the day's mode
+  }
   return { goals: await loadGoals() };
 }
 

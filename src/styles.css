@@ -1007,3 +1007,28 @@ i.ld-pending { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mute
 .mring { display: flex; justify-content: center; }
 .weight-input input::-webkit-outer-spin-button, .weight-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .weight-input input { -moz-appearance: textfield; appearance: textfield; }
+
+/* ---------- food and targets (Phase 2) ---------- */
+.food-card { gap: 12px; }
+.food-bar { display: flex; flex-direction: column; gap: 5px; }
+.food-track { position: relative; height: 12px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.food-track.thin { height: 7px; }
+.food-range { position: absolute; top: 0; bottom: 0; background: var(--follicular-soft); box-shadow: inset 1px 0 0 var(--follicular), inset -1px 0 0 var(--follicular); }
+.food-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--brand); opacity: 0.85; }
+.food-fill.soft { background: var(--follicular); opacity: 0.7; }
+.food-floor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0.35; z-index: 1; }
+.coach-line { font-family: var(--serif); font-size: 17px; line-height: 1.35; }
+.food-pick { appearance: none; border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 10px 12px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px; color: var(--ink); font-size: 15px; }
+.food-pick:hover { border-color: var(--brand); }
+.meal-row { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; }
+.meal-row.unsure { border-color: var(--luteal); background: var(--luteal-soft); }
+.meal-q { color: var(--ink); font-weight: 600; }
+.meal-nums { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.meal-nums label { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.meal-nums input { width: 64px; padding: 6px; text-align: center; }
+.meal-nums label span { font-size: 11px; color: var(--muted); }
+.meal-nums .chip { min-height: 30px; padding: 2px 10px; }
+.nutrient { display: flex; flex-direction: column; gap: 4px; }
+.meal-line { gap: 10px; }
+.linkish { appearance: none; border: 0; background: transparent; padding: 0; cursor: pointer; color: inherit; width: 100%; text-align: left; }

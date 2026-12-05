@@ -6,6 +6,8 @@ import { isISODate } from "../../shared/dates.js";
 import { addWorkout, countsTowardGoal, DEFAULT_ACTIVITY_GOALS, WORKOUT_TYPES, type ActivityGoal, type Workout } from "../../shared/workouts.js";
 import { method, requireRole } from "./auth.js";
 import { HttpError, q } from "./db.js";
+import { foodRoute } from "./food.js";
+import { localTodayForCron, recomputeQuietly, requestToday, targetsRoute } from "./targets.js";
 
 /**
  * Weight, DEXA, workouts and movement goals (docs/PRD.md, Phase 1). Main account only: every route here
@@ -16,6 +18,8 @@ import { HttpError, q } from "./db.js";
  *   scan-pdf         GET ?id → the original PDF
  *   workouts         GET, POST {workout}, DELETE ?id
  *   activity-goals   GET, PUT {goals}
+ *   meals, foods, combos   food logging (see _lib/food.ts)
+ *   targets          GET, POST ?review | ?accept | ?dismiss (see _lib/targets.ts)
  *   health-token     GET (is one set, last used), POST (make a new one, shown once), DELETE
  * And one route that isn't behind the login: /api/body/health-import, for the iPhone Shortcut (healthImport below).
  */
@@ -180,6 +184,7 @@ export async function healthImport(req: VercelRequest) {
     else added++;
   }
   await storeHealthKey({ ...k, lastUsed: new Date().toISOString(), lastCount: workouts.length });
+  if (workouts.length) await recomputeQuietly(await localTodayForCron());
   return { ok: true, added, merged, skipped };
 }
 
@@ -189,6 +194,7 @@ export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: s
     const m = method(req, "GET", "POST", "DELETE");
     if (m === "DELETE") {
       await q("DELETE FROM weights WHERE id=$1", [idOf(req)]);
+      await recomputeQuietly(requestToday(req));
       return { ok: true };
     }
     if (m === "POST") {
@@ -199,6 +205,7 @@ export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: s
       const at = typeof takenAt === "string" && !Number.isNaN(Date.parse(takenAt)) ? takenAt : null;
       const r = await q<WeightEntry>(`INSERT INTO weights (date, taken_at, lb) VALUES ($1,$2,$3) RETURNING ${WEIGHT_COLS}`, [date, at, Math.round(n * 10) / 10]);
       await markLossGoalMet(date);
+      await recomputeQuietly(requestToday(req));
       return { weight: r.rows[0] };
     }
     return { weights: await loadWeights() };
@@ -207,6 +214,7 @@ export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: s
     const m = method(req, "GET", "POST", "DELETE");
     if (m === "DELETE") {
       await q("DELETE FROM body_scans WHERE id=$1", [idOf(req)]);
+      await recomputeQuietly(requestToday(req));
       return { ok: true };
     }
     if (m === "POST") {
@@ -219,6 +227,7 @@ export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: s
         [s.date, s.provider, s.bodyFatPct, s.totalLb, s.fatLb, s.leanLb, s.bmcLb, s.visceralLb, s.bmd, s.boneT, s.boneZ,
           s.regions ? JSON.stringify(s.regions) : null, pdf, req.body?.source === "pdf" ? "pdf" : "manual"],
       );
+      await recomputeQuietly(requestToday(req));
       return { scan: r.rows[0] };
     }
     return { scans: await loadScans() };
@@ -236,12 +245,19 @@ export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: s
     const m = method(req, "GET", "POST", "DELETE");
     if (m === "DELETE") {
       await q("DELETE FROM workouts WHERE id=$1", [idOf(req)]);
+      await recomputeQuietly(requestToday(req));
       return { ok: true };
     }
-    if (m === "POST") return saveWorkout(cleanWorkout({ ...req.body?.workout, source: "manual", externalId: null }));
+    if (m === "POST") {
+      const out = await saveWorkout(cleanWorkout({ ...req.body?.workout, source: "manual", externalId: null }));
+      await recomputeQuietly(requestToday(req));
+      return out;
+    }
     return { workouts: await loadWorkouts() };
   }
   if (kind === "health-token") return healthKeyRoute(req);
+  if (kind === "meals" || kind === "foods" || kind === "combos") return foodRoute(req, kind);
+  if (kind === "targets") return targetsRoute(req, method(req, "GET", "POST"));
   if (kind === "activity-goals") {
     const m = method(req, "GET", "PUT");
     if (m === "PUT") await saveActivityGoals(cleanActivityGoals(req.body?.goals));

@@ -6,6 +6,7 @@ import { useRoute, useStore } from "./lib/store";
 import { CalendarPage } from "./pages/Calendar";
 import { DayPage } from "./pages/DayPage";
 import { DoctorPage } from "./pages/DoctorPage";
+import { FoodPage } from "./pages/FoodPage";
 import { ImportPage } from "./pages/Import";
 import { InsightsPage } from "./pages/Insights";
 import { LoginPage } from "./pages/Login";
@@ -63,6 +64,7 @@ export function App() {
         {page === "calendar" ? <CalendarPage view={arg} />
           : page === "day" ? <DayPage date={arg ?? today} />
           : page === "insights" ? <InsightsPage />
+          : page === "food" && !partner ? <FoodPage date={arg} />
           : page === "settings" ? <SettingsPage focus={arg} />
           : page === "import" ? <ImportPage />
           : page === "weeks" ? <WeeksPage />

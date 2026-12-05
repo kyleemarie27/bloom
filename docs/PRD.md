@@ -202,14 +202,14 @@ Goals table, `shared/goals.ts`, Settings → Goals, and a CLAUDE.md for the repo
 
 ### Phase 2. Food logging
 
-- [ ] Dictation, photo and combo logging each produce a reviewable meal; nothing saves without a tap.
-- [ ] Saved combos log in one tap; top 10 foods show first.
-- [ ] Day view shows calories against the mode's range, protein against target, and the goal-1 nutrient list.
-- [ ] Any suggestion below the calorie or protein floor is clamped server-side (unit test).
-- [ ] `BLOOM_FAKE_AI=1` returns canned parses so the screens work without a key.
-- [ ] A new weigh-in, DEXA or workout recalculates targets within a minute, with the reason saved.
-- [ ] Targets never move more than 100 kcal in a week and never go below the floors (tests with extreme inputs).
-- [ ] After 3 weeks of sample data, the learned burn estimate converges on the true value in a simulated test.
+- [x] Dictation, photo and combo logging each produce a reviewable meal; nothing saves without a tap.
+- [x] Saved combos log in one tap; top 10 foods show first.
+- [x] Day view shows calories against the mode's range, protein against target, and the goal-1 nutrient list.
+- [x] Any suggestion below the calorie or protein floor is clamped server-side (unit test).
+- [x] `BLOOM_FAKE_AI=1` returns canned parses so the screens work without a key.
+- [x] A new weigh-in, DEXA or workout recalculates targets within a minute, with the reason saved.
+- [x] Targets never move more than 100 kcal in a week and never go below the floors (tests with extreme inputs).
+- [x] After 3 weeks of sample data, the learned burn estimate converges on the true value in a simulated test.
 
 ### Phase 3. Labs, history, care team
 
@@ -276,7 +276,7 @@ Feedback from using Phase N-1: <paste notes here>
 
 - [ ] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
 - [ ] Smart scale: none for now. Weight is logged by hand (plus an Apple Health body-mass import if that turns out to be easy); revisit if a scale is added.
-- [ ] Should food photos be kept after parsing, or deleted to save space and limit what goes to the API?
+- [x] Food photos are read and then dropped, never stored (Phase 2 default). Revisit if you want a photo diary.
 - [ ] Repo name: keep style-skill, or rename to bloom before this grows?
 - [ ] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
 - [x] Apple Health route: Ladder writes to Apple Health. A daily iPhone Shortcut automation posts workouts to `/api/body/health-import` with an import key made in Settings → Apple Health (stored hashed; it can only add workouts). Health Auto Export's JSON is accepted too. Setup guide: `outputs/apple-health-shortcut.md`. The same session from Oura and Apple Health merges by start time (within 30 minutes); the first device to report it keeps its numbers.
@@ -290,3 +290,13 @@ Feedback from using Phase N-1: <paste notes here>
 - **Oura workouts** (Phase 1): need Oura's "workout" permission, so Oura has to be reconnected once (Settings → Oura shows a button). Oura "sessions" (meditation, breathing, naps) aren't workouts and aren't imported.
 - **Weight-loss goal met** (Phase 1): when the 7-day average reaches the target, the goal is marked ended, so a later water swing doesn't restart weight loss.
 - **Lean mass for the floors** (Phase 1): fat-free mass from the DEXA (lean tissue plus bone), the measure the energy-availability research uses.
+- **Smoothing vs modes** (Phase 2): the 100 kcal a week limit applies to the burn estimate (formula, learned burn and weekly review). Mode changes apply the same day in full: a deficit day starting or ending moves the target by up to 250, and pregnancy adds its trimester extra, because those come from goal 1. Floors also win over smoothing (a new DEXA can raise the floor at once). Several recomputes in one day are held to that day's first estimate, so they can't add up.
+- **Maintenance "aims for 45 kcal per kg of lean mass"** (Phase 2): shown as context, not enforced. With your DEXA (46.4 kg fat-free) that would be about 2,090 plus workouts, above what your logs say you burn (about 1,830 to 1,940), so enforcing it would add weight on every maintenance day. The hard floor stays 35 kcal per kg. Needs your call (or your doctor's) if you want 45 enforced.
+- **The floor caps the deficit** (Phase 2): your floor (35 × 46.4 kg = about 1,620, plus the day's workouts) sits close to maintenance on quiet days, so a deficit day can come out smaller than 250. That makes progress slower than the 5 to 6 months in Expected pace.
+- **Protein follows lean mass** (Phase 2): the target is the larger of 1.6 g per kg of goal weight and 2.0 g per kg of DEXA lean mass (103 g today). The floor stays 1.4 g per kg of goal weight.
+- **Activity in the target** (Phase 2): Oura's active calories, averaged over 14 days and counted at 75%. Without Oura data: 250 kcal for daily life plus logged workouts. A day's own workouts raise that day's floor.
+- **Learned burn** (Phase 2): mean intake on fully logged days (1,000 kcal or more) minus the weight trend × 3,500 kcal per lb, over the last 28 days. Needs 14 logged days and 8 weigh-ins over 14 days; counted at 50% at 14 days, rising to 100% at 28; the correction is capped at ±500. Luteal water weight can bias it a little within a cycle.
+- **Weekly review** (Phase 2): runs weekly, after a new DEXA, or when the mode changes. Claude's numbers are clamped (calories within 200 of the code's target and never below the floor or the deficit limit; protein never below its floor; fat at least 25%). Up to 100 kcal and 10 g protein applies on its own; more waits on Today for one tap. An accepted review nudges the burn estimate by at most ±200 in total.
+- **Pregnancy calories** (Phase 2): no extra in the first trimester, +340 in the second, +450 in the third.
+- **Nutrients** (Phase 2): typical daily amounts are folate 400 mcg (600 pregnant), choline 425 mg (450), iron 18 mg (27), EPA + DHA 250 mg (300), fiber 25 g (28), caffeine up to 200 mg, alcohol none from ovulation to test day when "No alcohol" is on the wait list (up to one drink before ovulation otherwise). The "one drink" allowance wasn't in the PRD.
+

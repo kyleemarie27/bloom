@@ -60,7 +60,7 @@ interface Stored extends Prediction {
   keys: string[];
 }
 
-interface Loaded {
+export interface Loaded {
   settings: Settings;
   logs: DayLog[];
   lh: LhTest[];
@@ -69,7 +69,8 @@ interface Loaded {
   labs: { id: number; date: string; panel: string | null; test: string; value_num: number | null; value_text: string | null; unit: string | null; status: string }[];
 }
 
-async function load(): Promise<Loaded> {
+/** Everything the cycle engine needs (also used by the targets engine). */
+export async function loadCycleData(): Promise<Loaded> {
   const [s, d, l, w, e, lb] = await Promise.all([
     q<{ value: Settings }>("SELECT value FROM settings WHERE key='main'"),
     q<DayLog>(`SELECT ${DAY_COLS} FROM day_logs ORDER BY date`),
@@ -225,7 +226,7 @@ function toHistory(p: Prediction): PredictionHistoryItem {
   return { madeAt: p.madeAt, date: p.date, likely: p.likely, ovulation: p.ovulation, confidence: p.confidence, change: p.change, status: p.status };
 }
 
-async function latest(): Promise<Stored | null> {
+export async function latestPrediction(): Promise<Stored | null> {
   const { rows } = await q<{ content: Stored }>("SELECT content FROM predictions ORDER BY id DESC LIMIT 1");
   return rows[0]?.content ?? null;
 }
@@ -240,11 +241,11 @@ export async function predictionHistory(): Promise<PredictionHistoryItem[]> {
  * since the last one; otherwise returns the saved one. Only one runs at a time.
  */
 export async function predict(today: string, force = false): Promise<{ prediction: Prediction; history: PredictionHistoryItem[]; fresh: boolean }> {
-  const data = await load();
+  const data = await loadCycleData();
   const model = buildModel(data.logs, data.lh, data.settings, data.wearable);
   const keys = evidenceKeys(data, model, today);
   const fp = fingerprint(keys, today);
-  const prev = await latest();
+  const prev = await latestPrediction();
   const { rows: same } = await q<{ id: number }>("SELECT id FROM predictions WHERE fingerprint=$1 ORDER BY id DESC LIMIT 1", [fp]);
   if (prev && same[0] && !force) return { prediction: stripKeys(prev), history: await predictionHistory(), fresh: false };
 

@@ -75,27 +75,27 @@ describe("partner view privacy", () => {
     expect(r.body.goals.map((g: any) => g.kind)).toEqual(["conceive", "lose", "maintain", "body_comp"]);
   });
 
-  it("leaves labs, weight, DEXA and workouts out of the partner's data", async () => {
+  it("leaves labs, weight, DEXA, workouts and food out of the partner's data", async () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
     const theirs = (await call(logs, {})).body;
-    for (const k of ["labs", "weights", "scans", "workouts", "activityGoals"]) expect(theirs[k], k).toEqual([]);
-    expect(queries.some((x) => /FROM (weights|body_scans|workouts|lab_results)/.test(x))).toBe(false);
+    for (const k of ["labs", "weights", "scans", "workouts", "activityGoals", "meals", "foods", "combos"]) expect(theirs[k], k).toEqual([]);
+    expect(queries.some((x) => /FROM (weights|body_scans|workouts|lab_results|meals|foods|combos|targets)/.test(x))).toBe(false);
     role = "me";
     const mine = (await call(logs, {})).body;
     for (const k of ["labs", "weights", "scans", "workouts"]) expect(mine[k], k).toHaveLength(1);
   });
 
-  it("refuses every weight, DEXA and workout route to the partner (403)", async () => {
+  it("refuses every weight, DEXA, workout, food and target route to the partner (403)", async () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
-    for (const kind of ["weights", "scans", "scan-pdf", "workouts", "activity-goals"]) {
+    for (const kind of ["weights", "scans", "scan-pdf", "workouts", "activity-goals", "meals", "foods", "combos", "targets"]) {
       for (const m of ["GET", "POST", "PUT", "DELETE"]) {
         const r = await call(logs, { body: kind, id: "1" }, m, { date: "2026-12-01", lb: 140 });
         expect(r.status, `${m} ${kind}`).toBe(403);
       }
     }
-    expect(queries.some((x) => /weights|body_scans|workouts|activity_goals/.test(x))).toBe(false);
+    expect(queries.some((x) => /weights|body_scans|workouts|activity_goals|meals|foods|combos|targets/.test(x))).toBe(false);
   });
 
   it("serves weights to the main account", async () => {

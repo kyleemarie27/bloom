@@ -263,6 +263,63 @@ ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS steps INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_kcal INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS sleep_score INTEGER;
 
+-- Food (docs/PRD.md → M3). Your own library grows as you log; meals keep each item's numbers so a
+-- day's totals are a sum. Photos are read and then dropped, never stored.
+CREATE TABLE IF NOT EXISTS foods (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  name_key    TEXT NOT NULL UNIQUE,
+  serving     TEXT,
+  kcal        INTEGER NOT NULL DEFAULT 0,
+  protein_g   REAL NOT NULL DEFAULT 0,
+  carbs_g     REAL NOT NULL DEFAULT 0,
+  fat_g       REAL NOT NULL DEFAULT 0,
+  fiber_g     REAL NOT NULL DEFAULT 0,
+  micros      JSONB NOT NULL DEFAULT '{}',
+  source      TEXT NOT NULL DEFAULT 'log',
+  uses        INTEGER NOT NULL DEFAULT 0,
+  last_used   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS meals (
+  id          SERIAL PRIMARY KEY,
+  date        DATE NOT NULL,
+  slot        TEXT NOT NULL CHECK (slot IN ('breakfast','lunch','dinner','snack')),
+  items       JSONB NOT NULL,
+  kcal        INTEGER NOT NULL DEFAULT 0,
+  protein_g   REAL NOT NULL DEFAULT 0,
+  transcript  TEXT,
+  confidence  REAL,
+  source      TEXT NOT NULL DEFAULT 'manual',
+  batch_id    INTEGER REFERENCES import_batches(id) ON DELETE CASCADE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS meals_date ON meals(date);
+
+CREATE TABLE IF NOT EXISTS combos (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  slot        TEXT,
+  items       JSONB NOT NULL,
+  uses        INTEGER NOT NULL DEFAULT 0,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Daily targets (docs/PRD.md → M8), one row per day, kept as history so you can see how they moved.
+-- inputs holds every part of the calculation; reason says why it last changed.
+CREATE TABLE IF NOT EXISTS targets (
+  date          DATE PRIMARY KEY,
+  kcal          INTEGER NOT NULL,
+  protein_g     INTEGER NOT NULL,
+  carbs_g       INTEGER NOT NULL,
+  fat_g         INTEGER NOT NULL,
+  burn_estimate INTEGER NOT NULL,
+  mode          TEXT NOT NULL,
+  reason        TEXT,
+  inputs        JSONB NOT NULL,
+  changed_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  JSONB NOT NULL

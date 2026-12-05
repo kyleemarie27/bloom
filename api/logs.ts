@@ -4,6 +4,8 @@ import { HttpError, q } from "./_lib/db.js";
 import { isISODate } from "../shared/dates.js";
 import { authorizeUrl, disconnectOura, finishConnect, ouraStatus, syncOura } from "./_lib/oura.js";
 import { cleanDayLog, DAY_COLS, LH_COLS } from "./_lib/rows.js";
+import { loadCombos, loadFoods } from "./_lib/food.js";
+import { loadMeals, localTodayForCron, recomputeQuietly, requestToday } from "./_lib/targets.js";
 import { bodyRoute, healthImport, loadActivityGoals, loadScans, loadWeights, loadWorkouts } from "./_lib/body.js";
 
 /**
@@ -27,10 +29,10 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
   if (req.query.labs) return labs(req);
   const m = method(req, "GET", "PUT");
   if (m === "GET") {
-    // Labs, weight, DEXA and workouts are hers alone: the partner's view never gets them (CLAUDE.md).
+    // Labs, weight, DEXA, workouts and food are hers alone: the partner's view never gets them (CLAUDE.md).
     const partner = (await getSession(req))?.role === "partner";
     const mine = <T,>(f: () => Promise<T[]>) => (partner ? Promise.resolve([] as T[]) : f());
-    const [days, lh, nights, status, ev, lab, weights, scans, workouts, activityGoals] = await Promise.all([
+    const [days, lh, nights, status, ev, lab, weights, scans, workouts, activityGoals, meals, foods, combos] = await Promise.all([
       q(`SELECT ${DAY_COLS} FROM day_logs ORDER BY date`),
       q(`SELECT ${LH_COLS} FROM lh_tests ORDER BY date, id`),
       q(`SELECT date, temp_dev AS "tempDev", rhr, hrv${partner ? "" : `, steps, active_kcal AS "activeKcal", sleep_score AS "sleepScore"`}
@@ -42,8 +44,11 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
       mine(loadScans),
       mine(loadWorkouts),
       mine(loadActivityGoals),
+      mine(() => loadMeals(120)),
+      mine(() => loadFoods()),
+      mine(loadCombos),
     ]);
-    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: lab, weights, scans, workouts, activityGoals };
+    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: lab, weights, scans, workouts, activityGoals, meals, foods, combos };
   }
   await requireRole(req, "me");
   const log = cleanDayLog(req.body?.log);
@@ -56,6 +61,8 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
      RETURNING ${DAY_COLS}`,
     [log.date, log.flow, log.intercourse, log.symptoms, log.mood, log.cervical_mucus, log.bbt, log.pregnancy_test, log.notes, log.ovulation, log.preg ? JSON.stringify(log.preg) : null],
   );
+  // A period or a positive test can change the day's mode, and with it the calorie target.
+  await recomputeQuietly(requestToday(req));
   return { log: rows[0] };
 });
 
@@ -84,6 +91,7 @@ async function oura(req: VercelRequest, res: VercelResponse, step: string) {
   if (step === "sync") {
     method(req, "POST");
     const saved = await syncOura(10);
+    if (saved) await recomputeQuietly(requestToday(req)); // new activity can move the targets
     return { saved, oura: await ouraStatus(req) };
   }
   if (step === "disconnect") {
@@ -99,7 +107,9 @@ const cron = route(
   async (req: VercelRequest) => {
     const secret = process.env.CRON_SECRET;
     if (!secret || req.headers.authorization !== `Bearer ${secret}`) throw new HttpError(401, "Not allowed.");
-    return { saved: await syncOura(10) };
+    const saved = await syncOura(10);
+    await recomputeQuietly(await localTodayForCron());
+    return { saved };
   },
   { public: true },
 );

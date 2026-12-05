@@ -18,9 +18,10 @@ api/              One file per Vercel function. Keep the count at 12 or fewer (H
                   vercel.json (see /api/oura/* → /api/logs?oura=*, /api/body/* → /api/logs?body=*,
                   /api/goals → /api/settings?goals=1)
                   and mirror the rewrite in scripts/dev-api.ts.
-api/_lib/         Server-only helpers: auth (sessions, roles), db, schema, claude, predict, oura.
+api/_lib/         Server-only helpers: auth (sessions, roles), db, schema, claude, predict, oura,
+                  body (weight, DEXA, workouts, Apple Health), food, targets, goals.
 shared/           Pure engines used by both browser and server: cycle, pregnancy, labs, scans,
-                  wearable, goals. No I/O here.
+                  wearable, goals, body, workouts, food, targets. No I/O here.
 src/pages/        One component per screen (Today, Settings, Insights, Calendar, ...).
 src/components/   Cards and sheets used by the pages.
 src/content/      Hand-written wording (phases, invitations, pregnancy guide). Edit freely.

@@ -7,6 +7,8 @@ import { cleanBodyScan, REGION_KEYS } from "../shared/body.js";
 import { method, route } from "./_lib/auth.js";
 import { askJson, askText, fakeAi } from "./_lib/claude.js";
 import { HttpError } from "./_lib/db.js";
+import { cleanMealItem, MEAL_SLOTS, type MealItem } from "../shared/food.js";
+import { loadFoods } from "./_lib/food.js";
 
 const SYSTEM = `You convert exports, reports and screenshots from period and fertility apps (Clue, Premom, Flo, Natural Cycles, Ovia, spreadsheets) into structured daily records.
 
@@ -205,11 +207,58 @@ export function dexaFromAi(x: Record<string, any>) {
   return cleanBodyScan(out);
 }
 
+const MEAL_SYSTEM = `You turn a meal (said out loud, typed, or in a photo) into food items with amounts and nutrition estimates,
+for a private food log. Split it into separate items ("two eggs, toast with butter" is eggs, toast, butter). For each item give
+the amount as said or as it looks ("2 large", "1 slice", "about 1 tbsp"), and estimates for the WHOLE amount: kcal, protein, carbs,
+fat and fiber in grams, and folate (mcg DFE), choline (mg), iron (mg), omega-3 EPA+DHA (mg), caffeine (mg) and alcohol (g) where you
+can estimate them (use 0 when there is truly none, e.g. no caffeine in eggs). Give a confidence from 0 to 1. When an amount
+really matters and you can't tell (cooking oil, dressing, portion of rice), set confidence under 0.6 and ask ONE short question
+in "question" (e.g. "About how many tablespoons of olive oil?"). If an item matches one in her library, use its name and its
+numbers scaled to the amount. Pick the slot (breakfast, lunch, dinner, snack) if it's clear, else "".`;
+
+const MEAL_ITEM = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "amount", "kcal", "proteinG", "carbsG", "fatG", "fiberG", "folateMcg", "cholineMg", "ironMg", "omega3Mg", "caffeineMg", "alcoholG", "confidence", "question"],
+  properties: {
+    name: { type: "string" }, amount: { type: "string" },
+    kcal: { type: "number" }, proteinG: { type: "number" }, carbsG: { type: "number" }, fatG: { type: "number" }, fiberG: { type: "number" },
+    folateMcg: { type: "number" }, cholineMg: { type: "number" }, ironMg: { type: "number" }, omega3Mg: { type: "number" },
+    caffeineMg: { type: "number" }, alcoholG: { type: "number" },
+    confidence: { type: "number" }, question: { type: "string" },
+  },
+};
+const MEAL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["items", "slot", "warnings"],
+  properties: { items: { type: "array", items: MEAL_ITEM }, slot: { type: "string" }, warnings: { type: "array", items: { type: "string" } } },
+};
+
+/** A canned read for BLOOM_FAKE_AI=1, so the review screen works without a key. */
+const FAKE_MEAL = {
+  slot: "breakfast",
+  warnings: ["(demo mode)"],
+  items: [
+    { name: "Egg", amount: "2 large", kcal: 144, proteinG: 12.6, carbsG: 0.8, fatG: 9.6, fiberG: 0, folateMcg: 44, cholineMg: 294, ironMg: 1.7, omega3Mg: 50, caffeineMg: 0, alcoholG: 0, confidence: 0.95, question: "" },
+    { name: "Sourdough toast", amount: "1 slice", kcal: 120, proteinG: 4.5, carbsG: 23, fatG: 0.8, fiberG: 1, folateMcg: 60, cholineMg: 8, ironMg: 1.4, omega3Mg: 0, caffeineMg: 0, alcoholG: 0, confidence: 0.85, question: "" },
+    { name: "Butter", amount: "about 1 tsp", kcal: 34, proteinG: 0, carbsG: 0, fatG: 3.8, fiberG: 0, folateMcg: 0, cholineMg: 1, ironMg: 0, omega3Mg: 0, caffeineMg: 0, alcoholG: 0, confidence: 0.5, question: "About how much butter: a thin scrape or a tablespoon?" },
+    { name: "Avocado", amount: "half", kcal: 120, proteinG: 1.5, carbsG: 6.4, fatG: 11, fiberG: 5, folateMcg: 60, cholineMg: 10, ironMg: 0.4, omega3Mg: 0, caffeineMg: 0, alcoholG: 0, confidence: 0.9, question: "" },
+  ],
+};
+
+/** Claude's items, held to sane numbers. Nothing is saved: the app shows them for review. */
+export function mealFromAi(out: { items: unknown[]; slot: string; warnings: string[] }) {
+  const items = (out.items ?? []).map(cleanMealItem).filter((i): i is MealItem => !!i);
+  return { items, slot: MEAL_SLOTS.includes(out.slot as never) ? out.slot : null, warnings: out.warnings ?? [] };
+}
+
 /**
  * POST /api/import-extract {fileName, mediaType, data (base64) | text, source}
  * Fallback for files the built-in parsers don't recognize: PDFs, screenshots, odd CSVs.
  * Returns an ImportBundle for the preview step. Nothing is saved here.
  * With source "scan" (and an optional fallback date), reads an ultrasound report instead → {scan, warnings}.
+ * With source "meal" (dictated text or a photo), reads a meal → {items, slot, warnings}; photos aren't kept.
  */
 export default route(async (req: VercelRequest) => {
   method(req, "POST");
@@ -223,6 +272,16 @@ export default route(async (req: VercelRequest) => {
     content.push({ type: "image", source: { type: "base64", media_type: mediaType, data } });
   } else {
     throw new HttpError(400, "Send text, a PDF, or an image.");
+  }
+  if (source === "meal") {
+    const library = (await loadFoods(40)).map((f) => `${f.name} (${f.serving ?? "1 serving"}): ${f.kcal} kcal, ${f.proteinG} g protein`).join("\n");
+    const out = fakeAi()
+      ? FAKE_MEAL
+      : await within(40_000, askJson<{ items: unknown[]; slot: string; warnings: string[] }>({
+          system: MEAL_SYSTEM, schema: MEAL_SCHEMA, effort: "low", maxTokens: 6000,
+          content: [...content, { type: "text" as const, text: `Her food library (most used first):\n${library || "(empty)"}\n\nRead this meal.` }],
+        }));
+    return mealFromAi(out);
   }
   if (source === "labs") {
     // A lab report: copy every result onto its own line in a fixed format the app parses itself, so the

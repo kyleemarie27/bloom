@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FoodCard } from "../components/Food";
 import { localToday, prettyDate } from "../../shared/dates";
 import { gaLabel, gaLong, type Gestation, type PregFlag } from "../../shared/pregnancy";
 import { offsetPhrase } from "../../shared/scans";
@@ -31,6 +32,7 @@ export function PregnancyToday() {
       <TodayCard g={g} preg={preg} week={week} ai={aiEnabled} />
       <LatestScanCard preg={preg} today={today} />
       <QuickCheckIn today={today} preg={preg} />
+      <FoodCard />
       <LittleThings key={today} g={g} preg={preg} week={week} today={today} />
       <DuelCard />
       <TodaysQuestion g={timeline.dates} preg={preg} today={today} />

@@ -7,6 +7,7 @@ import { AfterLossCard, CycleBar, InvitationCard, PlanCard, SignalsCard, WaitLis
 import { DuelCard } from "../components/DuelCard";
 import { GoalLine } from "../components/Goals";
 import { BodyCard } from "../components/Body";
+import { FoodCard } from "../components/Food";
 import { CycleCard, PredictionCard } from "../components/Prediction";
 import { AddButton } from "../components/AddSheet";
 import { DailyNote } from "../components/DailyNote";
@@ -57,6 +58,7 @@ function CycleToday() {
       <DuelCard />
       <CycleCard />
       <GoalLine />
+      <FoodCard />
       <BodyCard />
 
       <div className="card stack">

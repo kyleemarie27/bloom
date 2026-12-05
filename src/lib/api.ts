@@ -5,6 +5,9 @@ import type { EvidenceItem, LabRow } from "../../shared/labs";
 import type { Goal } from "../../shared/goals";
 import type { BodyScan, WeightEntry } from "../../shared/body";
 import type { ActivityGoal, Workout } from "../../shared/workouts";
+import type { Combo, Food, Meal, MealItem, MealSlot } from "../../shared/food";
+import type { Proposal, TargetRow } from "../../shared/targets";
+import { localToday } from "../../shared/dates";
 
 /** Where she tapped the control and test lines on the (resized) photo. */
 export interface StripTaps { c: { x: number; y: number }; t: { x: number; y: number } }
@@ -41,14 +44,25 @@ export interface SignedIn {
   current: boolean;
 }
 
+/** Today's targets, their recent history, and the weekly review (Phase 2). */
+export interface TargetsView {
+  today: (TargetRow & { changedAt: string }) | null;
+  history: (Omit<TargetRow, "inputs"> & { changedAt: string })[];
+  review: { madeAt: string; date: string; proposal: Proposal; clamped: string[]; status: "pending" | "applied" | "accepted" | "dismissed" } | null;
+  reviewDue: boolean;
+}
+export interface MealRead { items: MealItem[]; slot: MealSlot | null; warnings: string[] }
+
 export interface HealthKeyStatus { set: boolean; createdAt?: string; lastUsed?: string | null; lastCount?: number | null }
 
 async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
+  // The phone's date and UTC offset: the server runs on UTC, but "today" is hers.
+  const local = { "x-bloom-today": localToday(), "x-bloom-offset": String(-new Date().getTimezoneOffset()) };
   const res = await fetch(`/api/${path}`, {
     credentials: "same-origin",
     ...rest,
-    headers: json !== undefined ? { "Content-Type": "application/json", ...rest.headers } : rest.headers,
+    headers: json !== undefined ? { "Content-Type": "application/json", ...local, ...rest.headers } : { ...local, ...rest.headers },
     body: json !== undefined ? JSON.stringify(json) : rest.body,
   });
   if (res.status === 401 && path !== "auth") throw new AuthError("Please log in.");
@@ -105,7 +119,19 @@ export const api = {
   data: () => call<{
     dayLogs: DayLog[]; lhTests: LhTest[]; wearable?: WearableDay[]; oura?: OuraStatus; evidence?: Evidence[]; labs?: LabResult[];
     weights?: WeightEntry[]; scans?: BodyScan[]; workouts?: Workout[]; activityGoals?: ActivityGoal[];
+    meals?: Meal[]; foods?: Food[]; combos?: Combo[];
   }>("logs"),
+  /** Read a dictated or typed meal, or a photo of one, into items for review. Nothing is saved. */
+  readMeal: (body: { text?: string; mediaType?: string; data?: string }) =>
+    call<MealRead>("import-extract", { method: "POST", json: { ...body, fileName: body.text ? "dictation" : "meal photo", source: "meal" } }),
+  saveMeal: (meal: Meal, combo?: string) => call<{ meal: Meal }>("body/meals", { method: "POST", json: { meal, combo } }),
+  deleteMeal: (id: number) => call(`body/meals?id=${id}`, { method: "DELETE" }),
+  logCombo: (id: number, date: string, slot: MealSlot) => call<{ meal: Meal }>(`body/combos?log=${id}`, { method: "POST", json: { date, slot } }),
+  deleteCombo: (id: number) => call(`body/combos?id=${id}`, { method: "DELETE" }),
+  targets: () => call<TargetsView>("body/targets"),
+  reviewTargets: () => call<TargetsView>("body/targets?review=1", { method: "POST" }),
+  acceptReview: () => call<TargetsView>("body/targets?accept=1", { method: "POST" }),
+  dismissReview: () => call<TargetsView>("body/targets?dismiss=1", { method: "POST" }),
   addWeight: (date: string, lb: number, takenAt: string | null) => call<{ weight: WeightEntry }>("body/weights", { method: "POST", json: { date, lb, takenAt } }),
   deleteWeight: (id: number) => call(`body/weights?id=${id}`, { method: "DELETE" }),
   /** Read a DEXA report (a BodySpec PDF or a photo) into a scan for review. Nothing is saved. */
