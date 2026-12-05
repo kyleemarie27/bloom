@@ -78,8 +78,8 @@ export function DuelCard() {
   const name = (a: Author) => (a === me ? "You" : (a === "me" ? ctx.names.me : ctx.names.partner) || (a === "me" ? "Your partner" : "Your partner"));
   const themName = name(other(me));
 
-  if (err) return <div className="card small muted">Couldn't load today's duel: {err}</div>;
-  if (!state) return <div className="card duel"><span className="muted row"><span className="spin" /> Writing today's duel…</span></div>;
+  if (err) return <div className="ticket duel"><div className="tmain small muted">Couldn't load today's duel: {err}</div></div>;
+  if (!state) return <div className="ticket duel"><div className="stub" aria-hidden><span className="v">The duel</span></div><div className="tmain"><span className="muted row"><span className="spin" /> Writing today's duel…</span></div></div>;
 
   const { day, scores } = state;
   const g = day.guess;
@@ -103,46 +103,51 @@ export function DuelCard() {
 
   const lead = scores.week.me === scores.week.partner ? null : scores.week.me > scores.week.partner ? "me" : "partner";
 
+  const ROMAN = ["i", "ii", "iii", "iv", "v", "vi", "vii"];
+  const round = ROMAN[(new Date(today + "T12:00:00").getDay() + 6) % 7];
+  const short = (a: Author) => (a === me ? "you" : name(a));
+
   return (
-    <div className="card duel stack">
-      <div className="row between" style={{ alignItems: "center" }}>
-        <div className="section-title"><span className="ico" aria-hidden>⚡</span>Daily Duel</div>
-        <div className="row" style={{ gap: 6 }}>
-          <span className="duel-chip">{day.level}</span>
-          {scores.streak > 0 && <span className="duel-chip streak" title="Days in a row you both played">🔥 {scores.streak}</span>}
-        </div>
+    <div className="ticket duel">
+      <div className="stub" aria-hidden>
+        <span className="v">The duel</span>
+        <span className="rd">{round}</span>
       </div>
-
-      <div className="duel-board" aria-label="This week's score">
-        {(["me", "partner"] as Author[]).map((a) => (
-          <div key={a} className={`duel-player${lead === a ? " lead" : ""}`}>
-            <span className="tiny muted">{name(a)}{lead === a ? " 👑" : ""} · this week</span>
-            <b>{scores.week[a]}</b>
+      <div className="tmain stack" style={{ gap: 10 }}>
+        <div className="row between" style={{ alignItems: "baseline" }}>
+          <div className="score" aria-label="This week's score">
+            {([me, other(me)] as Author[]).map((a, i) => (
+              <span key={a} className={lead === a ? "lead" : ""}>
+                {i > 0 && <span className="slash">/</span>}
+                <span className="n">{scores.week[a]}</span><small>{short(a)}</small>
+              </span>
+            ))}
           </div>
-        ))}
+          <span className="cap">{day.level}{scores.streak > 1 ? ` · ${scores.streak} days` : ""}</span>
+        </div>
+
+        {!state.mine ? (
+          <Play
+            key={step}
+            step={step}
+            total={total}
+            q={step < day.quiz.length ? day.quiz[step].q : iAmSubject ? g.self : g.guess}
+            tag={step < day.quiz.length ? (step === 1 ? `This week: ${day.theme}` : "Right now") : iAmSubject ? `${themName} will guess this` : `Guess ${themName}`}
+            options={step < day.quiz.length ? day.quiz[step].options : g.options}
+            busy={busy}
+            onPick={choose}
+          />
+        ) : (
+          <Results state={state} me={me} name={name} themName={themName} />
+        )}
+
+        {!aiEnabled && <p className="tiny muted">Turn on AI (ANTHROPIC_API_KEY) for a fresh set every day.</p>}
+        {scores.lastWeek.me + scores.lastWeek.partner > 0 && new Date(today + "T00:00:00").getDay() <= 2 && (
+          <p className="tiny muted">
+            Last week: {scores.lastWeek.me === scores.lastWeek.partner ? `a tie, ${scores.lastWeek.me}–${scores.lastWeek.partner}` : `${name(scores.lastWeek.me > scores.lastWeek.partner ? "me" : "partner")} won ${Math.max(scores.lastWeek.me, scores.lastWeek.partner)}–${Math.min(scores.lastWeek.me, scores.lastWeek.partner)}`}
+          </p>
+        )}
       </div>
-
-      {!state.mine ? (
-        <Play
-          key={step}
-          step={step}
-          total={total}
-          q={step < day.quiz.length ? day.quiz[step].q : iAmSubject ? g.self : g.guess}
-          tag={step < day.quiz.length ? (step === 1 ? `This week: ${day.theme}` : "Right now") : iAmSubject ? `${themName} will guess this` : `Guess ${themName}`}
-          options={step < day.quiz.length ? day.quiz[step].options : g.options}
-          busy={busy}
-          onPick={choose}
-        />
-      ) : (
-        <Results state={state} me={me} name={name} themName={themName} />
-      )}
-
-      {!aiEnabled && <p className="tiny muted">Turn on AI (ANTHROPIC_API_KEY) for a fresh set every day.</p>}
-      {scores.lastWeek.me + scores.lastWeek.partner > 0 && new Date(today + "T00:00:00").getDay() <= 2 && (
-        <p className="tiny muted">
-          Last week: {scores.lastWeek.me === scores.lastWeek.partner ? `a tie, ${scores.lastWeek.me}–${scores.lastWeek.partner}` : `${name(scores.lastWeek.me > scores.lastWeek.partner ? "me" : "partner")} won ${Math.max(scores.lastWeek.me, scores.lastWeek.partner)}–${Math.min(scores.lastWeek.me, scores.lastWeek.partner)}`}
-        </p>
-      )}
     </div>
   );
 }
@@ -155,8 +160,7 @@ function Play({ step, total, q, tag, options, busy, onPick }: {
       <div className="duel-dots" aria-label={`Question ${step + 1} of ${total}`}>
         {Array.from({ length: total }, (_, i) => <i key={i} className={i < step ? "done" : i === step ? "now" : ""} />)}
       </div>
-      <div className="tiny muted">{tag}</div>
-      <p className="duel-q">{q}</p>
+      <p className="duel-q"><span className="cap">{tag}</span>{q}</p>
       <div className="duel-options">
         {options.map((o, i) => (
           <button key={o} className="btn duel-opt" disabled={busy} onClick={() => onPick(i)}>{o}</button>

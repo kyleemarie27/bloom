@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { StoreProvider } from "./lib/store";
 import "./styles.css";
+import "./almanac.css";
 import { registerSW } from "virtual:pwa-register";
 
 // Bloom caches itself for offline use. Check for a new version on launch, whenever the app comes

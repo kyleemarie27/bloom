@@ -3,7 +3,7 @@ import { addDays, isISODate, localToday, prettyDate } from "../../shared/dates";
 import { LH_LABEL } from "../../shared/lh";
 import { gaLabel, gestation } from "../../shared/pregnancy";
 import { DayEditor } from "../components/DayEditor";
-import { DayStory, MealsCard, TagsCard } from "../components/LogParts";
+import { DayRecord, DayStory, TagsCard } from "../components/LogParts";
 import { PregnancyEditor } from "../components/PregnancyEditor";
 import { usePregnancy } from "../lib/pregnancy";
 import { LhUploadButton } from "../components/LhUpload";
@@ -20,23 +20,25 @@ export function DayPage({ date }: { date: string }) {
   const tests = lhTests.filter((t) => t.date === date);
   const go = (d: string) => (window.location.hash = `#/day/${d}`);
 
+  const isToday = date === localToday();
   return (
-    <div className="stack">
-      <div className="row between">
-        <button className="btn ghost" onClick={() => go(addDays(date, -1))} aria-label="Previous day">‹</button>
-        <div className="center">
-          <h1>{prettyDate(date, true)}</h1>
-          {pregDay ? <div className="muted small">{gaLabel(gestation(date, p.preg))} pregnant</div>
-            : info.cycleDay && <div className="muted small">Cycle day {info.cycleDay} · {PHASE_NAME[info.phase]}</div>}
+    <div className="stack log-page" style={{ gap: 26 }}>
+      <header className="mast-page">
+        <div className="row between">
+          <button className="link-btn cap" onClick={() => go(addDays(date, -1))} aria-label="Previous day">‹ {prettyDate(addDays(date, -1))}</button>
+          {!isToday && <button className="link-btn cap" onClick={() => go(addDays(date, 1))} aria-label="Next day">{prettyDate(addDays(date, 1))} ›</button>}
         </div>
-        <button className="btn ghost" onClick={() => go(addDays(date, 1))} disabled={date >= localToday()} aria-label="Next day">›</button>
-      </div>
+        <h1 className="display">{isToday ? <>The day, <em>so far</em></> : <>{prettyDate(date, true).replace(/,.*/, "")}, <em>{prettyDate(date)}</em></>}</h1>
+        <div className="cap" style={{ marginTop: 8 }}>
+          {pregDay ? `${gaLabel(gestation(date, p.preg))} pregnant` : info.cycleDay ? `Cycle day ${info.cycleDay} · ${PHASE_NAME[info.phase]}` : ""}
+        </div>
+      </header>
 
       {role === "partner" && !pregDay ? <DaySummary log={byDate.get(date)} tests={tests} /> : <>
       {role !== "partner" && <>
         <DayStory key={date} date={date} />
-        <TagsCard date={date} />
-        <MealsCard date={date} />
+        <TagsCard date={date} pregnant={!!pregDay} />
+        <DayRecord date={date} />
       </>}
       <div className="card stack">
         {role !== "partner" && <h2>{pregDay ? "Pregnancy" : "Cycle"}</h2>}

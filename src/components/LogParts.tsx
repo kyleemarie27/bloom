@@ -65,28 +65,46 @@ export function DayStory({ date }: { date: string }) {
     }
   };
 
+  const [writing, setWriting] = useState(false);
+  const talk = () => {
+    if (mic) return mic.toggle(text);
+    setWriting(true);
+  };
+
   return (
-    <div className="card stack story-card">
-      <h2>Tell Bloom about your day</h2>
-      <p className="small muted">What you ate, how you moved, how you felt, anything that happened. Bloom sorts it into food, tags and your log, and you check it before it saves.</p>
-      <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} aria-label="Your day"
-        placeholder="e.g. Yoga at 7, eggs for breakfast, a stressful afternoon, wine with dinner…" />
-      <div className="row wrap">
-        {mic && <button className={`btn${mic.on ? " recording" : ""}`} onClick={() => mic.toggle(text)}>{mic.on ? "■ Stop" : "🎙 Talk"}</button>}
-        <button className="btn primary" style={{ flex: 1 }} disabled={!text.trim() || busy || mic?.on} onClick={read}>{busy ? "Reading…" : "Sort it out"}</button>
+    <section className="story">
+      <div className={`speak${mic?.on ? " on" : ""}`}>
+        <div className="rings">
+          <i /><i />
+          <button className="bigseal" onClick={talk} aria-label={mic?.on ? "Stop listening" : mic ? "Talk about your day" : "Write about your day"}>
+            {mic?.on
+              ? <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><rect x="7" y="7" width="10" height="10" rx="1.5" /></svg>
+              : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>}
+          </button>
+        </div>
+        <p>{mic?.on ? "Listening… tap to stop" : "Tell me about your day"}</p>
+        {!writing && !text && mic && <button className="link-btn" onClick={() => setWriting(true)}>or write it</button>}
       </div>
-      {!mic && <p className="tiny muted">Tap the mic on your keyboard to talk instead of typing.</p>}
+      {(writing || text || !mic) && (
+        <div className="stack" style={{ gap: 10, marginTop: 10 }}>
+          <textarea className="story-text" rows={4} value={text} onChange={(e) => setText(e.target.value)} aria-label="Your day"
+            placeholder="e.g. Yoga at 7, eggs for breakfast, a stressful afternoon, wine with dinner…" />
+          <button className="btn primary" disabled={!text.trim() || busy || mic?.on} onClick={read}>{busy ? "Reading…" : "Sort it into my day"}</button>
+          <p className="tiny muted">Food, tags, movement and how you felt. You check every row before anything saves.</p>
+        </div>
+      )}
       {err && <div className="notice warn small">{err}</div>}
       {done && <div className="notice small">{done}</div>}
       {entry && (
         <StoryReview entry={entry} onChange={setEntry} onClose={() => setEntry(null)} onSaved={async (msg) => {
           setEntry(null);
           setText("");
+          setWriting(false);
           setDone(msg);
           await reload();
         }} />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -203,58 +221,131 @@ function StoryReview({ entry, onChange, onClose, onSaved }: { entry: DayEntry; o
   );
 }
 
-/** Tags for a day: one tap to add, her most-used first, with amounts for the ones that have them. */
-export function TagsCard({ date }: { date: string }) {
+/** Calming things wear forest green; everything else wears claret. */
+const CALM = new Set(["Meditation", "Journaling", "Therapy", "Magnesium", "Beam", "Melatonin"]);
+/** Not offered while pregnant: they aren't things to track toward then. */
+const NOT_IN_PREGNANCY = new Set(["Alcohol", "Sauna"]);
+const HINT: Record<string, string> = { Stress: "a hard stretch", Social: "people", Beam: "evening", Journaling: "pages", "Late meal": "after nine", Travel: "away", Sick: "unwell", "Caffeine late": "after two", "Sun outside": "daylight", "Screens late": "in bed", Therapy: "session", Melatonin: "night" };
+
+/** Tags as apothecary labels: tap to add, − / + for amounts, her most-used first. */
+export function TagsCard({ date, pregnant = false }: { date: string; pregnant?: boolean }) {
   const { tags, addTag, removeTag } = useStore();
   const [own, setOwn] = useState("");
   const [more, setMore] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [err, setErr] = useState("");
   const today = localToday();
   const logged = tags.filter((t) => t.date === date);
-  const choices = tagChoices(tags, today);
-  const shown = more ? choices : choices.slice(0, 10);
+  const choices = tagChoices(tags, today).filter((c) => !pregnant || !NOT_IN_PREGNANCY.has(c.name));
+  // Anything already logged today stays on the shelf, even if it's not in the first nine.
+  const firstNine = choices.slice(0, 9);
+  const shelf = more ? choices : [...firstNine, ...choices.slice(9).filter((c) => logged.some((t) => t.name === c.name))];
+  const extra = logged.filter((t) => !choices.some((c) => c.name === t.name)).map((t) => ({ name: t.name, emoji: "", group: "Body" } as const));
   const run = (fn: () => Promise<void>) => fn().catch((e) => setErr((e as Error).message));
   const add = (name: string) => {
     const def = tagDef(name);
-    const existing = logged.find((t) => t.name === normTag(name));
-    // A second tap on one with an amount adds to it (another drink); on a plain tag it does nothing.
-    if (existing) return def?.unit && existing.id ? run(() => addTag({ ...existing, amount: (existing.amount ?? 0) + (def.step ?? 1) })) : undefined;
     return run(() => addTag({ date, name, amount: def?.unit ? def.step ?? null : null, at: date === today ? new Date().toISOString() : null }));
+  };
+  const step = (t: Tag, dir: 1 | -1) => {
+    const s = tagDef(t.name)?.step ?? 1;
+    const next = (t.amount ?? 0) + dir * s;
+    return next <= 0 ? run(() => removeTag(t.id!)) : run(() => addTag({ ...t, amount: next }));
   };
 
   return (
-    <div className="card stack">
-      <h2>Tags</h2>
-      {logged.length > 0 && (
-        <div className="stack" style={{ gap: 4 }}>
-          {logged.map((t) => {
-            const def = tagDef(t.name);
+    <section>
+      <div className="sechead"><h3>Tinctures <em>&amp;</em> habits</h3><span className="cap">tap to add</span></div>
+      <div className="labels">
+        {[...shelf, ...extra].map((c, i) => {
+          const t = logged.find((x) => x.name === c.name);
+          const def = tagDef(c.name);
+          const no = `No. ${String(i + 1).padStart(2, "0")}`;
+          if (!t) {
             return (
-              <div key={t.id} className="row between small tag-line">
-                <span>{def?.emoji ?? "🏷️"} <b>{t.name}</b>{t.amount != null ? ` · ${tagAmount(t)}` : ""}<span className="muted">{t.at ? ` · ${timeOf(t.at)}` : ""}{t.source && t.source !== "manual" && t.source !== "voice" ? ` · from ${t.source === "health" ? "Apple Health" : "Oura"}` : ""}</span></span>
-                <span className="row" style={{ gap: 2 }}>
-                  {def?.unit && t.id && (t.amount ?? 0) > (def.step ?? 1) && <button className="btn ghost" aria-label={`Less ${t.name}`} onClick={() => run(() => addTag({ ...t, amount: (t.amount ?? 0) - (def.step ?? 1) }))}>−</button>}
-                  {def?.unit && t.id && <button className="btn ghost" aria-label={`More ${t.name}`} onClick={() => run(() => addTag({ ...t, amount: (t.amount ?? 0) + (def.step ?? 1) }))}>＋</button>}
-                  <button className="btn ghost" aria-label={`Remove ${t.name}`} onClick={() => t.id && run(() => removeTag(t.id!))}>✕</button>
-                </span>
-              </div>
+              <button key={c.name} className="lbl" onClick={() => add(c.name)} aria-label={`Add ${c.name}`}>
+                <div><span className="no">{no}</span><span className="nm">{c.name}</span><span className="un">{def?.unit ?? HINT[c.name] ?? "today"}</span></div>
+              </button>
             );
-          })}
+          }
+          return (
+            <div key={c.name} className={`lbl on${CALM.has(c.name) ? " calm" : ""}`}>
+              <div>
+                <span className="no">{no}</span>
+                {def?.unit && t.id ? (
+                  <span className="amt">
+                    <button aria-label={`Less ${c.name}`} onClick={() => step(t, -1)}>−</button>
+                    {t.amount ?? 0}
+                    <button aria-label={`More ${c.name}`} onClick={() => step(t, 1)}>+</button>
+                  </span>
+                ) : (
+                  <button className="nm" style={{ background: "none", border: 0, color: "inherit", cursor: "pointer" }} aria-label={`Remove ${c.name}`} onClick={() => t.id && run(() => removeTag(t.id!))}>{c.name}</button>
+                )}
+                <span className="un">{def?.unit ? `${c.name} · ${def.unit}` : t.at ? timeOf(t.at) : "logged"}</span>
+              </div>
+            </div>
+          );
+        })}
+        {adding ? (
+          <form className="lbl add" onSubmit={(e) => { e.preventDefault(); if (own.trim()) { add(own); setOwn(""); setAdding(false); } }}>
+            <div><input autoFocus type="text" value={own} onChange={(e) => setOwn(e.target.value)} placeholder="cold plunge" aria-label="Your own tag" style={{ width: "100%", textAlign: "center", fontSize: 14 }} onBlur={() => !own && setAdding(false)} /><span className="un">enter to add</span></div>
+          </form>
+        ) : (
+          <button className="lbl add" onClick={() => setAdding(true)}><div><span className="nm">+</span><span className="un">your own</span></div></button>
+        )}
+      </div>
+      {!more && choices.length > 9 && <button className="link-btn" style={{ marginTop: 10 }} onClick={() => setMore(true)}>More labels ({choices.length - 9})</button>}
+      {err && <div className="notice warn small">{err}</div>}
+      <p className="tiny muted" style={{ marginTop: 8 }}>Tap a label again to take it off. Meditation comes in on its own from Oura and Apple Health.</p>
+    </section>
+  );
+}
+
+const SLOT_TIME: Record<string, string> = { breakfast: "08:00", lunch: "12:30", dinner: "19:00", snack: "15:30" };
+const hm = (iso: string) => local24(iso).replace(/^0/, "");
+const local24 = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+/** The day as it happened: sleep, movement, meals and tags on one line of time. */
+export function DayRecord({ date }: { date: string }) {
+  const { meals, workouts, tags, wearable } = useStore();
+  const [open, setOpen] = useState(false);
+  type Ev = { key: string; sort: string; time: string; title: string; sub: string; kind: "auto" | "tag" | "" ; href?: string };
+  const evs: Ev[] = [];
+  const night = wearable.find((w) => w.date === date);
+  if (night?.sleepScore != null) evs.push({ key: "sleep", sort: "00:00", time: "night", title: `Slept, score ${night.sleepScore}`, sub: [night.hrv != null && `HRV ${Math.round(night.hrv)}`, night.rhr != null && `resting ${night.rhr} bpm`].filter(Boolean).join(" · "), kind: "auto" });
+  for (const w of workouts.filter((x) => x.date === date)) {
+    const t = w.startAt ? local24(w.startAt) : "06:00";
+    const auto = /oura|health/.test(w.source);
+    evs.push({ key: `w${w.id}`, sort: t, time: w.startAt ? hm(w.startAt) : "", title: `${(w.label ?? w.type).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}${w.minutes ? `, ${w.minutes} min` : ""}`, sub: [auto && `from ${/oura/.test(w.source) ? "Oura" : "Apple Health"}`, w.kcal && `${w.kcal} kcal`].filter(Boolean).join(" · "), kind: auto ? "auto" : "" });
+  }
+  for (const m of meals.filter((x) => x.date === date)) {
+    const tt = totals(m.items);
+    evs.push({ key: `m${m.id}`, sort: SLOT_TIME[m.slot] ?? "12:00", time: SLOT_LABEL[m.slot].toLowerCase(), title: m.items.map((i) => i.name).join(", "), sub: `${fmt(tt.kcal)} kcal · ${fmt(tt.proteinG)} g protein${m.source === "snap" ? " · photo" : m.source === "say" || m.source === "voice" ? " · spoken" : ""}`, kind: "", href: `#/food/${date}` });
+  }
+  for (const t of tags.filter((x) => x.date === date)) {
+    const auto = t.source === "oura" || t.source === "health";
+    evs.push({ key: `t${t.id}`, sort: t.at ? local24(t.at) : "23:59", time: t.at ? hm(t.at) : "", title: `${t.name}${t.amount != null ? `, ${tagAmount(t)}` : ""}`, sub: auto ? `from ${t.source === "oura" ? "Oura" : "Apple Health"}` : "", kind: auto ? "auto" : "tag" });
+  }
+  evs.sort((a, b) => a.sort.localeCompare(b.sort));
+  const eaten = totals(meals.filter((x) => x.date === date).flatMap((m) => m.items));
+
+  return (
+    <section>
+      <div className="sechead"><h3>The <em>record</em></h3><button className="btn small" onClick={() => setOpen(true)}>Log food</button></div>
+      {evs.length === 0 ? <p className="note" style={{ marginTop: 0 }}>Nothing yet{date === localToday() ? " today" : ""}. Talk to the seal, tap a label, or log a meal.</p> : (
+        <div className="timeline">
+          {evs.map((e) => (
+            <div key={e.key} className={`ev ${e.kind}`}>
+              <time>{e.time}</time>
+              {e.href ? <a href={e.href} style={{ color: "inherit", textDecoration: "none" }}><b>{e.title}</b></a> : <b>{e.title}</b>}
+              {e.sub && <p>{e.sub}</p>}
+            </div>
+          ))}
         </div>
       )}
-      <div className="chips">
-        {shown.map((c) => (
-          <button key={c.name} className="chip" aria-pressed={logged.some((t) => t.name === c.name)} onClick={() => add(c.name)}>{c.emoji} {c.name}</button>
-        ))}
-        {!more && choices.length > 10 && <button className="chip ghost-chip" onClick={() => setMore(true)}>More…</button>}
-      </div>
-      <form className="row" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); if (own.trim()) { add(own); setOwn(""); } }}>
-        <input type="text" value={own} onChange={(e) => setOwn(e.target.value)} placeholder="Your own tag, e.g. cold plunge" aria-label="Your own tag" style={{ flex: 1 }} />
-        <button className="btn" disabled={!own.trim()}>Add</button>
-      </form>
-      {err && <div className="notice warn small">{err}</div>}
-      <p className="tiny muted">Meditation comes in on its own from Oura and Apple Health.</p>
-    </div>
+      {eaten.kcal > 0 && <p className="tiny muted" style={{ marginTop: 4 }}>{fmt(eaten.kcal)} kcal · {fmt(eaten.proteinG)} g protein so far · <a href={`#/food/${date}`}>targets and nutrients</a></p>}
+      <p className="tiny muted"><span style={{ color: "var(--accent)" }}>●</span> came in on its own</p>
+      {open && <FoodSheet date={date} onClose={() => setOpen(false)} />}
+    </section>
   );
 }
 

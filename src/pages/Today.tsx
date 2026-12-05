@@ -7,7 +7,7 @@ import { AfterLossCard, CycleBar, InvitationCard, PlanCard, SignalsCard, WaitLis
 import { DuelCard } from "../components/DuelCard";
 import { GoalLine } from "../components/Goals";
 import { BodyCard } from "../components/Body";
-import { FoodCard } from "../components/Food";
+import { Dusk, Measure, Vitals } from "../components/Almanac";
 import { CycleCard, PredictionCard } from "../components/Prediction";
 import { AddButton } from "../components/AddSheet";
 import { DailyNote } from "../components/DailyNote";
@@ -28,7 +28,7 @@ export function TodayPage() {
 }
 
 function CycleToday() {
-  const { model, byDate, lhTests, dayLogs, syncOura, oura, settings, wearable, evidence, labs, refreshPrediction, prediction } = useStore();
+  const { model, byDate, lhTests, dayLogs, syncOura, oura, settings, wearable, evidence, labs, refreshPrediction, prediction, auth } = useStore();
   const today = localToday();
   // Pull last night from Oura when the app opens (at most every few hours).
   useEffect(() => {
@@ -53,44 +53,51 @@ function CycleToday() {
   const mayBePregnant = prediction ? prediction.ovulation !== "not_yet" && prediction.phase === "luteal" : info.phase.startsWith("tww") || info.phase === "late";
 
   return (
-    <div className="stack">
-      <PredictionCard />
-      <DuelCard />
-      <CycleCard />
-      <GoalLine />
-      <FoodCard />
-      <BodyCard />
+    <div className="almanac-today">
+      <Dusk />
+      <div className="paper stack">
+        <Vitals />
+        <DuelCard />
+        <Measure />
+        <PredictionCard />
+        <CycleCard />
+        <GoalLine />
+        <BodyCard />
 
-      <div className="card stack">
-        <div className="row between wrap">
-          <h2>Check-in</h2>
-          <div className="tabs" role="tablist">
-            <button role="tab" aria-selected={checkDay === "yesterday"} onClick={() => setCheckDay("yesterday")}>Yesterday</button>
-            <button role="tab" aria-selected={checkDay === "today"} onClick={() => setCheckDay("today")}>Today</button>
+        <section className="stack">
+          <div className="sechead">
+            <h3>Check<em>-in</em></h3>
+            <div className="tabs" role="tablist">
+              <button role="tab" aria-selected={checkDay === "yesterday"} onClick={() => setCheckDay("yesterday")}>Yesterday</button>
+              <button role="tab" aria-selected={checkDay === "today"} onClick={() => setCheckDay("today")}>Today</button>
+            </div>
           </div>
-        </div>
-        <DayEditor key={checkDay} date={checkDay === "yesterday" ? yesterday : today} compact />
-        <div className="row wrap">
-          <AddButton />
-          <a className="btn ghost" href={`#/day/${checkDay === "yesterday" ? yesterday : today}`}>More →</a>
-        </div>
+          <DayEditor key={checkDay} date={checkDay === "yesterday" ? yesterday : today} compact />
+          <div className="row wrap">
+            <AddButton />
+            <a className="btn ghost" href={`#/day/${checkDay === "yesterday" ? yesterday : today}`}>More →</a>
+          </div>
+        </section>
+
+        {mayBePregnant && (
+          <button className="btn positive-btn" onClick={() => setPositive(true)}>I got a positive test 🎉</button>
+        )}
+        {positive && <PositiveTestSheet onClose={() => setPositive(false)} />}
+
+        {dayLogs.length === 0 && (
+          <div className="card stack">
+            <h2>Bring your history with you</h2>
+            <a className="btn primary" href="#/import">Import history</a>
+          </div>
+        )}
+
+        {auth?.setup && (
+          <a className="notice warn small" href="#/settings">You're still using the shared setup password. <b>Set your own ›</b></a>
+        )}
+        <a className="btn ghost" href="#/partner" style={{ alignSelf: "center" }}>
+          See what {namesOf(settings).partner || "your partner"} sees →
+        </a>
       </div>
-
-      {mayBePregnant && (
-        <button className="btn positive-btn" onClick={() => setPositive(true)}>I got a positive test 🎉</button>
-      )}
-      {positive && <PositiveTestSheet onClose={() => setPositive(false)} />}
-
-      {dayLogs.length === 0 && (
-        <div className="card stack">
-          <h2>Bring your history with you</h2>
-          <a className="btn primary" href="#/import">Import history</a>
-        </div>
-      )}
-
-      <a className="btn ghost" href="#/partner" style={{ alignSelf: "center" }}>
-        See what {namesOf(settings).partner || "your partner"} sees →
-      </a>
     </div>
   );
 }

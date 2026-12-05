@@ -1,5 +1,4 @@
 import { AskPage } from "./components/AskBloom";
-import { CalendarIcon, ChartIcon, ChatIcon, GearIcon, PlusIcon, SproutIcon, StethIcon, SunIcon } from "./components/Icons";
 import { localToday } from "../shared/dates";
 import { activePregnancy } from "../shared/pregnancy";
 import { useRoute, useStore } from "./lib/store";
@@ -18,7 +17,6 @@ import { TodayPage } from "./pages/Today";
 import { WeekPage, WeeksPage } from "./pages/WeeksPage";
 import { WhoPage } from "./pages/WhoPage";
 import { shouldAskViewer } from "./lib/viewer";
-import { namesOf } from "../shared/types";
 
 export function App() {
   const { loading, authed, settings, role, auth } = useStore();
@@ -34,34 +32,34 @@ export function App() {
   const pregnant = !!activePregnancy(settings);
   // The partner's phone: a Today written for them, and no Log tab (logging is the main account's).
   const partner = role === "partner";
-  const initial = ((partner ? namesOf(settings).partner : namesOf(settings).me) || "B").trim()[0].toUpperCase();
   if (pregnant && auth?.setup && shouldAskViewer()) return <div className="app pregnant"><main className="main"><WhoPage /></main></div>;
-  const link = (href: string, label: string, Icon: () => React.JSX.Element, active: boolean) => (
+  const link = (href: string, label: string, active: boolean) => (
     <a href={`#/${href}`} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
-      <Icon />
       <span>{label}</span>
     </a>
   );
+  // Today (and the partner's) opens with the dark ring at the very top, edge to edge.
+  const OTHER = ["calendar", "day", "insights", "food", "settings", "import", "weeks", "week", "doctor", "ask", "memories"];
+  const isToday = !pregnant && !OTHER.includes(page ?? "");
 
   return (
     <div className={`app${pregnant ? " pregnant" : ""}`}>
       <nav className="nav" aria-label="Main">
-        <div className="brand"><img src="/icon-192.png" alt="" />Bloom</div>
-        {link("today", "Today", SunIcon, page === "today" || page === "settings" || page === "import")}
-        {pregnant ? link("weeks", "Weeks", SproutIcon, page === "weeks" || page === "week" || page === "calendar")
-          : link("calendar", "Calendar", CalendarIcon, page === "calendar")}
-        {!partner && link(`day/${today}`, "Log", PlusIcon, page === "day" || page === "food")}
-        {!partner && link("insights", "Insights", ChartIcon, page === "insights")}
-        {partner && pregnant && link("doctor", "Doctor", StethIcon, page === "doctor")}
-        {link("ask", "Ask", ChatIcon, page === "ask")}
+        <div className="brand">Bloom</div>
+        {link("today", "Today", page === "today" || page === "settings" || page === "import")}
+        {pregnant ? link("weeks", "Weeks", page === "weeks" || page === "week" || page === "calendar")
+          : link("calendar", "Calendar", page === "calendar")}
+        {!partner && (
+          <a href={`#/day/${today}`} className={`seal${page === "day" || page === "food" ? " active" : ""}`} aria-label="Log" aria-current={page === "day" ? "page" : undefined}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+            <span className="seal-label">Log</span>
+          </a>
+        )}
+        {!partner && link("insights", "Notes", page === "insights")}
+        {partner && pregnant && link("doctor", "Doctor", page === "doctor")}
+        {link("ask", "Ask", page === "ask")}
       </nav>
-      <main className="main">
-        {page === "today" && (
-          <a className="settings-btn initials" href="#/settings" aria-label="You and settings">{initial}</a>
-        )}
-        {page === "today" && auth?.setup && (
-          <a className="notice warn small setup-nudge" href="#/settings">🔒 You're still using the shared setup password. <b>Set your own ›</b></a>
-        )}
+      <main className={`main${isToday ? " main-today" : ""}`}>
         {page === "calendar" ? <CalendarPage view={arg} />
           : page === "day" ? <DayPage date={arg ?? today} />
           : page === "insights" ? <InsightsPage />

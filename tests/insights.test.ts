@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "../shared/dates";
-import { findPatterns, outcomeByDay, patternLine } from "../shared/insights";
+import { findPatterns, outcomeByDay, patternLine, plateLine } from "../shared/insights";
 import type { Tag } from "../shared/tags";
 
 const from = "2026-09-01";
@@ -62,5 +62,12 @@ describe("patterns", () => {
     const w = [140, 140, 140, 141.2].map((lb, i) => ({ date: addDays("2026-12-01", i), lb }));
     const o = outcomeByDay([], w);
     expect(o.weight.get("2026-12-03")).toBeCloseTo(1.2, 1);
+  });
+
+  it("words the headline plainly and keeps the dots for the chart", () => {
+    const p = { key: "tag:Alcohol", label: "Alcohol", kind: "tag" as const, outcome: "sleep" as const, diff: -9, nWith: 16, nWithout: 67, strength: -4, good: false, values: { with: [-9], without: [0] } };
+    expect(plateLine(p)).toEqual({ lead: "On days with alcohol, your sleep score the next night runs", em: "9 points lower", tail: "." });
+    expect(plateLine({ ...p, outcome: "weight", diff: 0.6, good: null }).tail).toBe(", mostly water.");
+    expect(plateLine({ ...p, key: "pair:Sauna+Meditation", label: "Sauna + Meditation", kind: "pair", diff: 7 }).lead).toContain("sauna and meditation together");
   });
 });

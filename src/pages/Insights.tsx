@@ -9,6 +9,33 @@ import { LhChart } from "../components/LhChart";
 import { TempChart } from "../components/TempChart";
 import { tempPattern } from "../../shared/wearable";
 import { useStore } from "../lib/store";
+import { Mast } from "../components/Almanac";
+
+const ROMAN = ["i.", "ii.", "iii.", "iv.", "v."];
+const MODE_WORD: Record<string, string> = {
+  trying: "trying", pregnant: "pregnant", deficit: "a small deficit", maintenance: "maintenance", off: "paused",
+  done: "reached", waiting: "waiting", hold: "holding", informs: "informs advice", inactive: "off",
+};
+
+/** Her goals in rank order (conceive always first), each with its mode today and why, from goalState(). */
+function GoalsSection() {
+  const { goalInfo: g } = useStore();
+  if (!g) return null;
+  return (
+    <section>
+      <div className="sechead"><h3>Toward <em>your goals</em></h3><a className="cap" href="#/settings/goals">edit</a></div>
+      <div>
+        {g.goals.filter((x) => x.mode !== "inactive").map((x, i) => (
+          <div key={x.kind} className="goal">
+            <span className="rn">{ROMAN[i]}</span>
+            <div><b>{x.label}</b><p><span className="cap" style={{ letterSpacing: "0.14em" }}>{MODE_WORD[x.mode] ?? x.mode}</span> · {x.reason}</p></div>
+          </div>
+        ))}
+      </div>
+      <p className="note">{g.line}</p>
+    </section>
+  );
+}
 
 export function InsightsPage() {
   const { model, lhTests, dayLogs, prediction } = useStore();
@@ -34,7 +61,7 @@ export function InsightsPage() {
   if (!cycles.length) {
     return (
       <div className="stack">
-        <h1>Insights</h1>
+        <Mast title="Field" em="notes" />
         <div className="card stack">
           <p className="muted">Once you log a couple of periods (or import your history) you'll see your patterns here.</p>
           <a className="btn primary" href="#/import">Import history</a>
@@ -56,16 +83,22 @@ export function InsightsPage() {
   const ask = (q: string) => `#/ask/${encodeURIComponent(q)}`;
 
   return (
-    <div className="stack">
-      <h1>Insights</h1>
-      <div className="grid2">
-        <div className="stat"><b>{model.avgCycleLength}</b><span>avg cycle length (days)</span></div>
-        <div className="stat"><b>{model.avgPeriodLength}</b><span>avg period length (days)</span></div>
-        <div className="stat"><b>{model.typicalOvulationDay ? `CD ${model.typicalOvulationDay}` : "—"}</b><span>typical ovulation (confirmed cycles)</span></div>
-        <div className="stat"><b>{model.avgLutealLength}</b><span>luteal phase (days){confirmedCycles < 2 ? ", default" : ""}</span></div>
-      </div>
+    <div className="stack field-notes" style={{ gap: 28 }}>
+      <Mast kicker={`${Math.max(1, diffDays(today, cycles[0].start))} days of you`} title="Field" em="notes" />
 
       <PatternsCard />
+
+      <GoalsSection />
+
+      <section>
+        <div className="sechead"><h3>Your <em>rhythm</em></h3><span className="cap">{confirmedCycles} confirmed {confirmedCycles === 1 ? "cycle" : "cycles"}</span></div>
+        <div className="almanac-row">
+          <div><b>{model.avgCycleLength}</b><small>day cycle</small></div>
+          <div><b>{model.avgPeriodLength}</b><small>day period</small></div>
+          <div><b>{model.typicalOvulationDay ?? "—"}</b><small>{model.typicalOvulationDay ? "ovulation day" : "ovulation, learning"}</small></div>
+        </div>
+        <p className="tiny muted" style={{ marginTop: 8 }}>Luteal phase {model.avgLutealLength} days{confirmedCycles < 2 ? " (a typical default until two cycles confirm it)" : ""}.</p>
+      </section>
 
       <div className="card stack">
         <div className="row between wrap">

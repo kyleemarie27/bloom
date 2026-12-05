@@ -67,6 +67,8 @@ export interface Pattern {
    * just be riding along with it (dinners out are often the nights with wine).
    */
   alongside?: string;
+  /** Each day's value against her usual for that cycle phase (0 = usual), with and without: for the dot chart. */
+  values?: { with: number[]; without: number[] };
 }
 
 export interface Tracking {
@@ -205,7 +207,8 @@ export function findPatterns(inp: InsightInputs): { patterns: Pattern[]; trackin
       const def = OUTCOMES[o];
       if (Math.abs(diff) < def.minEffect || Math.abs(strength) < MIN_T) continue;
       const good = def.higherIsBetter === null ? null : (diff > 0) === def.higherIsBetter;
-      patterns.push({ key, label, kind, outcome: o, diff: Math.round(diff * 10) / 10, nWith: w.length, nWithout: wo.length, strength: Math.round(strength * 10) / 10, good });
+      const r1 = (v: number) => Math.round(v * 10) / 10;
+      patterns.push({ key, label, kind, outcome: o, diff: r1(diff), nWith: w.length, nWithout: wo.length, strength: r1(strength), good, values: { with: w.map(r1), without: wo.map(r1) } });
     }
   }
   // Pairs: keep one only when it beats both of its tags alone on the same outcome by a clear margin.
@@ -233,6 +236,23 @@ export function findPatterns(inp: InsightInputs): { patterns: Pattern[]; trackin
   kept.sort((a, b) => Math.abs(b.strength) - Math.abs(a.strength));
   tracking.sort((a, b) => b.days - a.days || a.label.localeCompare(b.label));
   return { patterns: kept, tracking };
+}
+
+/**
+ * The headline for the strongest pattern, in three parts so the amount can be set in italics:
+ * "On days with alcohol, your sleep score the next night runs" · "9 points lower" · ".". Never a cause.
+ */
+export function plateLine(p: Pattern): { lead: string; em: string; tail: string } {
+  const o = OUTCOMES[p.outcome];
+  const amt = Math.abs(p.diff).toFixed(o.digits);
+  const unit = p.outcome === "sleep" ? (amt === "1" ? "point" : "points") : o.unit;
+  const what = p.kind === "pair" ? `${p.label.toLowerCase().replace(" + ", " and ")} together` : p.label.toLowerCase();
+  const subject = p.outcome === "weight" ? "your next-morning weight runs" : `your ${o.label} the next night runs`;
+  return {
+    lead: `On days with ${what}, ${subject}`,
+    em: `${amt} ${unit} ${p.diff > 0 ? "higher" : "lower"}`,
+    tail: p.outcome === "weight" && p.diff > 0 ? ", mostly water." : ".",
+  };
 }
 
 /** One plain sentence for a pattern: what, how much, on how many days. Never a cause, never a verdict. */

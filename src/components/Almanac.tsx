@@ -1,0 +1,233 @@
+import { useMemo, type ReactNode } from "react";
+import { phaseFor, type Today } from "../../shared/cycle";
+import { addDays, diffDays, localToday } from "../../shared/dates";
+import { dayItems, totals } from "../../shared/food";
+import type { Prediction } from "../../shared/prediction";
+import { namesOf } from "../../shared/types";
+import { readingFor } from "../content/reading";
+import { useStore } from "../lib/store";
+import { displayPhase } from "./Prediction";
+
+/**
+ * The Almanac: the pieces that make Bloom look like itself. The cycle ring, the dark "dusk" top of
+ * Today with its one-sentence reading, the vitals row, the food rulers, and the page masthead.
+ */
+
+const longDate = (d: string) =>
+  new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }).replace(",", " ·");
+
+/** A page heading: a small date line, then a serif title with an italic word. */
+export function Mast({ kicker, title, em, children }: { kicker?: string; title: string; em?: string; children?: ReactNode }) {
+  return (
+    <header className="mast-page">
+      <div className="cap">{kicker ?? longDate(localToday())}</div>
+      <h1 className="display">{title}{em && <> <em>{em}</em></>}</h1>
+      {children}
+    </header>
+  );
+}
+
+interface RingDays { day: number; len: number; period: number; win: [number, number] | null; ov: number | null }
+
+/** Where the ring's marks go: today, the period, the likely window and ovulation, as days of the cycle. */
+export function ringDays(info: Today, p: Prediction | null, avgLen: number): RingDays | null {
+  const c = info.cycle;
+  if (!c || !info.cycleDay) return null;
+  const dayOf = (d: string) => diffDays(d, c.start) + 1;
+  const end = p?.period?.start ?? info.nextPeriod ?? addDays(c.start, avgLen);
+  const len = Math.min(45, Math.max(dayOf(end) - 1, info.cycleDay, 21));
+  const winD = p ? { start: addDays(p.likely.start, -5), end: p.likely.end } : info.fertileStart && info.fertileEnd ? { start: info.fertileStart, end: info.fertileEnd } : null;
+  const ovD = p?.ovulationDate ?? info.ovulation;
+  return {
+    day: info.cycleDay,
+    len,
+    period: Math.max(1, dayOf(c.periodEnd)),
+    win: winD ? [dayOf(winD.start), dayOf(winD.end)] : null,
+    ov: ovD ? dayOf(ovD) : null,
+  };
+}
+
+/** The cycle as a ring of days: period in claret, the window as a soft arc, today a small light. */
+export function Orbit({ ring, size = 236, labels = true, children }: { ring: RingDays; size?: number; labels?: boolean; children?: ReactNode }) {
+  const c = size / 2;
+  const r = size * 0.39;
+  const { len } = ring;
+  const ang = (i: number) => ((-90 + (i * 360) / len) * Math.PI) / 180;
+  const pt = (i: number, rr: number) => [c + rr * Math.cos(ang(i)), c + rr * Math.sin(ang(i))] as const;
+  const arc = (a: number, b: number, rr: number) => {
+    const [x0, y0] = pt(a, rr);
+    const [x1, y1] = pt(b, rr);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${rr} ${rr} 0 ${(b - a) / len > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  };
+  const id = `glow${size}`;
+  const label = (day: number, text: string) => {
+    const [x, y] = pt(day - 1, r + size * 0.13);
+    return <text key={text} x={x} y={y} className="orbit-label" textAnchor="middle" dominantBaseline="middle">{text}</text>;
+  };
+  const [tx, ty] = pt(ring.day - 1, r);
+  return (
+    <div className="orbit" style={{ width: size, height: size }}>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
+        <defs><filter id={id} x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation={size / 40} /></filter></defs>
+        <circle cx={c} cy={c} r={r + size * 0.085} className="orbit-halo" />
+        <circle cx={c} cy={c} r={r - size * 0.085} className="orbit-inner" />
+        {ring.win && <path d={arc(ring.win[0] - 1, ring.win[1] - 1, r)} className="orbit-window" strokeWidth={size / 14} />}
+        {Array.from({ length: len }, (_, i) => {
+          const d = i + 1;
+          const per = d <= ring.period;
+          const L = per ? size / 18 : i % 7 === 0 ? size / 26 : size / 42;
+          const [x1, y1] = pt(i, r - L / 2);
+          const [x2, y2] = pt(i, r + L / 2);
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={per ? "tick period" : d < ring.day ? "tick past" : "tick"} />;
+        })}
+        {ring.ov && ring.ov <= len && (() => { const [x, y] = pt(ring.ov - 1, r); return <circle cx={x} cy={y} r={size / 48} className="orbit-ov" />; })()}
+        <circle cx={tx} cy={ty} r={size / 22} className="orbit-glow" filter={`url(#${id})`} />
+        <circle cx={tx} cy={ty} r={size / 48} className="orbit-now" />
+        {labels && [label(Math.ceil(ring.period / 2), "BLEED"), ring.win && label(Math.round((ring.win[0] + ring.win[1]) / 2), "WINDOW"), label(Math.min(len, (ring.win?.[1] ?? 16) + Math.round((len - (ring.win?.[1] ?? 16)) / 2)), "LUTEAL")]}
+      </svg>
+      <div className="orbit-core">{children}</div>
+    </div>
+  );
+}
+
+const PHASE_WORD: Record<string, string> = {
+  menstrual: "menstrual, resting", follicular: "follicular, rising", fertile: "your window", ovulation: "ovulation",
+  tww_early: "luteal, the wait", tww_mid: "luteal, the wait", tww_late: "luteal, nearly there", late: "period due", unknown: "",
+};
+
+/** The dark top of Today: date, her initial, the ring, and the day in one sentence. */
+export function Dusk({ partner = false }: { partner?: boolean }) {
+  const { model, prediction, wearable, settings, role } = useStore();
+  const today = localToday();
+  const info = useMemo(() => phaseFor(today, model), [today, model]);
+  const phase = displayPhase(info, prediction);
+  const ring = ringDays(info, prediction, model.avgCycleLength);
+  const names = namesOf(settings);
+  const initial = ((role === "partner" ? names.partner : names.me) || "B").trim()[0].toUpperCase();
+  const lastNight = wearable.find((w) => w.date === today) ?? null;
+  const r = readingFor(phase, today, prediction, lastNight?.sleepScore, partner, names.me || "She");
+  const who = names.me || "She";
+
+  return (
+    <section className={`dusk${partner ? " dusk-partner" : ""}`}>
+      <div className="dusk-mast">
+        <span>{longDate(today)}</span>
+        <a className="mono" href="#/settings" aria-label="You and settings">{initial}</a>
+      </div>
+      {partner ? (
+        <div className="dusk-row">
+          {ring && <Orbit ring={ring} size={118} labels={false}><b className="numeral sm">{ring.day}</b></Orbit>}
+          <p className="reading">{who} is on day {info.cycleDay}{PHASE_WORD[phase] ? <>, <em>{PHASE_WORD[phase]}</em></> : null}. {r.em ? `${r.em}.` : ""}</p>
+        </div>
+      ) : (
+        <>
+          {ring && (
+            <Orbit ring={ring}>
+              <small>Day</small>
+              <b className="numeral">{ring.day}</b>
+              <i>{PHASE_WORD[phase]}</i>
+            </Orbit>
+          )}
+          <p className="reading">
+            {r.lead}{r.em && <> <em>{r.em}</em>{r.tail ? ";" : "."}</>}{r.tail && <> {r.tail[0].toLowerCase() + r.tail.slice(1)}.</>}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Spark({ values, good }: { values: number[]; good?: boolean }) {
+  if (values.length < 2) return null;
+  const w = 84, h = 18;
+  const mn = Math.min(...values), mx = Math.max(...values);
+  const xy = values.map((v, i) => [2 + (i * (w - 4)) / (values.length - 1), h - 3 - ((v - mn) / (mx - mn || 1)) * (h - 6)]);
+  const [lx, ly] = xy[xy.length - 1];
+  return (
+    <svg className="spark" width={w} height={h} aria-hidden>
+      <path d={xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("")} />
+      <circle cx={lx} cy={ly} r={2.2} className={good ? "good" : ""} />
+    </svg>
+  );
+}
+
+/** Last night from Oura: sleep, HRV and temperature against her own last two weeks. */
+export function Vitals() {
+  const { wearable } = useStore();
+  const today = localToday();
+  const recent = wearable.filter((w) => w.date > addDays(today, -15) && w.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  if (!recent.length) return null;
+  const last = recent[recent.length - 1];
+  const col = (key: "sleepScore" | "hrv" | "tempDev") => recent.map((w) => w[key]).filter((v): v is number => typeof v === "number");
+  const norm = (xs: number[]) => (xs.length > 1 ? xs.slice(0, -1).reduce((a, b) => a + b, 0) / (xs.length - 1) : null);
+  const cells: { label: string; value: string; sub: string; series: number[]; good: boolean }[] = [];
+  const sleep = col("sleepScore");
+  if (last.sleepScore != null) {
+    const n = norm(sleep);
+    const d = n == null ? 0 : Math.round(last.sleepScore - n);
+    cells.push({ label: "Sleep", value: String(last.sleepScore), sub: n == null || Math.abs(d) < 2 ? "about your norm" : `${d > 0 ? "+" : "−"}${Math.abs(d)} on your norm`, series: sleep.slice(-7), good: d >= 2 });
+  }
+  const hrv = col("hrv");
+  if (last.hrv != null) {
+    const n = norm(hrv);
+    const d = n == null ? 0 : Math.round(last.hrv - n);
+    cells.push({ label: "HRV", value: String(Math.round(last.hrv)), sub: n == null || Math.abs(d) < 2 ? "steady" : `${d > 0 ? "+" : "−"}${Math.abs(d)} ms`, series: hrv.slice(-7), good: d >= 2 });
+  }
+  if (last.tempDev != null) {
+    const t = last.tempDev;
+    cells.push({ label: "Temp", value: `${t > 0 ? "+" : t < 0 ? "−" : ""}${Math.abs(t).toFixed(1)}°`, sub: t >= 0.25 ? "running warm" : t <= -0.15 ? "running cool" : "near your baseline", series: col("tempDev").slice(-7), good: false });
+  }
+  if (!cells.length) return null;
+  return (
+    <div className="vitals" aria-label={last.date === today ? "Last night" : "Latest night"}>
+      {cells.map((c) => (
+        <div key={c.label}>
+          <div className="cap">{c.label}</div>
+          <b>{c.value}</b>
+          <span className={c.good ? "good" : ""}>{c.sub}</span>
+          <Spark values={c.series} good={c.good} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Ruler({ label, value, of, unit, tone }: { label: string; value: number; of: number; unit?: string; tone?: "forest" }) {
+  const pct = Math.max(0, Math.min(100, (value / of) * 100));
+  return (
+    <div className="ruler">
+      <div className="ruler-lab"><span>{label}</span><span><b>{Math.round(value).toLocaleString()}</b> of {Math.round(of).toLocaleString()}{unit ? ` ${unit}` : ""}</span></div>
+      <div className="ruler-track"><div className={`ruler-fill${tone ? ` ${tone}` : ""}`} style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+
+/** Today's measure: food against today's live target, as two fine rulers and one plain line. */
+export function Measure() {
+  const { goals, meals, targets } = useStore();
+  if (!goals) return null;
+  const today = localToday();
+  const t = targets?.today?.inputs ?? null;
+  const eaten = totals(dayItems(meals, today));
+  const at = targets?.today?.changedAt ? new Date(targets.today.changedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
+  if (!t) return null;
+  const mid = Math.round((t.rangeLow + t.rangeHigh) / 2);
+  const proteinLeft = Math.max(0, Math.round(t.proteinG - eaten.proteinG));
+  const kcalLeft = t.rangeLow - eaten.kcal;
+  const line = eaten.kcal === 0 ? "Nothing logged yet. Tap the seal and tell me what you've had."
+    : kcalLeft > 450 ? `Room for a proper meal${proteinLeft >= 20 ? `; aim for ${Math.min(50, proteinLeft)} g of protein` : ""}.`
+    : eaten.kcal <= t.rangeHigh ? (proteinLeft >= 15 ? `Nearly there. ${proteinLeft} g more protein lands it.` : "You're in your range today.")
+    : "Past the range today. That's fine; the week is what counts.";
+  return (
+    <section className="measure">
+      <div className="sechead">
+        <h3>Today's <em>measure</em></h3>
+        <a className="cap" href={`#/food/${today}`}>{at ? `live · ${at}` : "details"}</a>
+      </div>
+      <Ruler label="Energy" value={eaten.kcal} of={mid} />
+      <Ruler label="Protein" value={eaten.proteinG} of={t.proteinG} unit="g" tone="forest" />
+      <p className="note">{line}</p>
+      {t.gain && <p className="tiny muted">{t.gain.line}</p>}
+    </section>
+  );
+}
