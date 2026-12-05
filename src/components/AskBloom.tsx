@@ -155,7 +155,9 @@ export function AskPage({ first }: { first: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => endRef.current?.scrollIntoView({ block: "end" }), [msgs.length, busy]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [msgs.length, busy]);
 
   if (!aiEnabled) {
     return (
