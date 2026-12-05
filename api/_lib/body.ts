@@ -7,6 +7,7 @@ import { addWorkout, countsTowardGoal, DEFAULT_ACTIVITY_GOALS, WORKOUT_TYPES, ty
 import { method, requireRole } from "./auth.js";
 import { HttpError, q } from "./db.js";
 import { foodRoute } from "./food.js";
+import { dayEntryRoute, saveTag, tagsRoute } from "./tags.js";
 import { localTodayForCron, recomputeQuietly, requestToday, targetsRoute } from "./targets.js";
 
 /**
@@ -19,6 +20,7 @@ import { localTodayForCron, recomputeQuietly, requestToday, targetsRoute } from 
  *   workouts         GET, POST {workout}, DELETE ?id
  *   activity-goals   GET, PUT {goals}
  *   meals, foods, combos   food logging (see _lib/food.ts)
+ *   tags, day-entry  tags and the day story (see _lib/tags.ts)
  *   targets          GET, POST ?review | ?accept | ?dismiss (see _lib/targets.ts)
  *   health-token     GET (is one set, last used), POST (make a new one, shown once), DELETE
  * And one route that isn't behind the login: /api/body/health-import, for the iPhone Shortcut (healthImport below).
@@ -176,14 +178,19 @@ export async function healthImport(req: VercelRequest) {
       throw new HttpError(400, "Send the workouts as JSON.");
     }
   }
-  const { workouts, skipped } = readHealthImport(body);
+  const { workouts, tags, skipped } = readHealthImport(body);
   let added = 0, merged = 0;
   for (const w of workouts) {
     const r = await saveWorkout(w);
     if (r.merged) merged++;
     else added++;
   }
-  await storeHealthKey({ ...k, lastUsed: new Date().toISOString(), lastCount: workouts.length });
+  for (const t of tags) {
+    const r = await saveTag(t);
+    if (r.merged) merged++;
+    else added++;
+  }
+  await storeHealthKey({ ...k, lastUsed: new Date().toISOString(), lastCount: workouts.length + tags.length });
   if (workouts.length) await recomputeQuietly(await localTodayForCron());
   return { ok: true, added, merged, skipped };
 }
@@ -257,6 +264,8 @@ export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: s
   }
   if (kind === "health-token") return healthKeyRoute(req);
   if (kind === "meals" || kind === "foods" || kind === "combos") return foodRoute(req, kind);
+  if (kind === "tags") return tagsRoute(req);
+  if (kind === "day-entry") return dayEntryRoute(req);
   if (kind === "targets") return targetsRoute(req, method(req, "GET", "POST"));
   if (kind === "activity-goals") {
     const m = method(req, "GET", "PUT");

@@ -1,4 +1,5 @@
 import { classifyActivity, type Workout } from "./workouts.js";
+import type { Tag } from "./tags.js";
 
 /**
  * Apple Health workouts, sent by an iPhone Shortcut (or the Health Auto Export app). A website can't
@@ -8,6 +9,7 @@ import { classifyActivity, type Workout } from "./workouts.js";
  *   one workout                    {type, start, end?, minutes?, kcal?, id?}
  *   a list                         {workouts: [...]}  or  [...]
  *   Health Auto Export's format    {data: {workouts: [{id, name, start, end, duration (s), activeEnergyBurned: {qty, units}}]}}
+ *   mindful minutes                {mindful: [{start, end?, minutes?}]}, or any item named "Mindful", "Meditation" or "Breathe"
  *
  * Dates: ISO 8601 ("2026-12-05T07:02:00-08:00", which the Shortcut's Format Date → ISO 8601 gives) or
  * Health Auto Export's "2026-12-05 07:02:00 -0800". The day is read from the text as written, so it's
@@ -15,6 +17,8 @@ import { classifyActivity, type Workout } from "./workouts.js";
  */
 export interface HealthImport {
   workouts: Workout[];
+  /** Mindful minutes (a "Mindful Session", or anything named meditation or breathing) as Meditation tags. */
+  tags: Tag[];
   /** Items that couldn't be read, with why. */
   skipped: string[];
 }
@@ -75,7 +79,24 @@ export function fromHealthWorkout(x: unknown): Workout | string {
   return { date: start.day, type, minutes, kcal, startAt, label, source: "health", externalId: `health:${id}`.slice(0, 80) };
 }
 
-/** Every workout in a request body. */
+const nameOf = (o: Record<string, unknown>) => [o.type, o.name, o.activity, o.workoutActivityType].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+const isMindful = (x: unknown) => !!x && typeof x === "object" && /mindful|meditat|breath/i.test(nameOf(x as Record<string, unknown>) ?? "");
+
+/** A mindful session as a Meditation tag, or why it was skipped. */
+export function fromMindful(x: unknown): Tag | string {
+  if (!x || typeof x !== "object") return "not a mindful session";
+  const o = x as Record<string, unknown>;
+  const start = parseHealthTime(o.start ?? o.startDate ?? o.start_date);
+  if (!start) return "mindful session: no start time Bloom can read";
+  const end = parseHealthTime(o.end ?? o.endDate ?? o.end_date);
+  let minutes = end && end.ms > start.ms ? (end.ms - start.ms) / 60_000 : num(o.minutes) ?? (num(o.duration) !== null ? num(o.duration)! / 60 : null);
+  if (minutes !== null) minutes = Math.max(1, Math.min(600, Math.round(minutes)));
+  const at = new Date(start.ms).toISOString();
+  const id = typeof o.id === "string" && o.id.trim() ? o.id.trim() : typeof o.uuid === "string" && o.uuid.trim() ? o.uuid.trim() : at;
+  return { date: start.day, at, name: "Meditation", amount: minutes, source: "health", externalId: `health:mindful:${id}`.slice(0, 80) };
+}
+
+/** Every workout (and mindful session) in a request body. */
 export function readHealthImport(body: unknown): HealthImport {
   const b = body as Record<string, any> | unknown[] | null;
   const list: unknown[] = Array.isArray(b)
@@ -84,8 +105,21 @@ export function readHealthImport(body: unknown): HealthImport {
     : Array.isArray(b?.data?.workouts) ? b.data.workouts
     : b && typeof b === "object" ? [b]
     : [];
-  const out: HealthImport = { workouts: [], skipped: [] };
+  const out: HealthImport = { workouts: [], tags: [], skipped: [] };
+  const mindful: unknown[] = Array.isArray((b as any)?.mindful) ? (b as any).mindful : [];
+  for (const item of mindful.slice(0, MAX_ITEMS)) {
+    const t = fromMindful(item);
+    if (typeof t === "string") out.skipped.push(t);
+    else out.tags.push(t);
+  }
   for (const item of list.slice(0, MAX_ITEMS)) {
+    if (item === b && mindful.length) continue; // a body that only had mindful minutes
+    if (isMindful(item)) {
+      const t = fromMindful(item);
+      if (typeof t === "string") out.skipped.push(t);
+      else out.tags.push(t);
+      continue;
+    }
     const w = fromHealthWorkout(item);
     if (typeof w === "string") out.skipped.push(w);
     else out.workouts.push(w);

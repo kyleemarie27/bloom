@@ -3,6 +3,7 @@ import { addDays, isISODate, localToday, prettyDate } from "../../shared/dates";
 import { LH_LABEL } from "../../shared/lh";
 import { gaLabel, gestation } from "../../shared/pregnancy";
 import { DayEditor } from "../components/DayEditor";
+import { DayStory, MealsCard, TagsCard } from "../components/LogParts";
 import { PregnancyEditor } from "../components/PregnancyEditor";
 import { usePregnancy } from "../lib/pregnancy";
 import { LhUploadButton } from "../components/LhUpload";
@@ -32,7 +33,13 @@ export function DayPage({ date }: { date: string }) {
       </div>
 
       {role === "partner" && !pregDay ? <DaySummary log={byDate.get(date)} tests={tests} /> : <>
-      <div className="card">
+      {role !== "partner" && <>
+        <DayStory key={date} date={date} />
+        <TagsCard date={date} />
+        <MealsCard date={date} />
+      </>}
+      <div className="card stack">
+        {role !== "partner" && <h2>{pregDay ? "Pregnancy" : "Cycle"}</h2>}
         {pregDay ? <PregnancyEditor date={date} preg={p.preg} /> : <DayEditor date={date} />}
       </div>
 

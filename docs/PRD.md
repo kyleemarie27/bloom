@@ -134,6 +134,16 @@ Eight modules, each with what it must do. Phase numbers match the build plan bel
 - Calories and macros sit at the top of the day: calories eaten against today's target, and protein, carbs and fat in grams against theirs. Below that, a short list of nutrients that matter for goal 1 (folate, choline, iron, omega-3, fiber), plus caffeine and alcohol.
 - No red numbers and no "over budget". Feedback is one line from the coach, tied to the day's mode.
 
+### M3b. Log everything in one place (added Dec 5, 2026)
+
+Asked for after Phase 2: food belongs in Log, tags through the day, meditation tracked like workouts, a voice log for the whole day, and WHOOP-style patterns.
+
+- **One Log screen** (the Log tab, `#/day/<date>`): the day story, tags, food, then the cycle (or pregnancy) fields and LH tests. The food day view stays at `#/food/<date>` for targets and nutrients.
+- **Tags:** one tap each, her most-used first, with her own tags too. Some carry an amount (drinks, minutes, mg) with +/−. Built in: alcohol, caffeine late, late meal, sauna, sun outside, screens late, travel, sick, nap, stress, meditation, journaling, therapy, social, magnesium, Beam, melatonin. Stored in `tags` with `source` and `batch_id`.
+- **Meditation tracked on its own:** Oura meditation, breathing and relaxation sessions (needs Oura's "session" permission, so one reconnect) and Apple Health mindful minutes (through the same Shortcut as workouts) become Meditation tags. The same session from both is stored once.
+- **Tell Bloom about your day:** talk (the phone's speech-to-text) or type; Claude sorts it into meals (with nutrition), tags, workouts, and mood, symptoms, flow, mucus and a note. Everything shows as editable rows; nothing saves before "Save all". It saves as one batch (undo in Settings → Import). Day fields are added to what's logged, never replacing it. It never records a pregnancy test (that stays a tap).
+- **Patterns** (Insights): for each tag, food, workout and pair of tags, days with it vs days without, on the next night's sleep score, HRV and resting heart rate and the next morning's weight vs trend. Each value is first compared with her average for that cycle phase. Shows only with 4+ days with, 6+ without, a difference of at least 2 standard errors and a noticeable size (3 sleep points, 3 ms, 1.5 bpm, 0.4 lb). A tag mostly on the same days as a stronger one says so. Weight is left out in pregnancy. Code computes and words every pattern; no AI.
+
 ### M4. Labs, expanded (phase 3)
 
 - Seed lab_catalog with the panels in your health coach files and the ones commonly discussed for fertility and metabolic health: thyroid (TSH, free T4, TPO antibodies), iron (ferritin, iron panel), vitamin D, B12, folate, A1c and fasting glucose and insulin, lipids, CBC, CMP, hs-CRP, and cycle hormones (AMH, mid-luteal progesterone, prolactin).
@@ -212,6 +222,15 @@ Goals table, `shared/goals.ts`, Settings → Goals, and a CLAUDE.md for the repo
 - [x] A new weigh-in, DEXA or workout recalculates targets within a minute, with the reason saved.
 - [x] Targets never move more than 100 kcal in a week and never go below the floors (tests with extreme inputs).
 - [x] After 3 weeks of sample data, the learned burn estimate converges on the true value in a simulated test.
+
+### Phase 2b. Log everything
+
+- [x] Food, tags and the day story are on the Log screen.
+- [x] A tag logs in one tap; amounts go up and down; her own tags work and come back first once used (tests).
+- [x] Oura sessions and Apple Health mindful minutes arrive as Meditation tags, and the same session from both is stored once (tests).
+- [x] A spoken or typed day becomes reviewable meals, tags, workouts and day fields; nothing saves without a tap; it saves as one undoable batch and never erases what's logged (tests).
+- [x] Patterns find a real effect, show nothing for no effect, and don't blame a tag for what the cycle does (simulated tests).
+- [x] The partner gets 403 on tags and the day story, and no tags in the shared data (test).
 
 ### Phase 3. Labs, history, care team
 

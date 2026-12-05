@@ -39,12 +39,12 @@ async function learnFoods(items: MealItem[]) {
   }
 }
 
-async function saveMeal(meal: Meal): Promise<Meal> {
+export async function saveMeal(meal: Meal, batchId: number | null = null): Promise<Meal> {
   const t = totals(meal.items);
   const { rows } = await q<Meal>(
-    `INSERT INTO meals (date, slot, items, kcal, protein_g, transcript, confidence, source)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, date::text AS date, slot, items, source, transcript, confidence, created_at AS "createdAt"`,
-    [meal.date, meal.slot, JSON.stringify(meal.items), t.kcal, t.proteinG, meal.transcript ?? null, meal.confidence ?? null, meal.source],
+    `INSERT INTO meals (date, slot, items, kcal, protein_g, transcript, confidence, source, batch_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, date::text AS date, slot, items, source, transcript, confidence, created_at AS "createdAt"`,
+    [meal.date, meal.slot, JSON.stringify(meal.items), t.kcal, t.proteinG, meal.transcript ?? null, meal.confidence ?? null, meal.source, batchId],
   );
   await learnFoods(meal.items);
   return rows[0];

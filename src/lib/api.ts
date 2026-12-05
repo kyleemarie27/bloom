@@ -1,3 +1,5 @@
+import type { Tag } from "../../shared/tags";
+import type { DayEntry } from "../../shared/dayEntry";
 import type { WearableDay } from "../../shared/wearable";
 import type { DuelDay, DuelPicks, DuelQuiz, DuelScores } from "../../shared/duel";
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
@@ -88,6 +90,8 @@ export interface OuraStatus {
   redirectUri: string;
   /** This sign-in can read workouts (false: reconnect once). */
   workouts?: boolean;
+  /** This sign-in can read meditation sessions (false: reconnect once). */
+  sessions?: boolean;
 }
 
 export interface LhReading {
@@ -119,8 +123,14 @@ export const api = {
   data: () => call<{
     dayLogs: DayLog[]; lhTests: LhTest[]; wearable?: WearableDay[]; oura?: OuraStatus; evidence?: Evidence[]; labs?: LabResult[];
     weights?: WeightEntry[]; scans?: BodyScan[]; workouts?: Workout[]; activityGoals?: ActivityGoal[];
-    meals?: Meal[]; foods?: Food[]; combos?: Combo[];
+    meals?: Meal[]; foods?: Food[]; combos?: Combo[]; tags?: Tag[];
   }>("logs"),
+  addTag: (tag: Tag) => call<{ tag: Tag; merged: boolean }>("body/tags", { method: "POST", json: { tag } }),
+  deleteTag: (id: number) => call(`body/tags?id=${id}`, { method: "DELETE" }),
+  /** Read the day story (typed or dictated) into meals, tags, workouts and day fields for review. Nothing is saved. */
+  readDay: (date: string, text: string) => call<DayEntry>("import-extract", { method: "POST", json: { text, date, fileName: "day story", source: "day" } }),
+  /** Save a reviewed day story as one batch (undo in Settings → Import). */
+  saveDayStory: (entry: DayEntry) => call<{ ok: true; batchId: number }>("body/day-entry", { method: "POST", json: { entry } }),
   /** Read a dictated or typed meal, or a photo of one, into items for review. Nothing is saved. */
   readMeal: (body: { text?: string; mediaType?: string; data?: string }) =>
     call<MealRead>("import-extract", { method: "POST", json: { ...body, fileName: body.text ? "dictation" : "meal photo", source: "meal" } }),

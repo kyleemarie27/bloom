@@ -48,7 +48,7 @@ export interface Meal {
   date: string;
   slot: MealSlot;
   items: MealItem[];
-  /** "say", "snap", "tap" (combo or library), or "manual". */
+  /** "say", "snap", "tap" (combo or library), "voice" (the day story), or "manual". */
   source: string;
   transcript?: string | null;
   /** The lowest item confidence, for the list. */
@@ -127,7 +127,7 @@ export function cleanMeal(x: any): Meal | null {
     date: x.date,
     slot: MEAL_SLOTS.includes(x.slot) ? x.slot : slotFor(new Date()),
     items,
-    source: ["say", "snap", "tap", "manual"].includes(x.source) ? x.source : "manual",
+    source: ["say", "snap", "tap", "manual", "voice"].includes(x.source) ? x.source : "manual",
     transcript: text(x.transcript, 1000),
     confidence: confs.length ? Math.min(...confs) : null,
   };

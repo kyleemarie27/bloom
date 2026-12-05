@@ -88,8 +88,8 @@ describe("partner view privacy", () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
     const theirs = (await call(logs, {})).body;
-    for (const k of ["labs", "weights", "scans", "workouts", "activityGoals", "meals", "foods", "combos"]) expect(theirs[k], k).toEqual([]);
-    expect(queries.some((x) => /FROM (weights|body_scans|workouts|lab_results|meals|foods|combos|targets)/.test(x))).toBe(false);
+    for (const k of ["labs", "weights", "scans", "workouts", "activityGoals", "meals", "foods", "combos", "tags"]) expect(theirs[k], k).toEqual([]);
+    expect(queries.some((x) => /FROM (weights|body_scans|workouts|lab_results|meals|foods|combos|targets|tags)/.test(x))).toBe(false);
     role = "me";
     const mine = (await call(logs, {})).body;
     for (const k of ["labs", "weights", "scans", "workouts"]) expect(mine[k], k).toHaveLength(1);
@@ -98,13 +98,21 @@ describe("partner view privacy", () => {
   it("refuses every weight, DEXA, workout, food and target route to the partner (403)", async () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
-    for (const kind of ["weights", "scans", "scan-pdf", "workouts", "activity-goals", "meals", "foods", "combos", "targets"]) {
+    for (const kind of ["weights", "scans", "scan-pdf", "workouts", "activity-goals", "meals", "foods", "combos", "targets", "tags", "day-entry"]) {
       for (const m of ["GET", "POST", "PUT", "DELETE"]) {
         const r = await call(logs, { body: kind, id: "1" }, m, { date: "2026-12-01", lb: 140 });
         expect(r.status, `${m} ${kind}`).toBe(403);
       }
     }
-    expect(queries.some((x) => /weights|body_scans|workouts|activity_goals|meals|foods|combos|targets/.test(x))).toBe(false);
+    expect(queries.some((x) => /weights|body_scans|workouts|activity_goals|meals|foods|combos|targets|tags|import_batches/.test(x))).toBe(false);
+  });
+
+  it("refuses the day story read to the partner (it reads her food library and tags)", async () => {
+    const { default: extract } = await import("../api/import-extract");
+    role = "partner";
+    const r = await call(extract, {}, "POST", { source: "day", text: "Wine with dinner", date: "2026-12-05" });
+    expect(r.status).toBe(403);
+    expect(queries.some((x) => /foods|tags/.test(x))).toBe(false);
   });
 
   it("serves weights to the main account", async () => {

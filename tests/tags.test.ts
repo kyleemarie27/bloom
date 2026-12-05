@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { cleanTag, normTag, sameSession, tagAmount, tagChoices } from "../shared/tags";
+import { cleanDayEntry, entryEmpty, mergeDay, atOn } from "../shared/dayEntry";
+import { fromMindful, readHealthImport } from "../shared/appleHealth";
+
+describe("tags", () => {
+  it("maps other words onto one tag and keeps her own", () => {
+    expect(normTag("wine")).toBe("Alcohol");
+    expect(normTag("  mag ")).toBe("Magnesium");
+    expect(normTag("Beam Dream")).toBe("Beam");
+    expect(normTag("breathwork")).toBe("Meditation");
+    expect(normTag("cold plunge")).toBe("Cold plunge");
+  });
+  it("cleans amounts and rejects tags with no name or date", () => {
+    expect(cleanTag({ date: "2026-12-05", name: "wine", amount: "2" })).toMatchObject({ name: "Alcohol", amount: 2 });
+    expect(cleanTag({ date: "2026-12-05", name: "Stress", amount: 0 })?.amount).toBeNull();
+    expect(cleanTag({ date: "2026-12-05", name: " " })).toBeNull();
+    expect(cleanTag({ date: "12/05", name: "Stress" })).toBeNull();
+  });
+  it("words amounts by unit", () => {
+    expect(tagAmount({ name: "Alcohol", amount: 1 })).toBe("1 drink");
+    expect(tagAmount({ name: "Meditation", amount: 12 })).toBe("12 min");
+    expect(tagAmount({ name: "Stress", amount: null })).toBe("");
+  });
+  it("puts her most-used tags first", () => {
+    const tags = [1, 2, 3].map((i) => ({ date: `2026-12-0${i}`, name: "Magnesium" })).concat([{ date: "2026-12-01", name: "Cold plunge" }]);
+    const names = tagChoices(tags, "2026-12-05").map((c) => c.name);
+    expect(names[0]).toBe("Magnesium");
+    expect(names[1]).toBe("Cold plunge");
+    expect(names).toContain("Alcohol");
+  });
+  it("treats the same meditation from Oura and Apple Health as one", () => {
+    const a = { date: "2026-12-05", name: "Meditation", at: "2026-12-05T15:00:00Z" };
+    expect(sameSession(a, { ...a, at: "2026-12-05T15:06:00Z" })).toBe(true);
+    expect(sameSession(a, { ...a, at: "2026-12-05T18:00:00Z" })).toBe(false);
+  });
+});
+
+describe("Apple Health mindful minutes", () => {
+  it("become Meditation tags, alongside workouts", () => {
+    const r = readHealthImport({ workouts: [
+      { type: "Yoga", start: "2026-12-05T07:00:00-08:00", end: "2026-12-05T07:45:00-08:00" },
+      { type: "Mindful Session", start: "2026-12-05T21:00:00-08:00", end: "2026-12-05T21:12:00-08:00" },
+    ] });
+    expect(r.workouts).toHaveLength(1);
+    expect(r.tags).toEqual([expect.objectContaining({ name: "Meditation", amount: 12, date: "2026-12-05", source: "health" })]);
+  });
+  it("reads a mindful list on its own", () => {
+    const r = readHealthImport({ mindful: [{ start: "2026-12-04 06:30:00 -0800", minutes: 10 }] });
+    expect(r.workouts).toHaveLength(0);
+    expect(r.skipped).toHaveLength(0);
+    expect(r.tags[0]).toMatchObject({ date: "2026-12-04", amount: 10 });
+    expect(typeof fromMindful({})).toBe("string");
+  });
+});
+
+describe("day story", () => {
+  const read = {
+    date: "2026-12-05",
+    meals: [{ slot: "dinner", items: [{ name: "Salmon", amount: "5 oz", kcal: 290, proteinG: 31, carbsG: 0, fatG: 18 }] }, { slot: "lunch", items: [] }],
+    tags: [{ name: "wine", amount: 2, time: "19:30" }, { name: "Alcohol", amount: 1, time: "" }, { name: "Stress", amount: 0, time: "" }],
+    workouts: [{ type: "yoga", minutes: 45, label: "Morning yoga", time: "7:00" }, { type: "dancing", minutes: 30 }],
+    day: { flow: "", intercourse: false, cervical_mucus: "egg_white", mood: ["tired"], symptoms: [], notes: "", pregnancy_test: "positive" },
+    warnings: [],
+  };
+  it("keeps only valid rows, one of each tag, and never a pregnancy test", () => {
+    const e = cleanDayEntry(read, -480);
+    expect(e.meals).toHaveLength(1);
+    expect(e.meals[0].source).toBe("voice");
+    expect(e.tags.map((t) => t.name)).toEqual(["Alcohol", "Stress"]);
+    expect(e.tags[0].at).toBe("2026-12-06T03:30:00.000Z"); // 7:30 pm in California
+    expect(e.workouts).toEqual([{ type: "yoga", minutes: 45, label: "Morning yoga", time: "07:00" }]);
+    expect(e.day).toEqual({ cervical_mucus: "egg_white", mood: ["Tired"] });
+    expect("pregnancy_test" in e.day).toBe(false);
+    expect(entryEmpty(e)).toBe(false);
+    expect(entryEmpty(cleanDayEntry({ date: "2026-12-05" }))).toBe(true);
+  });
+  it("places a said time in her time zone", () => {
+    expect(atOn("2026-12-05", "07:00", -480)).toBe("2026-12-05T15:00:00.000Z");
+    expect(atOn("2026-12-05", null, -480)).toBeNull();
+  });
+  it("adds to the day and never erases what's there", () => {
+    const d = mergeDay({ date: "2026-12-05", flow: "light", mood: "Calm", symptoms: ["Cramps"], notes: "Slept badly", intercourse: true },
+      { mood: ["Tired", "calm"], symptoms: ["Bloating"], notes: "Long day" }, "2026-12-05");
+    expect(d).toMatchObject({ flow: "light", mood: "Calm, Tired", symptoms: ["Cramps", "Bloating"], notes: "Slept badly\nLong day", intercourse: true });
+    expect(mergeDay(null, { flow: "spotting" }, "2026-12-06")).toMatchObject({ date: "2026-12-06", flow: "spotting", symptoms: [] });
+  });
+});

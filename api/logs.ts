@@ -5,6 +5,7 @@ import { isISODate } from "../shared/dates.js";
 import { authorizeUrl, disconnectOura, finishConnect, ouraStatus, syncOura } from "./_lib/oura.js";
 import { cleanDayLog, DAY_COLS, LH_COLS } from "./_lib/rows.js";
 import { loadCombos, loadFoods } from "./_lib/food.js";
+import { loadTags } from "./_lib/tags.js";
 import { loadMeals, localTodayForCron, recomputeQuietly, requestToday } from "./_lib/targets.js";
 import { bodyRoute, healthImport, loadActivityGoals, loadScans, loadWeights, loadWorkouts } from "./_lib/body.js";
 
@@ -29,10 +30,10 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
   if (req.query.labs) return labs(req);
   const m = method(req, "GET", "PUT");
   if (m === "GET") {
-    // Labs, weight, DEXA, workouts and food are hers alone: the partner's view never gets them (CLAUDE.md).
+    // Labs, weight, DEXA, workouts, food and tags are hers alone: the partner's view never gets them (CLAUDE.md).
     const partner = (await getSession(req))?.role === "partner";
     const mine = <T,>(f: () => Promise<T[]>) => (partner ? Promise.resolve([] as T[]) : f());
-    const [days, lh, nights, status, ev, lab, weights, scans, workouts, activityGoals, meals, foods, combos] = await Promise.all([
+    const [days, lh, nights, status, ev, lab, weights, scans, workouts, activityGoals, meals, foods, combos, tags] = await Promise.all([
       q(`SELECT ${DAY_COLS} FROM day_logs ORDER BY date`),
       q(`SELECT ${LH_COLS} FROM lh_tests ORDER BY date, id`),
       q(`SELECT date, temp_dev AS "tempDev", rhr, hrv${partner ? "" : `, steps, active_kcal AS "activeKcal", sleep_score AS "sleepScore"`}
@@ -47,8 +48,9 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
       mine(() => loadMeals(120)),
       mine(() => loadFoods()),
       mine(loadCombos),
+      mine(() => loadTags()),
     ]);
-    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: lab, weights, scans, workouts, activityGoals, meals, foods, combos };
+    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: lab, weights, scans, workouts, activityGoals, meals, foods, combos, tags };
   }
   await requireRole(req, "me");
   const log = cleanDayLog(req.body?.log);

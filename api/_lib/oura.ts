@@ -3,6 +3,8 @@ import { randomBytes } from "node:crypto";
 import { addDays } from "../../shared/dates.js";
 import { classifyActivity, type Workout } from "../../shared/workouts.js";
 import { saveWorkout } from "./body.js";
+import { saveTag } from "./tags.js";
+import type { Tag } from "../../shared/tags.js";
 import { getPool, HttpError, q } from "./db.js";
 
 /**
@@ -19,7 +21,7 @@ import { getPool, HttpError, q } from "./db.js";
 const AUTHORIZE = "https://cloud.ouraring.com/oauth/authorize";
 const TOKEN = "https://api.ouraring.com/oauth/token";
 const API = "https://api.ouraring.com/v2/usercollection";
-const SCOPES = "daily personal workout";
+const SCOPES = "daily personal workout session";
 
 interface Tokens {
   access: string;
@@ -43,6 +45,8 @@ export interface OuraStatus {
   redirectUri: string;
   /** This sign-in can read workouts. False means: reconnect once to bring them in. */
   workouts: boolean;
+  /** This sign-in can read meditation and breathing sessions. False means: reconnect once. */
+  sessions: boolean;
 }
 
 export const ouraConfigured = () => !!(process.env.OURA_CLIENT_ID && process.env.OURA_CLIENT_SECRET);
@@ -55,6 +59,7 @@ export function redirectUri(req: VercelRequest): string {
 }
 
 const hasWorkoutScope = (t: Tokens | null) => !!t?.scopes?.split(" ").includes("workout");
+const hasSessionScope = (t: Tokens | null) => !!t?.scopes?.split(" ").includes("session");
 
 async function load(): Promise<Tokens | null> {
   const { rows } = await q<{ value: Tokens }>("SELECT value FROM settings WHERE key='oura'");
@@ -74,6 +79,7 @@ export async function ouraStatus(req: VercelRequest): Promise<OuraStatus> {
     lastError: t?.lastError ?? null,
     redirectUri: redirectUri(req),
     workouts: hasWorkoutScope(t),
+    sessions: hasSessionScope(t),
   };
 }
 
@@ -175,6 +181,17 @@ export function fromOuraWorkout(w: OuraWorkout): Workout {
     externalId: `oura:${w.id}`,
   };
 }
+interface OuraSession { id: string; day: string; type: string | null; start_datetime: string | null; end_datetime: string | null }
+
+/** An Oura meditation, breathing or relaxation session as a Meditation tag (naps as Nap); null for the rest. */
+export function fromOuraSession(x: OuraSession): Tag | null {
+  const name = x.type === "meditation" || x.type === "breathing" || x.type === "relaxation" ? "Meditation" : x.type === "nap" ? "Nap" : null;
+  if (!name || !x.day) return null;
+  const start = x.start_datetime ? Date.parse(x.start_datetime) : NaN;
+  const end = x.end_datetime ? Date.parse(x.end_datetime) : NaN;
+  const minutes = Number.isFinite(start) && Number.isFinite(end) && end > start ? Math.max(1, Math.round((end - start) / 60_000)) : null;
+  return { date: x.day, at: Number.isFinite(start) ? new Date(start).toISOString() : null, name, amount: minutes, source: "oura", externalId: `oura:session:${x.id}` };
+}
 interface Sleep { day: string; type: string; lowest_heart_rate: number | null; average_hrv: number | null; total_sleep_duration: number | null }
 
 /** One row per night from Oura's readiness (temperature) and sleep (heart rate, HRV) data. */
@@ -246,6 +263,12 @@ export async function syncOura(days = 10): Promise<number | null> {
         }
         if (hasWorkoutScope(t)) {
           for (const w of await get<OuraWorkout>(t.access, "workout", start, addDays(end, 1))) await saveWorkout(fromOuraWorkout(w));
+        }
+        if (hasSessionScope(t)) {
+          for (const x of await get<OuraSession>(t.access, "session", start, addDays(end, 1))) {
+            const tag = fromOuraSession(x);
+            if (tag) await saveTag(tag);
+          }
         }
       } catch (e) {
         console.error(`Oura activity/workouts skipped: ${(e as Error).message}`);

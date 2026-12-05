@@ -57,9 +57,9 @@ export function OuraSettings() {
             {last && ` Last night: ${last.tempDev! >= 0 ? "+" : "−"}${Math.abs(last.tempDev!).toFixed(2)}°C${last.rhr ? `, resting HR ${last.rhr}` : ""}${last.hrv ? `, HRV ${Math.round(last.hrv)}` : ""}.`}
           </p>
           {oura.lastError && <div className="notice warn small">Last sync didn't work: {oura.lastError}</div>}
-          {!oura.workouts && (
+          {(!oura.workouts || !oura.sessions) && (
             <div className="notice small stack" style={{ gap: 8 }}>
-              <span>Bloom can now bring in your Oura workouts for your movement goals. Reconnect once to allow it; your nights stay as they are.</span>
+              <span>Reconnect once so Bloom can bring in your Oura {!oura.workouts ? "workouts and " : ""}meditation sessions. Your nights stay as they are.</span>
               <a className="btn" href="/api/oura/connect" style={{ alignSelf: "flex-start" }}>Reconnect Oura</a>
             </div>
           )}

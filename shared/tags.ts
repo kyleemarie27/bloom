@@ -1,0 +1,123 @@
+/**
+ * Tags: the little things in a day that might matter (a drink, a dinner out, a stressful call, magnesium,
+ * ten minutes of meditation). Logged with a tap, from the day voice log, or brought in automatically
+ * (meditation from Oura and Apple Health). Pure functions, shared by the app and the API.
+ */
+
+export interface Tag {
+  id?: number;
+  date: string;
+  /** When it happened, if known (ISO). */
+  at?: string | null;
+  /** The tag's name as shown, e.g. "Alcohol". Custom tags keep her wording. */
+  name: string;
+  /** How much, in the tag's unit (drinks, minutes, mg); null for a plain yes. */
+  amount?: number | null;
+  /** "manual", "voice", "oura", "health". */
+  source?: string;
+  externalId?: string | null;
+}
+
+export interface TagDef {
+  name: string;
+  emoji: string;
+  unit?: "drinks" | "min" | "mg" | "cups" | null;
+  /** The amount a tap logs. */
+  step?: number;
+  group: "Body" | "Mind" | "Social" | "Supplements";
+  /** Other words for it, so "wine" or "mag" land on the same tag. */
+  also?: string[];
+}
+
+export const TAG_CATALOG: TagDef[] = [
+  { name: "Alcohol", emoji: "🍷", unit: "drinks", step: 1, group: "Body", also: ["wine", "beer", "cocktail", "drink", "drinks", "margarita", "champagne", "prosecco"] },
+  { name: "Caffeine late", emoji: "☕", group: "Body", also: ["afternoon coffee", "late coffee", "coffee after 2"] },
+  { name: "Late meal", emoji: "🌙", group: "Body", also: ["ate late", "late dinner", "late snack"] },
+  { name: "Sauna", emoji: "🔥", unit: "min", step: 15, group: "Body", also: ["hot tub", "steam room"] },
+  { name: "Sun outside", emoji: "☀️", group: "Body", also: ["outside", "sunlight", "morning light", "walk outside"] },
+  { name: "Screens late", emoji: "📱", group: "Body", also: ["phone in bed", "screens in bed", "tv late"] },
+  { name: "Travel", emoji: "✈️", group: "Body", also: ["flight", "flew", "travel day", "jet lag"] },
+  { name: "Sick", emoji: "🤧", group: "Body", also: ["cold", "flu", "ill", "fever"] },
+  { name: "Nap", emoji: "😴", unit: "min", step: 20, group: "Body", also: ["napped"] },
+  { name: "Stress", emoji: "🌪️", group: "Mind", also: ["stressful", "stressed", "anxious day", "hard day", "deadline", "fight", "argument"] },
+  { name: "Meditation", emoji: "🧘", unit: "min", step: 10, group: "Mind", also: ["meditated", "meditate", "breathwork", "breathing", "mindful", "mindfulness"] },
+  { name: "Journaling", emoji: "📓", group: "Mind", also: ["journal", "journaled", "wrote"] },
+  { name: "Therapy", emoji: "💬", group: "Mind", also: ["therapist", "counseling"] },
+  { name: "Social", emoji: "🥂", group: "Social", also: ["dinner with friends", "party", "friends", "gathering", "social gathering", "date night", "event"] },
+  { name: "Magnesium", emoji: "💊", unit: "mg", step: 200, group: "Supplements", also: ["mag", "magnesium glycinate"] },
+  { name: "Beam", emoji: "🫖", group: "Supplements", also: ["beam dream", "beam"] },
+  { name: "Melatonin", emoji: "💤", group: "Supplements" },
+];
+
+const FIND = new Map<string, TagDef>();
+for (const d of TAG_CATALOG) for (const w of [d.name, ...(d.also ?? [])]) FIND.set(w.toLowerCase(), d);
+
+export const tagDef = (name: string): TagDef | undefined => FIND.get(name.trim().toLowerCase());
+
+/** One name for one thing: catalog words map to the catalog tag; anything else is tidied and kept. */
+export function normTag(raw: string): string {
+  const s = raw.replace(/\s+/g, " ").trim().slice(0, 30);
+  if (!s) return "";
+  const d = tagDef(s);
+  if (d) return d.name;
+  return s[0].toUpperCase() + s.slice(1);
+}
+
+/** A tag from anything (the app, the voice log, a sync), held to sane values. Null when there's no name or date. */
+export function cleanTag(x: any): Tag | null {
+  if (!x || typeof x !== "object") return null;
+  const date = typeof x.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : null;
+  const name = typeof x.name === "string" ? normTag(x.name) : "";
+  if (!date || !name) return null;
+  const n = x.amount === null || x.amount === undefined || x.amount === "" ? null : Number(x.amount);
+  const amount = n !== null && Number.isFinite(n) && n > 0 ? Math.min(Math.round(n * 10) / 10, 10000) : null;
+  const at = typeof x.at === "string" && !Number.isNaN(Date.parse(x.at)) ? new Date(x.at).toISOString() : null;
+  return {
+    date, name, amount, at,
+    source: typeof x.source === "string" ? x.source.slice(0, 20) : "manual",
+    externalId: typeof x.externalId === "string" ? x.externalId.slice(0, 80) : null,
+  };
+}
+
+/** "2 drinks", "15 min", "400 mg", or "" for a plain tag. */
+export function tagAmount(t: Pick<Tag, "name" | "amount">): string {
+  if (t.amount == null) return "";
+  const u = tagDef(t.name)?.unit;
+  if (u === "drinks") return `${t.amount} ${t.amount === 1 ? "drink" : "drinks"}`;
+  return u ? `${t.amount} ${u}` : String(t.amount);
+}
+
+/**
+ * The chips to show, most used first: her recent tags (last 60 days), then the rest of the catalog.
+ * Custom tags she's used show too.
+ */
+export function tagChoices(tags: Tag[], today: string): { name: string; emoji: string; def?: TagDef }[] {
+  const from = new Date(Date.parse(today) - 60 * 86_400_000).toISOString().slice(0, 10);
+  const counts = new Map<string, number>();
+  for (const t of tags) if (t.date >= from) counts.set(t.name, (counts.get(t.name) ?? 0) + 1);
+  const names = new Set([...TAG_CATALOG.map((d) => d.name), ...counts.keys()]);
+  const order = TAG_CATALOG.map((d) => d.name);
+  return [...names]
+    .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99) || a.localeCompare(b))
+    .map((name) => ({ name, emoji: tagDef(name)?.emoji ?? "🏷️", def: tagDef(name) }));
+}
+
+/**
+ * Meditation from two places (Oura and Apple Health, and the Oura app writes to Apple Health too):
+ * the same session seen twice is one session. Two are the same when they're on the same day and start
+ * within 10 minutes of each other.
+ */
+export function sameSession(a: Pick<Tag, "date" | "at" | "name">, b: Pick<Tag, "date" | "at" | "name">): boolean {
+  if (a.name !== b.name || a.date !== b.date || !a.at || !b.at) return false;
+  return Math.abs(Date.parse(a.at) - Date.parse(b.at)) <= 10 * 60_000;
+}
+
+/** Day → tag names that day (a tag logged twice counts once), for insights. */
+export function tagsByDay(tags: Tag[]): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const t of tags) {
+    if (!out.has(t.date)) out.set(t.date, new Set());
+    out.get(t.date)!.add(t.name);
+  }
+  return out;
+}

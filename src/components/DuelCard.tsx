@@ -37,11 +37,11 @@ function useDuelContext() {
     }
     const info = phaseFor(today, model);
     const loss = model.afterLoss && info.cycle?.start === model.afterLoss.start ? diffDays(today, model.afterLoss.start) : null;
-    const now = info.cycleDay
-      ? `Cycle day ${info.cycleDay}, ${PHASE_NAME[info.phase].toLowerCase()}${info.fertileStart ? `, fertile window ${info.fertileStart} to ${info.fertileEnd}` : ""}${info.ovulationConfirmed ? ", ovulation confirmed" : ""}`
-      : "Just getting started with tracking";
-    // The level follows the prediction (which reads all the evidence), not the averages.
+    // The level follows the prediction (which reads all the evidence), not the averages; so does the line.
     const phase = displayPhase(info, prediction);
+    const now = info.cycleDay
+      ? `Cycle day ${info.cycleDay}, ${PHASE_NAME[phase].toLowerCase()}${info.fertileStart ? `, fertile window ${info.fertileStart} to ${info.fertileEnd}` : ""}${info.ovulationConfirmed ? ", ovulation confirmed" : ""}`
+      : "Just getting started with tracking";
     return { stage: "ttc" as Stage, level: LEVEL[phase], now, gentle: phase === "late" || (loss !== null && loss < 14), names };
   }, [model, settings, p, today, prediction]);
 }

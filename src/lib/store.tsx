@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS, type DayLog, type LhTest, type Settings } from "../..
 import type { WearableDay } from "../../shared/wearable";
 import { api, AuthError, type AuthStatus, type Evidence, type LabResult, type OuraStatus, type Role, type TargetsView } from "./api";
 import type { Combo, Food, Meal } from "../../shared/food";
+import type { Tag } from "../../shared/tags";
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
 import { localToday } from "../../shared/dates";
 import { goalState, type Goal, type GoalState } from "../../shared/goals";
@@ -47,6 +48,10 @@ interface Store {
   activityGoals: ActivityGoal[];
   /** Food (empty for the partner) and today's targets (null until loaded, or for the partner). */
   meals: Meal[];
+  tags: Tag[];
+  /** Log a tag (or several taps of one) and show it at once. */
+  addTag: (t: Tag) => Promise<void>;
+  removeTag: (id: number) => Promise<void>;
   foods: Food[];
   combos: Combo[];
   targets: TargetsView | null;
@@ -84,6 +89,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [activityGoals, setActivityGoals] = useState<ActivityGoal[]>([]);
   const [meals, setMeals] = useState<Meal[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [foods, setFoods] = useState<Food[]>([]);
   const [combos, setCombos] = useState<Combo[]>([]);
   const [targets, setTargets] = useState<TargetsView | null>(null);
@@ -107,6 +113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWorkouts(d.workouts ?? []);
       setActivityGoals(d.activityGoals ?? []);
       setMeals(d.meals ?? []);
+      setTags(d.tags ?? []);
       setFoods(d.foods ?? []);
       setCombos(d.combos ?? []);
       setSettingsState(s.settings);
@@ -175,6 +182,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } finally {
       setPredicting(false);
     }
+  }, []);
+
+  const addTag = useCallback(async (t: Tag) => {
+    const r = await api.addTag(t);
+    setTags((cur) => (r.merged ? cur.map((x) => (x.id === r.tag.id ? r.tag : x)) : [...cur, r.tag]));
+  }, []);
+  const removeTag = useCallback(async (id: number) => {
+    setTags((cur) => cur.filter((x) => x.id !== id));
+    await api.deleteTag(id);
   }, []);
 
   const setSettings = useCallback(async (s: Settings) => {
@@ -249,6 +265,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     workouts,
     activityGoals,
     meals,
+    tags,
+    addTag,
+    removeTag,
     foods,
     combos,
     targets,

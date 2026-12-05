@@ -320,6 +320,21 @@ CREATE TABLE IF NOT EXISTS targets (
   changed_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Tags: alcohol, social, stress, magnesium, meditation... (shared/tags.ts). Meditation also arrives
+-- from Oura and Apple Health; external_id keeps a synced session from being stored twice.
+CREATE TABLE IF NOT EXISTS tags (
+  id          SERIAL PRIMARY KEY,
+  date        DATE NOT NULL,
+  at          TIMESTAMPTZ,
+  name        TEXT NOT NULL,
+  amount      NUMERIC(7,1),
+  source      TEXT NOT NULL DEFAULT 'manual',
+  external_id TEXT UNIQUE,
+  batch_id    INTEGER REFERENCES import_batches(id) ON DELETE CASCADE,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tags_date ON tags(date);
+
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  JSONB NOT NULL

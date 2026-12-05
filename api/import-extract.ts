@@ -4,11 +4,14 @@ import { levelForRatio, normalizeRatio } from "../shared/lh.js";
 import { cleanScan, parseScanText } from "../shared/scans.js";
 import type { ImportBundle, Scan } from "../shared/types.js";
 import { cleanBodyScan, REGION_KEYS } from "../shared/body.js";
-import { method, route } from "./_lib/auth.js";
+import { method, requireRole, route } from "./_lib/auth.js";
 import { askJson, askText, fakeAi } from "./_lib/claude.js";
 import { HttpError } from "./_lib/db.js";
 import { cleanMealItem, MEAL_SLOTS, type MealItem } from "../shared/food.js";
 import { loadFoods } from "./_lib/food.js";
+import { cleanDayEntry } from "../shared/dayEntry.js";
+import { TAG_CATALOG } from "../shared/tags.js";
+import { loadTags } from "./_lib/tags.js";
 
 const SYSTEM = `You convert exports, reports and screenshots from period and fertility apps (Clue, Premom, Flo, Natural Cycles, Ovia, spreadsheets) into structured daily records.
 
@@ -253,6 +256,58 @@ export function mealFromAi(out: { items: unknown[]; slot: string; warnings: stri
   return { items, slot: MEAL_SLOTS.includes(out.slot as never) ? out.slot : null, warnings: out.warnings ?? [] };
 }
 
+const DAY_SYSTEM = `She tells you about her day, out loud or typed, for her private health log. Turn it into structured rows she will
+check before anything is saved.
+
+- meals: every meal or snack she mentions, each split into items exactly as in a food log: amount as said, and estimates for the
+  WHOLE amount (kcal, protein, carbs, fat, fiber in grams; folate mcg DFE, choline mg, iron mg, omega-3 EPA+DHA mg, caffeine mg,
+  alcohol g; 0 when truly none). Confidence 0–1; under 0.6 ask ONE short question when an amount really matters. Use her library's
+  names and numbers when an item matches. slot is breakfast, lunch, dinner or snack.
+- tags: things that might affect how she feels or sleeps. Use these names when they fit: ${TAG_CATALOG.map((d) => d.name + (d.unit ? ` (amount in ${d.unit})` : "")).join(", ")}.
+  Also any of her own tags listed below. Make a new short tag (1–3 words) only for something clearly worth tracking. amount 0 when
+  not said or not countable. time "HH:MM" (24h) when she says when, else "". A drink with dinner is both an Alcohol tag and a meal item.
+  An evening out with friends is Social. A hard conversation, deadline or worry is Stress.
+- workouts: exercise she did: type strength, yoga, cardio, hike, walk or other; minutes if said (else 0); a short label; time or "".
+- day: flow (none, spotting, light, medium, heavy, or "" if not mentioned), intercourse (true only if she says they had sex),
+  cervical_mucus (dry, sticky, creamy, watery, egg_white, or ""), mood (short words like Calm, Anxious, Tired, Happy), symptoms
+  (Cramps, Headache, Bloating...), notes (one short line for anything else worth keeping in her words, else "").
+- Never record a pregnancy test result; if she mentions one, add a warning asking her to log it with a tap.
+- Only what she actually said. Don't invent foods, amounts or feelings. Anything unsure goes in warnings, briefly.`;
+
+const DAY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["meals", "tags", "workouts", "day", "warnings"],
+  properties: {
+    meals: { type: "array", items: { type: "object", additionalProperties: false, required: ["slot", "items"], properties: { slot: { type: "string" }, items: { type: "array", items: MEAL_ITEM } } } },
+    tags: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "amount", "time"], properties: { name: { type: "string" }, amount: { type: "number" }, time: { type: "string" } } } },
+    workouts: { type: "array", items: { type: "object", additionalProperties: false, required: ["type", "minutes", "label", "time"], properties: { type: { type: "string" }, minutes: { type: "number" }, label: { type: "string" }, time: { type: "string" } } } },
+    day: {
+      type: "object", additionalProperties: false, required: ["flow", "intercourse", "cervical_mucus", "mood", "symptoms", "notes"],
+      properties: {
+        flow: { type: "string" }, intercourse: { type: "boolean" }, cervical_mucus: { type: "string" },
+        mood: { type: "array", items: { type: "string" } }, symptoms: { type: "array", items: { type: "string" } }, notes: { type: "string" },
+      },
+    },
+    warnings: { type: "array", items: { type: "string" } },
+  },
+};
+
+/** A canned day for BLOOM_FAKE_AI=1. */
+const FAKE_DAY = {
+  meals: [
+    { slot: "breakfast", items: [FAKE_MEAL.items[0], FAKE_MEAL.items[1]] },
+    { slot: "dinner", items: [
+      { name: "Salmon", amount: "about 5 oz", kcal: 290, proteinG: 31, carbsG: 0, fatG: 18, fiberG: 0, folateMcg: 35, cholineMg: 125, ironMg: 0.5, omega3Mg: 2000, caffeineMg: 0, alcoholG: 0, confidence: 0.75, question: "" },
+      { name: "Red wine", amount: "2 glasses", kcal: 250, proteinG: 0, carbsG: 8, fatG: 0, fiberG: 0, folateMcg: 0, cholineMg: 0, ironMg: 1, omega3Mg: 0, caffeineMg: 0, alcoholG: 28, confidence: 0.85, question: "" },
+    ] },
+  ],
+  tags: [{ name: "Alcohol", amount: 2, time: "19:30" }, { name: "Social", amount: 0, time: "19:00" }, { name: "Stress", amount: 0, time: "" }, { name: "Magnesium", amount: 400, time: "21:30" }],
+  workouts: [{ type: "yoga", minutes: 45, label: "Morning yoga", time: "07:00" }],
+  day: { flow: "", intercourse: false, cervical_mucus: "", mood: ["Tired"], symptoms: ["Bloating"], notes: "" },
+  warnings: ["(demo mode)"],
+};
+
 /**
  * POST /api/import-extract {fileName, mediaType, data (base64) | text, source}
  * Fallback for files the built-in parsers don't recognize: PDFs, screenshots, odd CSVs.
@@ -282,6 +337,21 @@ export default route(async (req: VercelRequest) => {
           content: [...content, { type: "text" as const, text: `Her food library (most used first):\n${library || "(empty)"}\n\nRead this meal.` }],
         }));
     return mealFromAi(out);
+  }
+  if (source === "day") {
+    // The day story: main account only (it reads her food library and tags).
+    await requireRole(req, "me");
+    const date = typeof req.body?.date === "string" ? req.body.date : "";
+    const [library, tags] = await Promise.all([loadFoods(40), loadTags(60)]);
+    const mine = [...new Set(tags.map((t) => t.name))].join(", ");
+    const out = fakeAi()
+      ? FAKE_DAY
+      : await within(55_000, askJson<Record<string, unknown>>({
+          system: DAY_SYSTEM, schema: DAY_SCHEMA, effort: "low", maxTokens: 12000,
+          content: [...content, { type: "text" as const, text: `Date: ${date}\nHer own tags: ${mine || "(none yet)"}\nHer food library (most used first):\n${library.map((f) => `${f.name} (${f.serving ?? "1 serving"}): ${f.kcal} kcal, ${f.proteinG} g protein`).join("\n") || "(empty)"}\n\nRead her day.` }],
+        }));
+    const east = Number(req.headers["x-bloom-offset"]);
+    return cleanDayEntry({ ...out, date }, Number.isInteger(east) ? east : null);
   }
   if (source === "labs") {
     // A lab report: copy every result onto its own line in a fixed format the app parses itself, so the

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { addDays, diffDays, localToday, prettyDate } from "../../shared/dates";
 import { HealthChecks } from "../components/HealthChecks";
+import { PatternsCard } from "../components/Patterns";
 import { LabsCard } from "../components/LabsCard";
 import { DexaCard } from "../components/DexaCard";
 import { WeightCard } from "../components/WeightChart";
@@ -63,6 +64,8 @@ export function InsightsPage() {
         <div className="stat"><b>{model.typicalOvulationDay ? `CD ${model.typicalOvulationDay}` : "—"}</b><span>typical ovulation (confirmed cycles)</span></div>
         <div className="stat"><b>{model.avgLutealLength}</b><span>luteal phase (days){confirmedCycles < 2 ? ", default" : ""}</span></div>
       </div>
+
+      <PatternsCard />
 
       <div className="card stack">
         <div className="row between wrap">
