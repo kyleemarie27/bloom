@@ -98,12 +98,24 @@ export function FoodCard() {
           <MacroBar value={eaten.proteinG} target={t.proteinG} floor={t.proteinFloorG} label="Protein" />
         </>
       ) : <p className="muted small">Log your weight once and Bloom sets a calorie range from it.</p>}
+      {t && <TodayLine t={t} at={targets?.today?.changedAt} />}
+      {t?.gain && <p className="small">{t.gain.line}</p>}
       {moved && !(targets?.review && /weekly review/.test(moved)) && <p className="tiny muted">{moved}</p>}
       {targets?.review && <ReviewNotice review={targets.review} onChange={setTargets} />}
       <a className="tiny" href={`#/food/${today}`}>Today's food and nutrients →</a>
       {open && <FoodSheet date={today} onClose={() => setOpen(false)} />}
     </div>
   );
+}
+
+/** How today's movement is moving the target, and when it was last worked out. */
+export function TodayLine({ t, at }: { t: NonNullable<TargetsView["today"]>["inputs"]; at?: string }) {
+  const adj = t.parts.todayAdjustKcal ?? 0;
+  const when = at ? new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
+  const line = Math.abs(adj) < 20 ? "A typical day of movement so far."
+    : adj > 0 ? `You've moved more than usual today: +${fmt(adj)} kcal.`
+    : `A quieter day than usual so far: ${fmt(adj)} kcal.`;
+  return <p className="tiny muted">{line} Updates through the day as Oura syncs{when ? ` · last change ${when}` : ""}.</p>;
 }
 
 type Tab = "say" | "snap" | "tap";

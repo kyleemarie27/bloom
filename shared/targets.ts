@@ -2,19 +2,25 @@ import { addDays, diffDays } from "./dates.js";
 import { dailyWeights, type WeightEntry } from "./body.js";
 import { fatFloorG, LIMITS, type GoalState, type WeightMode } from "./goals.js";
 import { workoutKcal, type Workout } from "./workouts.js";
+import type { GainStatus } from "./pregnancyGain.js";
 
 /**
  * Targets that update themselves (docs/PRD.md → M8). Pure functions, shared by the app and the API.
  *
- * The daily calorie target is built in four steps, each one a number she can see:
+ * The daily calorie target is built in five steps, each one a number she can see:
  *   1. Burn, from the formula: resting burn from lean mass (Katch-McArdle, 370 + 21.6 × lean kg), plus
  *      the last 14 days' average activity burn (Oura's active calories, or logged workouts) counted at
  *      75% because wearables tend to overestimate, plus digestion (the total divided by 0.9).
  *   2. Corrected by what she's learned: once there are enough weigh-ins and food logs, the burn that
  *      her own intake and weight trend imply (learnBurn) is blended in, more as the evidence grows.
  *   3. Smoothed: the burn estimate moves at most 100 kcal in any 7 days.
- *   4. The day's mode on top: minus up to 250 on a small-deficit day, plus the pregnancy extra in the
- *      second and third trimesters. Mode changes apply at once, because they come from goal 1.
+ *   4. Today, live: the steady estimate assumes a typical day of movement. As the day goes on it's
+ *      replaced by what she has actually burned so far (Oura's active calories, workouts) plus a typical
+ *      amount for the waking hours left, so a big day raises the target hour by hour and a quiet one
+ *      lowers it by evening. This part isn't smoothed: it's meant to follow the day.
+ *   5. The day's mode on top: minus up to 250 on a small-deficit day; in pregnancy, the trimester extra
+ *      plus a gentle nudge from the weight-gain range (shared/pregnancyGain.ts), never below burn.
+ *      Mode changes apply at once, because they come from goal 1.
  * Then the floors win over everything: food never below 35 kcal per kg of lean mass plus that day's
  * workouts, protein never below 1.4 g per kg of goal weight, fat never below 25% of calories.
  *
@@ -25,6 +31,12 @@ import { workoutKcal, type Workout } from "./workouts.js";
 export const TARGET_RULES = {
   katchBase: 370,
   katchPerKg: 21.6,
+  /** Waking hours, for spreading a typical day's movement across the day. */
+  dayStartHour: 7,
+  dayEndHour: 22,
+  /** Today's live activity can move the target at most this far from a typical day, either way. */
+  maxTodayDownKcal: 400,
+  maxTodayUpKcal: 1200,
   /** Wearables and workout logs tend to overestimate burn. */
   activityDiscount: 0.75,
   activityDays: 14,
@@ -99,6 +111,12 @@ export interface TargetInputs {
   aiProteinG?: number | null;
   /** Saved burn estimates from the last 7 days (not today), for smoothing. */
   recentBurns: number[];
+  /** Active calories burned so far today (Oura), before the discount. Null = no data for today yet. */
+  todayActiveSoFarKcal?: number | null;
+  /** Her local time of day, in hours (e.g. 14.5). Null = treat as a typical whole day. */
+  localHour?: number | null;
+  /** Pregnancy only: the weight-gain nudge (shared/pregnancyGain.ts). */
+  gainNudgeKcal?: number | null;
 }
 
 export interface TargetParts {
@@ -108,8 +126,14 @@ export interface TargetParts {
   learnedKcal: number | null;
   learnedWeight: number;
   aiAdjustKcal: number;
-  /** The burn estimate after learning and smoothing. */
+  /** The steady burn estimate (a typical day), after learning and smoothing. */
   burnKcal: number;
+  /** Today's movement: burned so far plus a typical amount for the hours left (raw, before the discount). */
+  todayActivityKcal: number;
+  /** How far today's movement moves the target from a typical day. */
+  todayAdjustKcal: number;
+  /** Pregnancy weight-gain nudge included in modeAdjustKcal. */
+  gainNudgeKcal: number;
   modeAdjustKcal: number;
   floorKcal: number;
   leanKg: number;
@@ -130,6 +154,8 @@ export interface Targets {
   fatFloorG: number;
   mode: WeightMode;
   parts: TargetParts;
+  /** Pregnancy only: how weight gain is tracking against the typical range. */
+  gain?: GainStatus | null;
 }
 
 const round10 = (v: number) => Math.round(v / 10) * 10;
@@ -161,6 +187,22 @@ function macros(kcal: number, proteinTargetG: number, proteinFloorG: number) {
   return { proteinG, fatG, fatFloorG: fatMin, carbsG: Math.max(0, carbsG) };
 }
 
+/**
+ * Today's movement so far plus a typical amount for the waking hours left. At 7am it's a typical day;
+ * by 10pm it's what she actually did. Without Oura for today: a light day of living, spread over the
+ * waking hours, plus today's logged workouts.
+ */
+export function todayActivity(input: Pick<TargetInputs, "activityKcal" | "todayActiveSoFarKcal" | "todayWorkoutKcal" | "localHour">): number {
+  const typical = input.activityKcal ?? 300;
+  if (input.localHour == null) return Math.max(typical, input.todayWorkoutKcal);
+  const { dayStartHour: a, dayEndHour: b } = TARGET_RULES;
+  const left = clamp((b - input.localHour) / (b - a), 0, 1);
+  const soFar = input.todayActiveSoFarKcal != null
+    ? Math.max(input.todayActiveSoFarKcal, input.todayWorkoutKcal)
+    : 250 * (1 - left) + input.todayWorkoutKcal;
+  return Math.round(soFar + typical * left);
+}
+
 /** The day's targets. Returns null until there's a weight (or a goal weight) to estimate lean mass from. */
 export function computeTargets(input: TargetInputs): Targets | null {
   const { limits, weightMode } = input.state;
@@ -174,15 +216,21 @@ export function computeTargets(input: TargetInputs): Targets | null {
   const correction = learned ? clamp(learned.kcal - formula, -TARGET_RULES.maxCorrectionKcal, TARGET_RULES.maxCorrectionKcal) * learned.weight : 0;
   const ai = clamp(input.aiAdjustKcal ?? 0, -TARGET_RULES.maxAiAdjustKcal, TARGET_RULES.maxAiAdjustKcal);
   const burn = smoothBurn(Math.round(formula + correction + ai), input.recentBurns);
+  const live = todayActivity(input);
+  const todayAdjust = clamp(Math.round(((live - (input.activityKcal ?? 300)) * TARGET_RULES.activityDiscount) / TARGET_RULES.digestion),
+    -TARGET_RULES.maxTodayDownKcal, TARGET_RULES.maxTodayUpKcal);
+  const nudge = weightMode === "pregnancy" ? Math.round(input.gainNudgeKcal ?? 0) : 0;
+  // In pregnancy the nudge can trim the trimester extra but never take the day below burn.
   const modeAdjust = weightMode === "deficit" ? -limits.maxDeficitKcal
-    : weightMode === "pregnancy" && input.trimester ? TARGET_RULES.pregnancyExtra[input.trimester - 1]
+    : weightMode === "pregnancy" ? Math.max(0, (input.trimester ? TARGET_RULES.pregnancyExtra[input.trimester - 1] : 0) + nudge)
     : 0;
   const floor = limits.calorieFloorKcal + Math.max(0, Math.round(input.todayWorkoutKcal));
-  const kcal = round10(Math.max(floor, burn + modeAdjust));
+  const dayBurn = burn + todayAdjust;
+  const kcal = round10(Math.max(floor, dayBurn + modeAdjust));
   const codeProtein = Math.max(limits.proteinTargetG ?? 0, Math.round(TARGET_RULES.proteinPerKgLean * leanKg));
   const proteinTarget = input.aiProteinG ? clamp(Math.round(input.aiProteinG), limits.proteinFloorG ?? 0, codeProtein + 30) : codeProtein;
   const m = macros(kcal, proteinTarget, limits.proteinFloorG ?? 0);
-  const maintenance = Math.max(kcal, round10(burn + Math.max(0, modeAdjust)));
+  const maintenance = Math.max(kcal, round10(dayBurn + Math.max(0, modeAdjust)));
   const rangeLow = weightMode === "deficit" ? kcal : Math.max(floor, kcal - TARGET_RULES.maintenanceBand);
   const rangeHigh = weightMode === "deficit" ? maintenance : kcal + TARGET_RULES.maintenanceBand;
   return {
@@ -192,7 +240,8 @@ export function computeTargets(input: TargetInputs): Targets | null {
     parts: {
       restingKcal: resting, activityKcal: activity, formulaBurnKcal: formula,
       learnedKcal: learned?.kcal ?? null, learnedWeight: learned?.weight ?? 0, aiAdjustKcal: Math.round(ai),
-      burnKcal: burn, modeAdjustKcal: modeAdjust, floorKcal: floor, leanKg, leanEstimated: limits.leanEstimated,
+      burnKcal: burn, todayActivityKcal: live, todayAdjustKcal: todayAdjust, gainNudgeKcal: nudge,
+      modeAdjustKcal: modeAdjust, floorKcal: floor, leanKg, leanEstimated: limits.leanEstimated,
     },
   };
 }
@@ -223,12 +272,15 @@ export function explainChange(prev: Targets | null, next: Targets): string | nul
   if (d === 0 && pd === 0) return null;
   const a = prev.parts, b = next.parts;
   const causes: [number, string][] = [
-    [b.modeAdjustKcal - a.modeAdjustKcal, next.mode === "deficit" ? "small-deficit days have started"
+    [b.modeAdjustKcal - a.modeAdjustKcal - ((b.gainNudgeKcal ?? 0) - (a.gainNudgeKcal ?? 0)), next.mode === "deficit" ? "small-deficit days have started"
       : next.mode === "pregnancy" ? "you're eating for a pregnancy now"
       : prev.mode === "deficit" ? "today is a maintenance day" : "today's mode changed"],
     [b.restingKcal - a.restingKcal, b.leanKg > a.leanKg ? (a.leanEstimated && !b.leanEstimated ? "your DEXA shows more lean mass than Bloom estimated" : "your new DEXA shows more lean mass")
       : !b.leanEstimated ? "your new DEXA shows less lean mass" : "your weight trend moved"],
     [b.activityKcal - a.activityKcal, b.activityKcal > a.activityKcal ? "you've been more active lately" : "you've been less active lately"],
+    [(b.todayAdjustKcal ?? 0) - (a.todayAdjustKcal ?? 0), (b.todayAdjustKcal ?? 0) > (a.todayAdjustKcal ?? 0) ? "you've moved more today"
+      : (b.todayAdjustKcal ?? 0) >= 0 ? "less of the day is left for moving, so Bloom counts what you've actually done" : "today has been quieter than usual so far"],
+    [(b.gainNudgeKcal ?? 0) - (a.gainNudgeKcal ?? 0), (b.gainNudgeKcal ?? 0) > (a.gainNudgeKcal ?? 0) ? "your weight gain is under the typical range" : "your weight gain is over the typical range"],
     [(b.learnedKcal === null ? 0 : (b.learnedKcal - b.formulaBurnKcal) * b.learnedWeight) - (a.learnedKcal === null ? 0 : (a.learnedKcal - a.formulaBurnKcal) * a.learnedWeight),
       "your food logs and weight trend show you burn more than the formula guessed"],
     [b.aiAdjustKcal - a.aiAdjustKcal, "of the weekly review"],
@@ -258,7 +310,9 @@ export interface Proposal {
  */
 export function clampProposal(p: Partial<Proposal>, t: Targets): { proposal: Proposal; clamped: string[]; small: boolean } {
   const clamped: string[] = [];
-  const lowest = Math.max(t.parts.floorKcal, t.kcal - TARGET_RULES.maxAiAdjustKcal, t.mode === "deficit" ? t.parts.burnKcal - LIMITS.maxDeficitKcal : t.parts.burnKcal - TARGET_RULES.maxAiAdjustKcal);
+  // In pregnancy a proposal can only add: the code's number already sits at or above burn.
+  const lowest = t.mode === "pregnancy" ? Math.max(t.parts.floorKcal, t.kcal)
+    : Math.max(t.parts.floorKcal, t.kcal - TARGET_RULES.maxAiAdjustKcal, t.mode === "deficit" ? t.parts.burnKcal - LIMITS.maxDeficitKcal : t.parts.burnKcal - TARGET_RULES.maxAiAdjustKcal);
   const highest = t.kcal + TARGET_RULES.maxAiAdjustKcal;
   let kcal = Number.isFinite(Number(p.kcal)) ? Math.round(Number(p.kcal)) : t.kcal;
   if (kcal < lowest) { clamped.push(`calories raised to ${fmt(round10(lowest))}`); kcal = lowest; }

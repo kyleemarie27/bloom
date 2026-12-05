@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "../shared/dates";
 import type { Limits, WeightMode } from "../shared/goals";
 import {
-  clampProposal, computeTargets, explainChange, foodLine, learnBurn, restingBurn, smoothBurn, TARGET_RULES, type TargetInputs, type Targets,
+  clampProposal, computeTargets, explainChange, foodLine, learnBurn, restingBurn, smoothBurn, TARGET_RULES, todayActivity, type TargetInputs, type Targets,
 } from "../shared/targets";
 
 const limits = (leanKg: number, mode: WeightMode): Limits => ({
@@ -202,5 +202,53 @@ describe("recomputing several times in one day", () => {
       burn = t.parts.burnKcal;
     }
     expect(burn - first.parts.burnKcal).toBeLessThanOrEqual(100);
+  });
+});
+
+describe("today, live: the target follows the day's movement", () => {
+  const typical = 400;
+  it("starts the morning at a typical day and ends the evening at what actually happened", () => {
+    expect(todayActivity({ activityKcal: typical, todayActiveSoFarKcal: 20, todayWorkoutKcal: 0, localHour: 7 })).toBe(420);
+    expect(todayActivity({ activityKcal: typical, todayActiveSoFarKcal: 900, todayWorkoutKcal: 0, localHour: 22 })).toBe(900);
+    expect(todayActivity({ activityKcal: typical, todayActiveSoFarKcal: 150, todayWorkoutKcal: 0, localHour: 22 })).toBe(150);
+  });
+
+  it("raises the target hour by hour on a big day, and lowers it on a quiet one, never below the floor", () => {
+    const at = (hour: number, soFar: number) => computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: soFar, localHour: hour }))!;
+    const morning = at(8, 30), noon = at(12, 500), evening = at(20, 1000);
+    expect(noon.kcal).toBeGreaterThan(morning.kcal);
+    expect(evening.kcal).toBeGreaterThan(noon.kcal);
+    const quiet = at(21, 80);
+    expect(quiet.kcal).toBeLessThan(morning.kcal);
+    expect(quiet.kcal).toBeGreaterThanOrEqual(quiet.parts.floorKcal);
+    // The steady part doesn't move with the day; only today's adjustment does.
+    expect(evening.parts.burnKcal).toBe(morning.parts.burnKcal);
+  });
+
+  it("explains a move that came from today's movement", () => {
+    const a = computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: 100, localHour: 9 }))!;
+    const b = computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: 800, localHour: 13 }))!;
+    expect(explainChange(a, b)).toMatch(/because you've moved more today/);
+  });
+});
+
+describe("pregnancy: eat for a healthy gain, never a deficit", () => {
+  it("never goes below the day's burn, even when gain is over the range", () => {
+    const t1 = computeTargets(input({ mode: "pregnancy", trimester: 1, gainNudgeKcal: -150 }))!;
+    expect(t1.parts.modeAdjustKcal).toBe(0);
+    expect(t1.kcal).toBeGreaterThanOrEqual(Math.round((t1.parts.burnKcal + t1.parts.todayAdjustKcal) / 10) * 10 - 10);
+    const t2 = computeTargets(input({ mode: "pregnancy", trimester: 2, gainNudgeKcal: -150 }))!;
+    expect(t2.parts.modeAdjustKcal).toBe(190);
+    const under = computeTargets(input({ mode: "pregnancy", trimester: 2, gainNudgeKcal: 150 }))!;
+    expect(under.parts.modeAdjustKcal).toBe(490);
+  });
+
+  it("ignores the gain nudge outside pregnancy", () => {
+    expect(computeTargets(input({ mode: "maintenance", gainNudgeKcal: 150 }))!.parts.modeAdjustKcal).toBe(0);
+  });
+
+  it("won't let an AI proposal take a pregnancy day below the code's number", () => {
+    const t = computeTargets(input({ mode: "pregnancy", trimester: 2 }))!;
+    expect(clampProposal({ kcal: t.kcal - 300, proteinG: t.proteinG, fatG: t.fatG }, t).proposal.kcal).toBe(t.kcal);
   });
 });

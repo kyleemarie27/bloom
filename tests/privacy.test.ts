@@ -30,6 +30,7 @@ vi.mock("../api/_lib/db", () => {
       if (text.includes("key='health_import'") && text.startsWith("SELECT")) {
         return { rows: [{ value: { hash: createHash("sha256").update("bloom_test-key-abcdefghijklmnopqrstuvwxyz").digest("hex"), createdAt: "2026-12-01", lastUsed: null, lastCount: null } }] };
       }
+      if (text.includes("FROM settings WHERE key='main'")) return { rows: [{ value: { heightIn: 65 } }] };
       if (text.includes("oura_tokens") || text.includes("FROM settings")) return { rows: [] };
       return { rows: [] };
     },
@@ -65,6 +66,14 @@ describe("partner view privacy", () => {
       expect(r.status).toBe(403);
     }
     expect(queries.some((x) => x.includes("goals"))).toBe(false);
+  });
+
+  it("leaves height out of the partner's settings", async () => {
+    const { default: settings } = await import("../api/settings");
+    role = "partner";
+    expect((await call(settings, {})).body.settings.heightIn).toBeNull();
+    role = "me";
+    expect((await call(settings, {})).body.settings.heightIn).toBe(65);
   });
 
   it("serves goals to the main account", async () => {

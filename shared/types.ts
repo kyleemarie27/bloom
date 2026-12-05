@@ -170,6 +170,8 @@ export interface Settings {
   names?: { me?: string | null; partner?: string | null } | null;
   /** Months between DEXA scans, for the "next scan" reminder (paused in pregnancy). 0 = no reminder. */
   dexaEveryMonths?: number;
+  /** Height in inches, for BMI and the pregnancy weight-gain range. */
+  heightIn?: number | null;
 }
 
 /** First names: Settings first, then the ones saved with a pregnancy. Empty when not set. */

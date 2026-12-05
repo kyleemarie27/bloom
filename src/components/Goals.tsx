@@ -51,6 +51,33 @@ function LimitsSummary({ s }: { s: GoalState }) {
   );
 }
 
+/** Height, for BMI and the pregnancy weight-gain range. Saves as soon as both boxes are filled. */
+function HeightField() {
+  const { settings, setSettings } = useStore();
+  const h = settings.heightIn ?? null;
+  const [ft, setFt] = useState(h ? String(Math.floor(h / 12)) : "");
+  const [inch, setInch] = useState(h ? String(Math.round((h % 12) * 2) / 2) : "");
+  const [saved, setSaved] = useState(false);
+  const commit = async () => {
+    const total = ft === "" ? null : Number(ft) * 12 + Number(inch || 0);
+    const heightIn = total && total >= 48 && total <= 84 ? total : null;
+    if (heightIn === h) return;
+    await setSettings({ ...settings, heightIn });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 1500);
+  };
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <div className="field-label">Height {saved && <span className="muted">· saved ✓</span>}</div>
+      <div className="grid2">
+        <label><span className="tiny muted">feet</span><input type="number" inputMode="numeric" min={4} max={7} value={ft} onChange={(e) => setFt(e.target.value)} onBlur={commit} /></label>
+        <label><span className="tiny muted">inches</span><input type="number" inputMode="decimal" step="0.5" min={0} max={11.5} value={inch} onChange={(e) => setInch(e.target.value)} onBlur={commit} /></label>
+      </div>
+      <span className="tiny muted">Used for the healthy weight-gain range if you're pregnant. Never shown to your partner.</span>
+    </div>
+  );
+}
+
 /** Settings → Goals: the four goals in rank order, their targets, and today's mode for each. */
 export function GoalsSettings() {
   const { goals, setGoals, goalInfo, prediction, refreshPrediction } = useStore();
@@ -174,6 +201,7 @@ export function GoalsSettings() {
         })}
       </ol>
 
+      <HeightField />
       {goalInfo && <LimitsSummary s={goalInfo} />}
       {err && <div className="notice err small">{err}</div>}
       <button className="btn primary" disabled={!dirty && !saved} onClick={() => save()}>{saved ? "Saved ✓" : "Save goals"}</button>

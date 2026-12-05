@@ -3,7 +3,8 @@ import { phaseFor } from "../../shared/cycle";
 import { addDays, localToday, prettyDate } from "../../shared/dates";
 import { dayItems, MEAL_SLOTS, nutrientRefs, phaseLean, SLOT_LABEL, totals, type NutrientRef, type Totals } from "../../shared/food";
 import { foodLine } from "../../shared/targets";
-import { FoodSheet, MacroBar, RangeBar, ReviewNotice, dayTitle } from "../components/Food";
+import { FoodSheet, MacroBar, RangeBar, ReviewNotice, TodayLine, dayTitle } from "../components/Food";
+import { GAIN_GUIDE, type GainStatus } from "../../shared/pregnancyGain";
 import { api } from "../lib/api";
 import { useStore } from "../lib/store";
 
@@ -45,6 +46,7 @@ export function FoodPage({ date: arg }: { date?: string }) {
             <MacroBar value={eaten.carbsG} target={t.carbsG} label="Carbs" />
             <MacroBar value={eaten.fatG} target={t.fatG} floor={t.fatFloorG} label="Fat" />
             <p className="small coach-line">{foodLine(t, eaten, new Date().getHours())}</p>
+            <TodayLine t={t} at={row?.changedAt} />
             <p className="tiny muted">{goalInfo?.headline}. {phaseLean(mode, phase, goalInfo?.firstCycleAfterLoss)}</p>
           </>
         ) : past ? (
@@ -84,6 +86,7 @@ export function FoodPage({ date: arg }: { date?: string }) {
         })}
       </div>
 
+      {t?.gain && <GainCard gain={t.gain} />}
       <Nutrients refs={refs} eaten={eaten} />
 
       {t && (
@@ -91,13 +94,14 @@ export function FoodPage({ date: arg }: { date?: string }) {
           <button className="row between linkish" onClick={() => setHow(!how)} aria-expanded={how}><h2 style={{ margin: 0 }}>How your target is built</h2><span>{how ? "–" : "+"}</span></button>
           {how && (
             <div className="stack small" style={{ gap: 4 }}>
-              <span>Resting burn from {t.parts.leanKg} kg lean mass{t.parts.leanEstimated ? " (estimated until a DEXA is loaded)" : " (your DEXA)"}: <b>{fmt(t.parts.restingKcal)}</b></span>
+              <span>Resting burn from {t.parts.leanKg} kg lean mass{t.parts.leanEstimated ? (t.mode === "pregnancy" ? " (estimated from your weight; DEXA scans pause in pregnancy)" : " (estimated until a DEXA is loaded)") : " (your DEXA)"}: <b>{fmt(t.parts.restingKcal)}</b></span>
               <span>Activity, last 14 days, counted at 75%: <b>{fmt(t.parts.activityKcal)}</b></span>
               <span>Burn with digestion: <b>{fmt(t.parts.formulaBurnKcal)}</b></span>
               {t.parts.learnedKcal !== null && <span>What your food logs and weight trend say you burn: <b>{fmt(t.parts.learnedKcal)}</b> (counted at {Math.round(t.parts.learnedWeight * 100)}%)</span>}
               {t.parts.aiAdjustKcal !== 0 && <span>Weekly review: <b>{t.parts.aiAdjustKcal > 0 ? "+" : ""}{t.parts.aiAdjustKcal}</b></span>}
-              <span>Burn estimate (moves at most 100 a week): <b>{fmt(t.parts.burnKcal)}</b></span>
-              {t.parts.modeAdjustKcal !== 0 && <span>{t.mode === "deficit" ? "Small deficit" : "Pregnancy"}: <b>{t.parts.modeAdjustKcal > 0 ? "+" : ""}{t.parts.modeAdjustKcal}</b></span>}
+              <span>Steady burn for a typical day (moves at most 100 a week): <b>{fmt(t.parts.burnKcal)}</b></span>
+              <span>Today so far, live: {fmt(t.parts.todayActivityKcal ?? 0)} kcal of movement (burned plus a typical amount for the hours left), so <b>{(t.parts.todayAdjustKcal ?? 0) >= 0 ? "+" : ""}{fmt(t.parts.todayAdjustKcal ?? 0)}</b></span>
+              {t.parts.modeAdjustKcal !== 0 && <span>{t.mode === "deficit" ? "Small deficit" : `Pregnancy${t.parts.gainNudgeKcal ? ` (including ${t.parts.gainNudgeKcal > 0 ? "+" : ""}${t.parts.gainNudgeKcal} for weight gain)` : ""}`}: <b>{t.parts.modeAdjustKcal > 0 ? "+" : ""}{t.parts.modeAdjustKcal}</b></span>}
               <span>Floor (35 kcal per kg lean, plus today's workouts): <b>{fmt(t.parts.floorKcal)}</b>. Never below this.</span>
               <span className="tiny muted">{row?.reason}</span>
               <TargetHistory />
@@ -106,6 +110,31 @@ export function FoodPage({ date: arg }: { date?: string }) {
         </div>
       )}
       {open && <FoodSheet date={date} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** Pregnancy: weight gain so far against the typical range for this week. */
+function GainCard({ gain }: { gain: GainStatus }) {
+  const [lo, hi] = gain.band;
+  const max = Math.max(hi * 1.3, (gain.gainLb ?? 0) * 1.1, 5);
+  const min = Math.min(0, gain.gainLb ?? 0) - 1;
+  const pct = (v: number) => `${((v - min) / (max - min)) * 100}%`;
+  return (
+    <div className="card stack">
+      <h2>Weight gain</h2>
+      {gain.gainLb !== null && (
+        <div className="food-track" role="img" aria-label={`Gained ${gain.gainLb} lb; typical range ${lo} to ${hi} lb`}>
+          <span className="food-range" style={{ left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` }} />
+          <span className="food-floor" style={{ left: pct(gain.gainLb), width: 4, opacity: 0.8 }} />
+        </div>
+      )}
+      <p className="small">{gain.line}</p>
+      <p className="tiny muted">
+        From {gain.prePregnancyLb} lb before pregnancy
+        {gain.bmi !== null ? ` (BMI ${gain.bmi}: the range for BMI ${GAIN_GUIDE[gain.bmiClass].label} is ${GAIN_GUIDE[gain.bmiClass].totalLb.join("–")} lb in total)` : ". Add your height in Settings → Goals for your own range; this uses the most common one"}.
+        {" "}Bloom never sets a deficit in pregnancy.
+      </p>
     </div>
   );
 }

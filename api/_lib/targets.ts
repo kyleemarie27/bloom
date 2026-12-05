@@ -5,6 +5,7 @@ import { addDays, isISODate } from "../../shared/dates.js";
 import { intakeByDay, type Meal } from "../../shared/food.js";
 import { goalState, type GoalState } from "../../shared/goals.js";
 import { activePregnancy, gestation } from "../../shared/pregnancy.js";
+import { gainStatus } from "../../shared/pregnancyGain.js";
 import {
   averageActivity, clampProposal, computeTargets, explainChange, learnBurn, TARGET_RULES, type Proposal, type TargetRow, type Targets,
 } from "../../shared/targets.js";
@@ -40,10 +41,19 @@ export async function rememberOffset(req: VercelRequest) {
     await q("INSERT INTO settings (key, value) VALUES ('client_offset', $1) ON CONFLICT (key) DO UPDATE SET value=$1", [JSON.stringify({ minutes: v })]);
   }
 }
-export async function localTodayForCron(): Promise<string> {
+async function localNow(): Promise<Date> {
   const { rows } = await q<{ value: { minutes: number } }>("SELECT value FROM settings WHERE key='client_offset'");
   const offset = rows[0]?.value?.minutes ?? 0;
-  return new Date(Date.now() + offset * 60_000).toISOString().slice(0, 10);
+  return new Date(Date.now() + offset * 60_000);
+}
+export async function localTodayForCron(): Promise<string> {
+  return (await localNow()).toISOString().slice(0, 10);
+}
+/** Her local time of day in hours, for today's live activity; null for a past day. */
+async function localHourOn(today: string): Promise<number | null> {
+  const now = await localNow();
+  if (now.toISOString().slice(0, 10) !== today) return null;
+  return now.getUTCHours() + now.getUTCMinutes() / 60;
 }
 
 export const TARGET_COLS = `date::text AS date, kcal, protein_g AS "proteinG", carbs_g AS "carbsG", fat_g AS "fatG",
@@ -71,11 +81,12 @@ async function putSetting(key: string, value: unknown) {
 
 /** Everything computeTargets needs, read fresh from the database. */
 async function inputsFor(today: string) {
-  const [goals, data, prediction, weights, scans, workouts, meals, wear, ai, recent] = await Promise.all([
+  const [goals, data, prediction, weights, scans, workouts, meals, wear, ai, recent, localHour] = await Promise.all([
     loadGoals(), loadCycleData(), latestPrediction(), loadWeights(), loadScans(), loadWorkouts(), loadMeals(40),
     q<{ date: string; activeKcal: number | null }>(`SELECT date::text AS date, active_kcal AS "activeKcal" FROM wearable_days WHERE date > now() - interval '30 days'`),
     getSetting<AiState>("targets_ai"),
     q<{ burn: number }>(`SELECT burn_estimate AS burn FROM targets WHERE date >= $1 AND date < $2`, [addDays(today, -7), today]),
+    localHourOn(today),
   ]);
   const model = buildModel(data.logs, data.lh, data.settings, data.wearable);
   const weight = weightSummary(weights, today);
@@ -86,14 +97,21 @@ async function inputsFor(today: string) {
     body: { weightLb: weight.avg, lossRateLbPerWeek: weight.rate, leanLb: scan && !preg ? fatFreeLb(scan) : null },
     prediction: prediction?.date === today ? prediction : null,
   });
-  const trimester = preg ? gestation(today, preg).trimester : null;
+  const g = preg ? gestation(today, preg) : null;
+  const trimester = g ? g.trimester : null;
+  const gain = preg && g ? gainStatus(weights, today, g.weeks, preg.positiveTestDate, data.settings.heightIn) : null;
   return {
-    state, scans, weights, workouts, meals, phase: phaseFor(today, model).phase,
+    state, scans, weights, workouts, meals, gain, phase: phaseFor(today, model).phase,
     input: {
       state,
       activityKcal: averageActivity(today, workouts, wear.rows),
       todayWorkoutKcal: workouts.filter((w) => w.date === today).reduce((s, w) => s + workoutKcal(w), 0),
-      learned: learnBurn(weights, intakeByDay(meals), addDays(today, -1)),
+      // In pregnancy, weight gain isn't stored energy alone (baby, fluid, placenta), so the learned burn
+      // would mislead; the gain range does the steering instead.
+      learned: preg ? null : learnBurn(weights, intakeByDay(meals), addDays(today, -1)),
+      todayActiveSoFarKcal: wear.rows.find((w) => w.date === today)?.activeKcal ?? null,
+      localHour,
+      gainNudgeKcal: gain?.nudgeKcal ?? 0,
       trimester,
       aiAdjustKcal: ai?.adjustKcal ?? 0,
       aiProteinG: ai?.proteinG ?? null,
@@ -107,12 +125,13 @@ async function inputsFor(today: string) {
  * up 50, because ..."); an unchanged one keeps the reason it had.
  */
 export async function recomputeTargets(today: string): Promise<TargetRow | null> {
-  const { input } = await inputsFor(today);
+  const { input, gain } = await inputsFor(today);
   const { rows: own } = await q<TargetRow>(`SELECT ${TARGET_COLS} FROM targets WHERE date=$1`, [today]);
   const dayStart = own[0]?.inputs?.parts?.dayStartBurnKcal ?? own[0]?.burnEstimate ?? null;
   const t = computeTargets({ ...input, recentBurns: dayStart !== null ? [...input.recentBurns, dayStart] : input.recentBurns });
   if (!t) return null;
   t.parts.dayStartBurnKcal = dayStart ?? t.parts.burnKcal;
+  t.gain = gain;
   const { rows: prevRows } = await q<TargetRow & { changedAt: string }>(`SELECT ${TARGET_COLS} FROM targets WHERE date <= $1 ORDER BY date DESC LIMIT 1`, [today]);
   const prev = prevRows[0] ?? null;
   const why = explainChange(prev?.inputs ?? null, t);

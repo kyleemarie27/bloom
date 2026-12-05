@@ -62,12 +62,16 @@ async function goalsRoute(req: VercelRequest) {
   return { goals: await loadGoals() };
 }
 
+/** The partner never sees height (it gives BMI, and with it weight). */
+const forRole = (s: Settings, role: string | undefined): Settings => (role === "partner" ? { ...s, heightIn: null } : s);
+
 export default route(async (req: VercelRequest) => {
   if (req.query.goals) return goalsRoute(req);
   const m = method(req, "GET", "PUT");
+  const role = (await getSession(req))?.role;
   if (m === "PUT") {
     let b = req.body?.settings ?? {};
-    if ((await getSession(req))?.role === "partner") {
+    if (role === "partner") {
       // The partner can add doctor questions and appointments, and nothing else.
       const { rows } = await q<{ value: Settings }>("SELECT value FROM settings WHERE key='main'");
       const cur = { ...DEFAULT_SETTINGS, ...(rows[0]?.value ?? {}) };
@@ -89,13 +93,14 @@ export default route(async (req: VercelRequest) => {
       quietWait: b.quietWait !== false,
       names: b.names && typeof b.names === "object" ? { me: text(b.names.me, 40), partner: text(b.names.partner, 40) } : null,
       dexaEveryMonths: clamp(b.dexaEveryMonths, 0, 24, DEFAULT_SETTINGS.dexaEveryMonths!),
+      heightIn: b.heightIn == null || b.heightIn === "" ? null : clamp(b.heightIn, 48, 84, null as unknown as number),
     };
     await q(
       "INSERT INTO settings (key, value) VALUES ('main', $1) ON CONFLICT (key) DO UPDATE SET value=$1",
       [JSON.stringify(s)],
     );
-    return { settings: s };
+    return { settings: forRole(s, role) };
   }
   const { rows } = await q<{ value: Settings }>("SELECT value FROM settings WHERE key='main'");
-  return { settings: { ...DEFAULT_SETTINGS, ...(rows[0]?.value ?? {}) } };
+  return { settings: forRole({ ...DEFAULT_SETTINGS, ...(rows[0]?.value ?? {}) }, role) };
 });

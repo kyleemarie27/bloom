@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildModel, type CycleModel } from "../../shared/cycle";
 import { DEFAULT_SETTINGS, type DayLog, type LhTest, type Settings } from "../../shared/types";
 import type { WearableDay } from "../../shared/wearable";
@@ -186,6 +186,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const r = await api.saveGoals(g);
     setGoalsState(r.goals);
   }, []);
+
+  // Main account: every hour while Bloom is open (and on coming back to it after 15 minutes), pull the
+  // latest from Oura and reload, so today's target follows the day's movement.
+  const syncRef = useRef(syncOura);
+  syncRef.current = syncOura;
+  useEffect(() => {
+    if (!goals) return;
+    let last = Date.now();
+    const refresh = async () => {
+      last = Date.now();
+      await syncRef.current(true).catch(() => {});
+      await reload().catch(() => {});
+    };
+    const timer = setInterval(refresh, 60 * 60_000);
+    const onShow = () => { if (document.visibilityState === "visible" && Date.now() - last > 15 * 60_000) refresh(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
+  }, [!!goals, reload]);
 
   const model = useMemo(() => buildModel(dayLogs, lhTests, settings, wearable), [dayLogs, lhTests, settings, wearable]);
   const today = localToday();
