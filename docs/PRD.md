@@ -279,7 +279,7 @@ Feedback from using Phase N-1: <paste notes here>
 - [ ] Should food photos be kept after parsing, or deleted to save space and limit what goes to the API?
 - [ ] Repo name: keep style-skill, or rename to bloom before this grows?
 - [ ] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
-- [ ] Apple Health route: an export app that posts to Bloom on a schedule, or a Shortcut you tap? And does Ladder write its workouts to Apple Health on your phone?
+- [x] Apple Health route: Ladder writes to Apple Health. A daily iPhone Shortcut automation posts workouts to `/api/body/health-import` with an import key made in Settings → Apple Health (stored hashed; it can only add workouts). Health Auto Export's JSON is accepted too. Setup guide: `outputs/apple-health-shortcut.md`. The same session from Oura and Apple Health merges by start time (within 30 minutes); the first device to report it keeps its numbers.
 
 ### Decided
 

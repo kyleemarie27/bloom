@@ -1,4 +1,6 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { readHealthImport } from "../../shared/appleHealth.js";
 import { cleanBodyScan, weightSummary, type BodyScan, type WeightEntry } from "../../shared/body.js";
 import { isISODate } from "../../shared/dates.js";
 import { addWorkout, countsTowardGoal, DEFAULT_ACTIVITY_GOALS, WORKOUT_TYPES, type ActivityGoal, type Workout } from "../../shared/workouts.js";
@@ -14,6 +16,8 @@ import { HttpError, q } from "./db.js";
  *   scan-pdf         GET ?id → the original PDF
  *   workouts         GET, POST {workout}, DELETE ?id
  *   activity-goals   GET, PUT {goals}
+ *   health-token     GET (is one set, last used), POST (make a new one, shown once), DELETE
+ * And one route that isn't behind the login: /api/body/health-import, for the iPhone Shortcut (healthImport below).
  */
 export const WEIGHT_COLS = `id, date, taken_at AS "takenAt", lb, source`;
 export const SCAN_COLS = `id, date, provider, body_fat_pct AS "bodyFatPct", total_lb AS "totalLb", fat_lb AS "fatLb", lean_lb AS "leanLb",
@@ -119,6 +123,66 @@ const idOf = (req: VercelRequest) => {
   return id;
 };
 
+/**
+ * Apple Health import key. The Shortcut can't log in, so it sends "Authorization: Bearer <key>".
+ * Only a hash is stored; the key is shown once when made. It opens health-import and nothing else.
+ */
+interface HealthKey { hash: string; createdAt: string; lastUsed: string | null; lastCount: number | null }
+const sha256 = (s: string) => createHash("sha256").update(s).digest();
+
+async function loadHealthKey(): Promise<HealthKey | null> {
+  const { rows } = await q<{ value: HealthKey }>("SELECT value FROM settings WHERE key='health_import'");
+  return rows[0]?.value ?? null;
+}
+async function storeHealthKey(k: HealthKey) {
+  await q("INSERT INTO settings (key, value) VALUES ('health_import', $1) ON CONFLICT (key) DO UPDATE SET value=$1", [JSON.stringify(k)]);
+}
+const keyStatus = (k: HealthKey | null) => (k ? { set: true, createdAt: k.createdAt, lastUsed: k.lastUsed, lastCount: k.lastCount } : { set: false });
+
+async function healthKeyRoute(req: VercelRequest) {
+  const m = method(req, "GET", "POST", "DELETE");
+  if (m === "DELETE") {
+    await q("DELETE FROM settings WHERE key='health_import'");
+    return { status: keyStatus(null) };
+  }
+  if (m === "POST") {
+    const key = `bloom_${randomBytes(24).toString("base64url")}`;
+    const k: HealthKey = { hash: sha256(key).toString("hex"), createdAt: new Date().toISOString(), lastUsed: null, lastCount: null };
+    await storeHealthKey(k);
+    return { key, status: keyStatus(k) };
+  }
+  return { status: keyStatus(await loadHealthKey()) };
+}
+
+/**
+ * POST /api/body/health-import with "Authorization: Bearer <key>": save Apple Health workouts.
+ * Each one goes through saveWorkout, so a session Oura or a quick log already has is merged, not doubled,
+ * and sending the same day twice changes nothing. Answers with counts only, never her data.
+ */
+export async function healthImport(req: VercelRequest) {
+  method(req, "POST");
+  const given = String(req.headers.authorization ?? "").match(/^Bearer\s+(\S{20,200})$/)?.[1];
+  const k = await loadHealthKey();
+  if (!given || !k || !timingSafeEqual(sha256(given), Buffer.from(k.hash, "hex"))) throw new HttpError(401, "That import key isn't right. Make a new one in Bloom → Settings → Apple Health.");
+  let body = req.body;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      throw new HttpError(400, "Send the workouts as JSON.");
+    }
+  }
+  const { workouts, skipped } = readHealthImport(body);
+  let added = 0, merged = 0;
+  for (const w of workouts) {
+    const r = await saveWorkout(w);
+    if (r.merged) merged++;
+    else added++;
+  }
+  await storeHealthKey({ ...k, lastUsed: new Date().toISOString(), lastCount: workouts.length });
+  return { ok: true, added, merged, skipped };
+}
+
 export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: string) {
   await requireRole(req, "me");
   if (kind === "weights") {
@@ -177,6 +241,7 @@ export async function bodyRoute(req: VercelRequest, res: VercelResponse, kind: s
     if (m === "POST") return saveWorkout(cleanWorkout({ ...req.body?.workout, source: "manual", externalId: null }));
     return { workouts: await loadWorkouts() };
   }
+  if (kind === "health-token") return healthKeyRoute(req);
   if (kind === "activity-goals") {
     const m = method(req, "GET", "PUT");
     if (m === "PUT") await saveActivityGoals(cleanActivityGoals(req.body?.goals));

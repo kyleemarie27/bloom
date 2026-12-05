@@ -41,6 +41,8 @@ export interface SignedIn {
   current: boolean;
 }
 
+export interface HealthKeyStatus { set: boolean; createdAt?: string; lastUsed?: string | null; lastCount?: number | null }
+
 async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, ...rest } = init;
   const res = await fetch(`/api/${path}`, {
@@ -121,6 +123,9 @@ export const api = {
   transcribeLabs: (body: { fileName: string; mediaType: string; data: string }) => call<{ text: string }>("import-extract", { method: "POST", json: { ...body, source: "labs" } }),
   duel: (date: string, context: unknown) => call<DuelState>("memories?duel=1", { method: "POST", json: { date, context } }),
   playDuel: (date: string, picks: DuelPicks) => call<DuelState>("memories?duel=1", { method: "PUT", json: { date, picks } }),
+  healthKey: () => call<{ status: HealthKeyStatus }>("body/health-token"),
+  newHealthKey: () => call<{ key: string; status: HealthKeyStatus }>("body/health-token", { method: "POST" }),
+  removeHealthKey: () => call<{ status: HealthKeyStatus }>("body/health-token", { method: "DELETE" }),
   ouraSync: () => call<{ saved: number | null; oura: OuraStatus }>("oura/sync", { method: "POST" }),
   ouraDisconnect: () => call<{ oura: OuraStatus }>("oura/disconnect", { method: "DELETE" }),
   saveDay: (log: DayLog) => call<{ log: DayLog }>("logs", { method: "PUT", json: { log } }),

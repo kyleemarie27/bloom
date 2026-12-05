@@ -75,7 +75,7 @@ export function MovementCalendar({ cursor }: { cursor: string }) {
               <span>
                 <i className="type-dot" style={{ background: TYPE_COLOR[w.type] }} /> <b>{WORKOUT_LABEL[w.type]}</b>
                 {w.minutes ? ` · ${w.minutes} min` : ""}{w.kcal ? ` · ${w.kcal} kcal` : ""}
-                <span className="muted"> · {w.source.split("+").map((s) => (s === "manual" ? "logged" : s === "oura" ? "Oura" : s)).join(" + ")}</span>
+                <span className="muted"> · {w.source.split("+").map((s) => (s === "manual" ? "logged" : s === "oura" ? "Oura" : s === "health" ? "Apple Health" : s)).join(" + ")}</span>
                 {!countsTowardGoal(w.type) && <span className="muted"> · adds to calories, not goals</span>}
               </span>
               <button className="btn ghost danger" onClick={async () => {

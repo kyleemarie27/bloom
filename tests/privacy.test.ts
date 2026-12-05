@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { DEFAULT_GOALS } from "../shared/goals";
+
+const HEALTH_KEY = "bloom_test-key-abcdefghijklmnopqrstuvwxyz";
 
 /**
  * The partner-view rule (CLAUDE.md): goals and labs never reach the partner's login.
@@ -24,6 +27,9 @@ vi.mock("../api/_lib/db", () => {
       if (text.includes("FROM weights")) return { rows: [{ id: 1, date: "2026-12-01", lb: 139.4 }] };
       if (text.includes("FROM body_scans")) return { rows: [{ id: 1, date: "2026-09-01", bodyFatPct: 27 }] };
       if (text.includes("FROM workouts")) return { rows: [{ id: 1, date: "2026-12-01", type: "yoga" }] };
+      if (text.includes("key='health_import'") && text.startsWith("SELECT")) {
+        return { rows: [{ value: { hash: createHash("sha256").update("bloom_test-key-abcdefghijklmnopqrstuvwxyz").digest("hex"), createdAt: "2026-12-01", lastUsed: null, lastCount: null } }] };
+      }
       if (text.includes("oura_tokens") || text.includes("FROM settings")) return { rows: [] };
       return { rows: [] };
     },
@@ -34,8 +40,8 @@ vi.mock("../api/_lib/oura", () => ({
   authorizeUrl: async () => "", disconnectOura: async () => {}, finishConnect: async () => {}, syncOura: async () => 0,
 }));
 
-function call(handler: (req: any, res: any) => unknown, query: Record<string, string>, method = "GET", body?: unknown) {
-  const req = { method, query, body, headers: { cookie: "bloom_session=abcdefghijklmnopqrstuvwxyz" }, url: "/api/x" };
+function call(handler: (req: any, res: any) => unknown, query: Record<string, string>, method = "GET", body?: unknown, headers: Record<string, string> = { cookie: "bloom_session=abcdefghijklmnopqrstuvwxyz" }) {
+  const req = { method, query, body, headers, url: "/api/x" };
   const out: { status: number; body: any } = { status: 0, body: null };
   const res: any = {
     headersSent: false,
@@ -98,5 +104,30 @@ describe("partner view privacy", () => {
     const r = await call(logs, { body: "weights" });
     expect(r.status).toBe(200);
     expect(r.body.weights).toHaveLength(1);
+  });
+
+  it("refuses the Apple Health key settings to the partner (403)", async () => {
+    const { default: logs } = await import("../api/logs");
+    role = "partner";
+    for (const m of ["GET", "POST", "DELETE"]) expect((await call(logs, { body: "health-token" }, m)).status, m).toBe(403);
+    expect(queries.some((x) => x.includes("health_import"))).toBe(false);
+  });
+
+  it("lets the Shortcut's key add workouts, and nothing else", async () => {
+    const { default: logs } = await import("../api/logs");
+    const workout = { type: "Traditional Strength Training", start: "2026-12-05T07:00:00-08:00", end: "2026-12-05T07:45:00-08:00" };
+    const bearer = (k: string) => ({ authorization: `Bearer ${k}` });
+    // No key, a wrong key, or a GET: refused, and nothing is saved.
+    expect((await call(logs, { body: "health-import" }, "POST", workout, {})).status).toBe(401);
+    expect((await call(logs, { body: "health-import" }, "POST", workout, bearer("bloom_wrong-key-abcdefghijklmnopqrstuvwxyz"))).status).toBe(401);
+    expect(queries.some((x) => x.includes("workouts"))).toBe(false);
+    // The right key saves, and the answer carries counts only.
+    const ok = await call(logs, { body: "health-import" }, "POST", workout, bearer(HEALTH_KEY));
+    expect(ok.status).toBe(200);
+    expect(ok.body).toEqual({ ok: true, added: 1, merged: 0, skipped: [] });
+    // The same key opens no other route: without a login cookie everything else is 401.
+    for (const query of [{} as Record<string, string>, { body: "weights" }, { body: "workouts" }, { body: "health-token" }, { labs: "1" }]) {
+      expect((await call(logs, query, "GET", undefined, bearer(HEALTH_KEY))).status, JSON.stringify(query)).toBe(401);
+    }
   });
 });

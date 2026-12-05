@@ -4,7 +4,7 @@ import { HttpError, q } from "./_lib/db.js";
 import { isISODate } from "../shared/dates.js";
 import { authorizeUrl, disconnectOura, finishConnect, ouraStatus, syncOura } from "./_lib/oura.js";
 import { cleanDayLog, DAY_COLS, LH_COLS } from "./_lib/rows.js";
-import { bodyRoute, loadActivityGoals, loadScans, loadWeights, loadWorkouts } from "./_lib/body.js";
+import { bodyRoute, healthImport, loadActivityGoals, loadScans, loadWeights, loadWorkouts } from "./_lib/body.js";
 
 /**
  * GET  /api/logs            → every day log + LH test + wearable night (small enough for one person's history)
@@ -17,6 +17,7 @@ import { bodyRoute, loadActivityGoals, loadScans, loadWeights, loadWorkouts } fr
  *   DELETE disconnect
  *   GET    cron      → the daily Vercel cron job (needs CRON_SECRET)
  *
+ *   POST   /api/body/health-import → Apple Health workouts from the iPhone Shortcut (its own key, no login)
  * Weight, DEXA, workouts and movement goals too (/api/body/<kind> → /api/logs?body=<kind>, see _lib/body.ts).
  */
 const main = route(async (req: VercelRequest, res: VercelResponse) => {
@@ -103,8 +104,13 @@ const cron = route(
   { public: true },
 );
 
+/** The iPhone Shortcut's Apple Health import: its own key instead of a login (see _lib/body.ts). */
+const health = route(healthImport, { public: true });
+
 export default function handler(req: VercelRequest, res: VercelResponse) {
-  return req.query.oura === "cron" ? cron(req, res) : main(req, res);
+  if (req.query.oura === "cron") return cron(req, res);
+  if (req.query.body === "health-import") return health(req, res);
+  return main(req, res);
 }
 
 const str = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);

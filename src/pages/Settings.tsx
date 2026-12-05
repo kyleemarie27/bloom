@@ -6,6 +6,7 @@ import { MemoryCard } from "../components/MemoryCard";
 import { GoalsSettings } from "../components/Goals";
 import { ActivityGoalsSettings } from "../components/Body";
 import { OuraSettings } from "../components/OuraSettings";
+import { HealthSettings } from "../components/HealthSettings";
 import { ReferenceSettings } from "../components/LhUpload";
 import { DEFAULT_WAIT_LIST, namesOf } from "../../shared/types";
 import { PregnancySettings } from "../components/PregnancySettings";
@@ -102,6 +103,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
       </div>}
 
       {!activePregnancy(settings) && <OuraSettings />}
+      <HealthSettings />
 
       {!activePregnancy(settings) && <div className="card stack"><ReferenceSettings /></div>}
 

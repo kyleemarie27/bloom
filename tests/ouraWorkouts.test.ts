@@ -47,3 +47,20 @@ describe("a session seen twice is stored once (server)", () => {
     expect(table.find((x) => x.externalId === "oura:w1")?.type).toBe("walk");
   });
 });
+
+describe("Apple Health and Oura send the same session (server)", () => {
+  it("stores it once, and resending either changes nothing", async () => {
+    table.length = 0;
+    const { saveWorkout } = await import("../api/_lib/body");
+    const { fromOuraWorkout } = await import("../api/_lib/oura");
+    const { readHealthImport } = await import("../shared/appleHealth");
+    const health = readHealthImport({ type: "Traditional Strength Training", start: "2026-12-04T07:00:00-08:00", end: "2026-12-04T07:45:00-08:00" }).workouts[0];
+    const oura = fromOuraWorkout({ id: "o9", day: "2026-12-04", activity: "strength_training", calories: 200, start_datetime: "2026-12-04T07:03:00-08:00", end_datetime: "2026-12-04T07:44:00-08:00" });
+    await saveWorkout(health);
+    await saveWorkout(oura);
+    await saveWorkout(health);
+    await saveWorkout(oura);
+    expect(table).toHaveLength(1);
+    expect(table[0]).toMatchObject({ source: "oura+health", minutes: 45, externalId: health.externalId });
+  });
+});

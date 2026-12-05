@@ -28,9 +28,9 @@ export interface Workout {
   startAt?: string | null;
   /** What the source called it, e.g. Oura's "strength_training". */
   label?: string | null;
-  /** "manual", "oura", or "manual+oura" once merged. */
+  /** "manual", "oura", "health" (Apple Health), or e.g. "manual+oura" once merged. */
   source: string;
-  /** Oura's id, when it came from Oura. */
+  /** The device's id, prefixed by the device: "oura:…" or "health:…". */
   externalId?: string | null;
 }
 
@@ -45,21 +45,30 @@ export function classifyActivity(name: string | null | undefined): WorkoutType {
   if (/walk/.test(s)) return "walk";
   if (/yoga/.test(s)) return "yoga";
   if (/strength|weight|lift|functional|crossfit|resistance|bodyweight|kettlebell|core|barre/.test(s)) return "strength";
-  if (/run|jog|cycl|bik|spin|row|ellip|swim|hiit|cardio|dance|stair|aerobic|boxing|kickbox|tennis|soccer|basketball|ski|skat/.test(s)) return "cardio";
+  if (/run|jog|cycl|bik|spin|row|ellip|swim|hiit|interval|cardio|dance|stair|aerobic|boxing|kickbox|tennis|soccer|basketball|ski|skat/.test(s)) return "cardio";
   return "other";
 }
 
 /** Are these the same session seen twice (e.g. quick-logged and then synced from Oura)? */
 export function sameSession(a: Workout, b: Workout): boolean {
   if (a.date !== b.date || a.type !== b.type) return false;
-  if (a.externalId && b.externalId) return a.externalId === b.externalId;
+  // Two ids from the same device (Oura's sync, Oura again) settle it. Ids from different devices
+  // (Oura's copy and Apple Health's copy of one session) fall through to the start times.
+  if (a.externalId && b.externalId && deviceOf(a.externalId) === deviceOf(b.externalId)) return a.externalId === b.externalId;
   if (a.startAt && b.startAt) return Math.abs(Date.parse(a.startAt) - Date.parse(b.startAt)) <= 30 * 60_000;
   return true;
 }
 
-/** One session from two records: keep the measured numbers (from the device), and both sources. */
+const deviceOf = (externalId: string) => externalId.split(":")[0];
+
+/**
+ * One session from two records: keep the measured numbers (from a device), and both sources.
+ * The first device to report a session keeps it; the same device sending it again refreshes it, so
+ * the numbers don't flip back and forth between Oura and Apple Health on every sync.
+ */
 export function mergeSessions(kept: Workout, incoming: Workout): Workout {
-  const device = incoming.externalId ? incoming : kept.externalId ? kept : incoming;
+  const refresh = !!incoming.externalId && (!kept.externalId || deviceOf(kept.externalId) === deviceOf(incoming.externalId));
+  const device = refresh ? incoming : kept.externalId ? kept : incoming;
   const sources = new Set([...kept.source.split("+"), ...incoming.source.split("+")]);
   return {
     ...kept,

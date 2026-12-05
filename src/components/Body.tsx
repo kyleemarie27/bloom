@@ -155,7 +155,7 @@ export function WorkoutSheet({ onClose, date: initialDate }: { onClose: () => vo
             </button>
           ))}
         </div>
-        <p className="tiny muted">If Oura logs the same session, Bloom merges the two instead of counting it twice.</p>
+        <p className="tiny muted">If Oura or Apple Health has the same session, Bloom merges them instead of counting it twice.</p>
         {err && <div className="notice err small">{err}</div>}
       </div>
     </div>
@@ -173,7 +173,7 @@ export function ActivityGoalsSettings() {
   return (
     <div className="card stack">
       <h2>Movement goals</h2>
-      <p className="muted small">Per week, Sunday to Saturday. A session counts when it's logged (here or in Oura) as that type, with no minimum length. Walks add to calories burned but never tick off a goal.</p>
+      <p className="muted small">Per week, Sunday to Saturday. A session counts when it's logged (here, in Oura or in Apple Health) as that type, with no minimum length. Walks add to calories burned but never tick off a goal.</p>
       {list.map((g) => (
         <div key={g.kind} className="row between" style={{ gap: 10 }}>
           <label className="row" style={{ gap: 8, flex: 1 }}>

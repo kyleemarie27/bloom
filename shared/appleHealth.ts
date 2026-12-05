@@ -1,0 +1,95 @@
+import { classifyActivity, type Workout } from "./workouts.js";
+
+/**
+ * Apple Health workouts, sent by an iPhone Shortcut (or the Health Auto Export app). A website can't
+ * read Apple Health itself, so the phone sends them: this turns whatever arrives into Bloom workouts.
+ *
+ * Accepted bodies:
+ *   one workout                    {type, start, end?, minutes?, kcal?, id?}
+ *   a list                         {workouts: [...]}  or  [...]
+ *   Health Auto Export's format    {data: {workouts: [{id, name, start, end, duration (s), activeEnergyBurned: {qty, units}}]}}
+ *
+ * Dates: ISO 8601 ("2026-12-05T07:02:00-08:00", which the Shortcut's Format Date → ISO 8601 gives) or
+ * Health Auto Export's "2026-12-05 07:02:00 -0800". The day is read from the text as written, so it's
+ * the phone's local day, not UTC's.
+ */
+export interface HealthImport {
+  workouts: Workout[];
+  /** Items that couldn't be read, with why. */
+  skipped: string[];
+}
+
+const MAX_ITEMS = 200;
+
+/** Parse a timestamp, accepting "2026-12-05 07:02:00 -0800" as well as ISO 8601. */
+export function parseHealthTime(v: unknown): { day: string; ms: number } | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*(Z|[+-]\d{2}:?\d{2})?$/);
+  if (!m) return null;
+  const zone = !m[3] ? "" : m[3] === "Z" ? "Z" : m[3].includes(":") ? m[3] : `${m[3].slice(0, 3)}:${m[3].slice(3)}`;
+  const ms = Date.parse(`${m[1]}T${m[2]}${zone}`);
+  return Number.isFinite(ms) ? { day: m[1], ms } : null;
+}
+
+const num = (v: unknown): number | null => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v === "string" && v.trim()) {
+    const n = Number(v.replace(",", ".").replace(/[^\d.]/g, ""));
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+};
+
+/** kcal from a number, "312 kcal", or {qty, units} (kJ converted). */
+function kcalOf(v: unknown): number | null {
+  if (v && typeof v === "object" && "qty" in v) {
+    const qty = num((v as { qty: unknown }).qty);
+    const units = String((v as { units?: unknown }).units ?? "kcal").toLowerCase();
+    if (qty === null) return null;
+    return Math.round(units === "kj" ? qty / 4.184 : qty);
+  }
+  const n = num(v);
+  if (n === null) return null;
+  return Math.round(typeof v === "string" && /kj/i.test(v) ? n / 4.184 : n);
+}
+
+/** One workout from one item, or why it was skipped. */
+export function fromHealthWorkout(x: unknown): Workout | string {
+  if (!x || typeof x !== "object") return "not a workout";
+  const o = x as Record<string, unknown>;
+  const name = [o.type, o.name, o.activity, o.workoutActivityType].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+  const start = parseHealthTime(o.start ?? o.startDate ?? o.start_date);
+  if (!start) return `${name ?? "workout"}: no start time Bloom can read`;
+  const end = parseHealthTime(o.end ?? o.endDate ?? o.end_date);
+  // Minutes: from start and end when both are there, else "minutes", else Health Auto Export's seconds.
+  let minutes = end && end.ms > start.ms ? (end.ms - start.ms) / 60_000 : num(o.minutes) ?? (num(o.duration) !== null ? num(o.duration)! / 60 : null);
+  if (minutes !== null) minutes = Math.max(0, Math.min(24 * 60, Math.round(minutes)));
+  let kcal = kcalOf(o.kcal ?? o.activeEnergyBurned ?? o.activeEnergy ?? o.energy ?? o.calories);
+  if (kcal !== null) kcal = Math.max(0, Math.min(5000, kcal));
+  const startAt = new Date(start.ms).toISOString();
+  const label = (name ?? "").replace(/^HKWorkoutActivityType/, "").slice(0, 60) || null;
+  const type = classifyActivity(label);
+  // Health's own id when sent; otherwise the start time and type, so sending the same day twice is harmless.
+  const id = typeof o.id === "string" && o.id.trim() ? o.id.trim() : typeof o.uuid === "string" && o.uuid.trim() ? o.uuid.trim() : `${startAt}/${type}`;
+  return { date: start.day, type, minutes, kcal, startAt, label, source: "health", externalId: `health:${id}`.slice(0, 80) };
+}
+
+/** Every workout in a request body. */
+export function readHealthImport(body: unknown): HealthImport {
+  const b = body as Record<string, any> | unknown[] | null;
+  const list: unknown[] = Array.isArray(b)
+    ? b
+    : Array.isArray(b?.workouts) ? b.workouts
+    : Array.isArray(b?.data?.workouts) ? b.data.workouts
+    : b && typeof b === "object" ? [b]
+    : [];
+  const out: HealthImport = { workouts: [], skipped: [] };
+  for (const item of list.slice(0, MAX_ITEMS)) {
+    const w = fromHealthWorkout(item);
+    if (typeof w === "string") out.skipped.push(w);
+    else out.workouts.push(w);
+  }
+  if (list.length > MAX_ITEMS) out.skipped.push(`${list.length - MAX_ITEMS} more left out: send at most ${MAX_ITEMS} at a time`);
+  return out;
+}
