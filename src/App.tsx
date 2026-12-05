@@ -18,6 +18,7 @@ import { TodayPage } from "./pages/Today";
 import { WeekPage, WeeksPage } from "./pages/WeeksPage";
 import { WhoPage } from "./pages/WhoPage";
 import { shouldAskViewer } from "./lib/viewer";
+import { namesOf } from "../shared/types";
 
 export function App() {
   const { loading, authed, settings, role, auth } = useStore();
@@ -33,6 +34,7 @@ export function App() {
   const pregnant = !!activePregnancy(settings);
   // The partner's phone: a Today written for them, and no Log tab (logging is the main account's).
   const partner = role === "partner";
+  const initial = ((partner ? namesOf(settings).partner : namesOf(settings).me) || "B").trim()[0].toUpperCase();
   if (pregnant && auth?.setup && shouldAskViewer()) return <div className="app pregnant"><main className="main"><WhoPage /></main></div>;
   const link = (href: string, label: string, Icon: () => React.JSX.Element, active: boolean) => (
     <a href={`#/${href}`} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
@@ -45,18 +47,17 @@ export function App() {
     <div className={`app${pregnant ? " pregnant" : ""}`}>
       <nav className="nav" aria-label="Main">
         <div className="brand"><img src="/icon-192.png" alt="" />Bloom</div>
-        {link("today", "Today", SunIcon, page === "today")}
+        {link("today", "Today", SunIcon, page === "today" || page === "settings" || page === "import")}
         {pregnant ? link("weeks", "Weeks", SproutIcon, page === "weeks" || page === "week" || page === "calendar")
           : link("calendar", "Calendar", CalendarIcon, page === "calendar")}
-        {!partner && link(`day/${today}`, "Log", PlusIcon, page === "day")}
+        {!partner && link(`day/${today}`, "Log", PlusIcon, page === "day" || page === "food")}
+        {!partner && link("insights", "Insights", ChartIcon, page === "insights")}
+        {partner && pregnant && link("doctor", "Doctor", StethIcon, page === "doctor")}
         {link("ask", "Ask", ChatIcon, page === "ask")}
-        {pregnant ? link("doctor", "Doctor", StethIcon, page === "doctor")
-          : link("insights", "Insights", ChartIcon, page === "insights")}
-        <span className="nav-settings">{link("settings", "Settings", GearIcon, page === "settings" || page === "import" || (pregnant && page === "insights"))}</span>
       </nav>
       <main className="main">
         {page === "today" && (
-          <a className="settings-btn" href="#/settings" aria-label="Settings"><GearIcon /></a>
+          <a className="settings-btn initials" href="#/settings" aria-label="You and settings">{initial}</a>
         )}
         {page === "today" && auth?.setup && (
           <a className="notice warn small setup-nudge" href="#/settings">🔒 You're still using the shared setup password. <b>Set your own ›</b></a>
