@@ -319,10 +319,10 @@
 
 /* quick log: food, weight, workout in the check-in and on Log */
 .quick-log { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-.quick-log button { background: none; border: 0; border-left: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 14px; padding: 11px 0; cursor: pointer; letter-spacing: 0.02em; }
-.quick-log button:first-child { border-left: 0; }
-.quick-log button span { color: var(--brand); margin-right: 6px; }
-.quick-log button:active { background: var(--surface-2); }
+.quick-log > button { background: none; border: 0; border-left: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 14px; padding: 11px 0; cursor: pointer; letter-spacing: 0.02em; }
+.quick-log > button:first-child { border-left: 0; }
+.quick-log > button span { color: var(--brand); margin-right: 6px; }
+.quick-log > button:active { background: var(--surface-2); }
 
 /* the prediction's line in the dusk, and what opens under it */
 .dusk-meta { display: flex; align-items: center; gap: 10px; margin-top: 14px; background: none; border: 0; padding: 0; color: var(--bone-dim); font: inherit; font-size: 12px; letter-spacing: 0.04em; cursor: pointer; }
@@ -335,3 +335,13 @@
 .disclosure { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; width: 100%; }
 .ledger.evidence > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .ledger.evidence .small { white-space: pre-wrap; }
+
+/* sheets: even tabs, one clear main action, a quiet disabled state */
+.sheet { background: var(--surface); }
+.sheet h2 { font-weight: 300; font-size: 28px; border: 0; padding: 0; }
+.sheet .tabs { display: flex; width: 100%; border-radius: 999px; }
+.sheet .tabs button { flex: 1; border-radius: 999px; padding: 9px 12px; }
+.sheet .tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.sheet .row.wrap > .btn.primary { flex: 1; }
+.btn.primary:disabled { background: transparent; color: var(--muted); border-color: var(--line); opacity: 1; }
+.btn { border-radius: 999px; }

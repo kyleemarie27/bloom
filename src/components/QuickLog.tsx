@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { WeightSheet, WorkoutSheet } from "./Body";
 import { FoodSheet } from "./Food";
 import { useStore } from "../lib/store";
@@ -16,9 +17,13 @@ export function QuickLog({ date }: { date: string }) {
       <button onClick={() => setSheet("food")}><span>+</span>Food</button>
       <button onClick={() => setSheet("weight")}><span>+</span>Weight</button>
       <button onClick={() => setSheet("workout")}><span>+</span>Workout</button>
-      {sheet === "food" && <FoodSheet date={date} onClose={() => setSheet("")} />}
-      {sheet === "weight" && <WeightSheet onClose={() => setSheet("")} />}
-      {sheet === "workout" && <WorkoutSheet date={date} onClose={() => setSheet("")} />}
+      {/* Opened at the top of the page, so nothing around the buttons styles the sheet. */}
+      {sheet && createPortal(
+        sheet === "food" ? <FoodSheet date={date} onClose={() => setSheet("")} />
+          : sheet === "weight" ? <WeightSheet onClose={() => setSheet("")} />
+          : <WorkoutSheet date={date} onClose={() => setSheet("")} />,
+        document.body,
+      )}
     </div>
   );
 }

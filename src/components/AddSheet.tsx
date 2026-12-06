@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { localToday, prettyDate } from "../../shared/dates";
 import { parseLabLines, parseLabText, type LabImport, type LabRow } from "../../shared/labs";
 import { api, fileToBase64 } from "../lib/api";
@@ -15,7 +16,7 @@ export function AddButton() {
   return (
     <>
       <button className="btn add-btn" onClick={() => setOpen(true)}>＋ Add</button>
-      {open && <AddSheet onClose={() => setOpen(false)} />}
+      {open && createPortal(<AddSheet onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
