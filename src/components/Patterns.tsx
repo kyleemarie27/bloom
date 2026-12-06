@@ -70,7 +70,7 @@ export function PatternPlate({ p, n = 1 }: { p: Pattern; n?: number }) {
       <div className="cap">Plate {ROMAN[n - 1] ?? n} · {OUTCOMES[p.outcome].label}</div>
       <h2>{h.lead} <em>{h.em}</em>{h.tail}</h2>
       <DotStrip p={p} />
-      <p className="foot">{p.nWith} days with · {p.nWithout} without · adjusted for cycle phase · a pattern, not a verdict</p>
+      <p className="foot">{p.nWith} days with · {p.nWithout} without · cycle-adjusted</p>
       {p.alongside && <p className="foot">Often on the same days as {p.alongside.toLowerCase()}, which may be doing it.</p>}
     </section>
   );
@@ -125,8 +125,8 @@ export function Noticed({ skip, result }: { skip?: Pattern; result: ReturnType<t
       {result.patterns.length === 0 && (
         <p className="note" style={{ marginTop: 0 }}>
           {ready > 0
-            ? `Nothing stands out yet across the ${ready} things with enough days. That's useful too: they aren't moving your numbers much.`
-            : `Tap a few labels each day. Each one needs ${MIN_WITH} days, plus days without, before I can compare.`}
+            ? `Nothing stands out yet across ${ready} labels.`
+            : `Tap labels in your check-in to see what moves these. ${MIN_WITH} days each.`}
         </p>
       )}
       {building.length > 0 && (
@@ -135,9 +135,6 @@ export function Noticed({ skip, result }: { skip?: Pattern; result: ReturnType<t
           {building.map((t) => <span key={t.key}>{t.label} · {t.needed} more {t.needed === 1 ? "day" : "days"}</span>)}
         </div>
       )}
-      <p className="tiny muted" style={{ marginTop: 10 }}>
-        Days with each tag, food or workout against days without, on the next night's Oura numbers and next morning's weigh-in, adjusted for your cycle. Patterns, not proof of a cause.
-      </p>
     </section>
   );
 }

@@ -10,6 +10,7 @@ import { TempChart } from "../components/TempChart";
 import { tempPattern } from "../../shared/wearable";
 import { useStore } from "../lib/store";
 import { Mast } from "../components/Almanac";
+import { Nights } from "../components/Nights";
 
 const ROMAN = ["i.", "ii.", "iii.", "iv.", "v."];
 const MODE_WORD: Record<string, string> = {
@@ -86,9 +87,9 @@ export function InsightsPage() {
     <div className="stack field-notes" style={{ gap: 28 }}>
       <Mast kicker={`${Math.max(1, diffDays(today, cycles[0].start))} days of you`} title="Field" em="notes" />
 
-      <PatternsCard />
+      <Nights />
 
-      <GoalsSection />
+      <PatternsCard />
 
       <section>
         <div className="sechead"><h3>Your <em>rhythm</em></h3><span className="cap">{confirmedCycles} confirmed {confirmedCycles === 1 ? "cycle" : "cycles"}</span></div>
@@ -97,7 +98,6 @@ export function InsightsPage() {
           <div><b>{model.avgPeriodLength}</b><small>day period</small></div>
           <div><b>{model.typicalOvulationDay ?? "—"}</b><small>{model.typicalOvulationDay ? "ovulation day" : "ovulation, learning"}</small></div>
         </div>
-        <p className="tiny muted" style={{ marginTop: 8 }}>Luteal phase {model.avgLutealLength} days{confirmedCycles < 2 ? " (a typical default until two cycles confirm it)" : ""}.</p>
       </section>
 
       <div className="card stack">
@@ -146,6 +146,8 @@ export function InsightsPage() {
       <DexaCard />
       <LabsCard />
       <HealthChecks />
+
+      <GoalsSection />
 
       <div className="card stack">
         <h2>Cycle history</h2>
@@ -218,7 +220,7 @@ function TempPatternNote() {
         : `Your resting heart rate stays about the same after ovulation (${p.rhrLift.length} cycle${p.rhrLift.length === 1 ? "" : "s"}).`,
     );
   }
-  if (!lines.length) return <p className="tiny muted">After a cycle or two, Bloom will show your own pattern here: when your temperature rises after LH peaks, and how your resting heart rate changes.</p>;
+  if (!lines.length) return null;
   return (
     <div className="pattern">
       <div className="section-title"><span className="ico" aria-hidden>📈</span>Your pattern</div>
