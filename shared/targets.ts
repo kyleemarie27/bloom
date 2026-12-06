@@ -189,17 +189,16 @@ function macros(kcal: number, proteinTargetG: number, proteinFloorG: number) {
 
 /**
  * Today's movement so far plus a typical amount for the waking hours left. At 7am it's a typical day;
- * by 10pm it's what she actually did. Without Oura for today: a light day of living, spread over the
- * waking hours, plus today's logged workouts.
+ * by 10pm it's what she actually did. Without Oura for today (the ring hasn't synced yet): a typical
+ * day, raised by any workout she logged, never lowered on a guess.
  */
 export function todayActivity(input: Pick<TargetInputs, "activityKcal" | "todayActiveSoFarKcal" | "todayWorkoutKcal" | "localHour">): number {
   const typical = input.activityKcal ?? 300;
   if (input.localHour == null) return Math.max(typical, input.todayWorkoutKcal);
   const { dayStartHour: a, dayEndHour: b } = TARGET_RULES;
   const left = clamp((b - input.localHour) / (b - a), 0, 1);
-  const soFar = input.todayActiveSoFarKcal != null
-    ? Math.max(input.todayActiveSoFarKcal, input.todayWorkoutKcal)
-    : 250 * (1 - left) + input.todayWorkoutKcal;
+  if (input.todayActiveSoFarKcal == null) return Math.round(Math.max(typical, input.todayWorkoutKcal + typical * left));
+  const soFar = Math.max(input.todayActiveSoFarKcal, input.todayWorkoutKcal);
   return Math.round(soFar + typical * left);
 }
 

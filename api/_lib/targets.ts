@@ -261,7 +261,8 @@ async function targetsView(today: string, recompute: boolean) {
   ]);
   return {
     today: row,
-    history: hist.rows.map(({ inputs: _i, ...r }) => r),
+    // Each day's full burn (typical + that day's movement), so the app can show energy in against out.
+    history: hist.rows.map(({ inputs, ...r }) => ({ ...r, outKcal: inputs?.parts ? Math.round(inputs.parts.burnKcal + inputs.parts.todayAdjustKcal) : r.burnEstimate })),
     review,
     reviewDue: !!row && reviewDue(review, row.mode, scans.at(-1)?.date ?? null, today),
   };

@@ -213,6 +213,18 @@ describe("today, live: the target follows the day's movement", () => {
     expect(todayActivity({ activityKcal: typical, todayActiveSoFarKcal: 150, todayWorkoutKcal: 0, localHour: 22 })).toBe(150);
   });
 
+  it("assumes a usual day until Oura reports today, never a lower one", () => {
+    expect(todayActivity({ activityKcal: typical, todayActiveSoFarKcal: null, todayWorkoutKcal: 0, localHour: 19 })).toBe(typical);
+    expect(todayActivity({ activityKcal: typical, todayActiveSoFarKcal: null, todayWorkoutKcal: 350, localHour: 19 })).toBe(430);
+  });
+
+  it("moves the need up for a 20-minute walk once Oura has it", () => {
+    const before = computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: 160, localHour: 13 }))!;
+    const after = computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: 260, localHour: 13 }))!;
+    expect(after.kcal).toBeGreaterThan(before.kcal);
+    expect(after.parts.todayAdjustKcal - before.parts.todayAdjustKcal).toBe(83);
+  });
+
   it("raises the target hour by hour on a big day, and lowers it on a quiet one, never below the floor", () => {
     const at = (hour: number, soFar: number) => computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: soFar, localHour: hour }))!;
     const morning = at(8, 30), noon = at(12, 500), evening = at(20, 1000);

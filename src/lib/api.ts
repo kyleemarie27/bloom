@@ -49,7 +49,7 @@ export interface SignedIn {
 /** Today's targets, their recent history, and the weekly review (Phase 2). */
 export interface TargetsView {
   today: (TargetRow & { changedAt: string }) | null;
-  history: (Omit<TargetRow, "inputs"> & { changedAt: string })[];
+  history: (Omit<TargetRow, "inputs"> & { changedAt: string; outKcal: number })[];
   review: { madeAt: string; date: string; proposal: Proposal; clamped: string[]; status: "pending" | "applied" | "accepted" | "dismissed" } | null;
   reviewDue: boolean;
 }

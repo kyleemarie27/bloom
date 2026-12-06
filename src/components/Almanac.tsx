@@ -12,6 +12,7 @@ import type { WeekContent } from "../content/pregnancy/types";
 import type { Gestation } from "../../shared/pregnancy";
 import type { Pregnancy } from "../../shared/types";
 import { useStore } from "../lib/store";
+import { Energy } from "./Energy";
 import { CONFIDENCE_DOTS, CycleDetail, displayPhase, ovulationWords, predictionStatus } from "./Prediction";
 
 /**
@@ -307,7 +308,7 @@ export function Measure() {
         <h3>Today's <em>measure</em></h3>
         <a className="cap" href={`#/food/${today}`}>{goalInfo ? `${goalInfo.headline} · ` : ""}{at ? `live ${at}` : "details"}</a>
       </div>
-      <Ruler label="Energy" value={eaten.kcal} of={mid} />
+      <Energy t={t} />
       <Ruler label="Protein" value={eaten.proteinG} of={t.proteinG} unit="g" tone="forest" />
       <p className="note">{line}</p>
       {t.gain ? <p className="tiny muted">{t.gain.line}</p> : goalInfo?.line && <a className="tiny muted" href="#/settings/goals" style={{ display: "block", marginTop: 6, textDecoration: "none" }}>{goalInfo.line}</a>}

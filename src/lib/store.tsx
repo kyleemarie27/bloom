@@ -161,15 +161,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const syncOura = useCallback(async (force = false) => {
     if (!oura?.connected || !oura.configured) return;
-    const stale = !oura.lastSync || Date.now() - Date.parse(oura.lastSync) > 3 * 3600_000;
+    // Oura's day moves while she does: pull it again after 20 minutes, then refresh the day's target.
+    const stale = !oura.lastSync || Date.now() - Date.parse(oura.lastSync) > 20 * 60_000;
     if (!force && !stale) return;
     const r = await api.ouraSync();
     setOura(r.oura);
     if (r.saved) {
       const d = await api.data();
       setWearable(d.wearable ?? []);
+      setWorkouts(d.workouts ?? []);
+      setTags(d.tags ?? []);
     }
-  }, [oura]);
+    if (goals) api.targets().then(setTargets).catch(() => {});
+  }, [oura, goals]);
 
   const refreshPrediction = useCallback(async () => {
     setPredicting(true);
