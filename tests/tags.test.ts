@@ -22,12 +22,19 @@ describe("tags", () => {
     expect(tagAmount({ name: "Meditation", amount: 12 })).toBe("12 min");
     expect(tagAmount({ name: "Stress", amount: null })).toBe("");
   });
-  it("puts her most-used tags first", () => {
-    const tags = [1, 2, 3].map((i) => ({ date: `2026-12-0${i}`, name: "Magnesium" })).concat([{ date: "2026-12-01", name: "Cold plunge" }]);
+  it("keeps her order, then her own labels by use", () => {
+    const tags = [1, 2, 3].map((i) => ({ date: `2026-12-0${i}`, name: "Magnesium" }))
+      .concat([{ date: "2026-12-01", name: "Cold plunge" }, { date: "2026-12-02", name: "Red light" }, { date: "2026-12-03", name: "Red light" }]);
     const names = tagChoices(tags, "2026-12-05").map((c) => c.name);
-    expect(names[0]).toBe("Magnesium");
-    expect(names[1]).toBe("Cold plunge");
-    expect(names).toContain("Alcohol");
+    expect(names.slice(0, 8)).toEqual(["Alcohol", "Meditation", "Stress", "Travel", "Sick", "Time in nature", "Sunrise/sunset", "Presentation"]);
+    expect(names.slice(-2)).toEqual(["Red light", "Cold plunge"]);
+  });
+  it("lands her words on the right label", () => {
+    expect(normTag("airplane")).toBe("Travel");
+    expect(normTag("stressful event")).toBe("Stress");
+    expect(normTag("interview")).toBe("Presentation");
+    expect(normTag("sunset")).toBe("Sunrise/sunset");
+    expect(normTag("hike")).toBe("Time in nature");
   });
   it("treats the same meditation from Oura and Apple Health as one", () => {
     const a = { date: "2026-12-05", name: "Meditation", at: "2026-12-05T15:00:00Z" };

@@ -30,17 +30,21 @@ export interface TagDef {
 }
 
 export const TAG_CATALOG: TagDef[] = [
+  // Her order on the Log screen: the things she does most, first.
   { name: "Alcohol", emoji: "🍷", unit: "drinks", step: 1, group: "Body", also: ["wine", "beer", "cocktail", "drink", "drinks", "margarita", "champagne", "prosecco"] },
+  { name: "Meditation", emoji: "🧘", unit: "min", step: 10, group: "Mind", also: ["meditated", "meditate", "breathwork", "breathing", "mindful", "mindfulness"] },
+  { name: "Stress", emoji: "🌪️", group: "Mind", also: ["stressful event", "stressful", "stressed", "anxious day", "hard day", "deadline", "fight", "argument"] },
+  { name: "Travel", emoji: "✈️", group: "Body", also: ["airplane", "plane", "flight", "flew", "travel day", "jet lag"] },
+  { name: "Sick", emoji: "🤧", group: "Body", also: ["cold", "flu", "ill", "fever"] },
+  { name: "Time in nature", emoji: "🌲", group: "Body", also: ["nature", "hike", "hiking", "park", "beach", "forest", "outside", "walk outside"] },
+  { name: "Sunrise/sunset", emoji: "🌅", group: "Body", also: ["sunrise", "sunset", "morning light", "sunlight"] },
+  { name: "Presentation", emoji: "🎤", group: "Mind", also: ["interview", "interview/presentation", "talk", "pitch", "keynote", "speaking", "public speaking"] },
   { name: "Caffeine late", emoji: "☕", group: "Body", also: ["afternoon coffee", "late coffee", "coffee after 2"] },
   { name: "Late meal", emoji: "🌙", group: "Body", also: ["ate late", "late dinner", "late snack"] },
   { name: "Sauna", emoji: "🔥", unit: "min", step: 15, group: "Body", also: ["hot tub", "steam room"] },
-  { name: "Sun outside", emoji: "☀️", group: "Body", also: ["outside", "sunlight", "morning light", "walk outside"] },
+  { name: "Sun outside", emoji: "☀️", group: "Body", also: ["daylight"] },
   { name: "Screens late", emoji: "📱", group: "Body", also: ["phone in bed", "screens in bed", "tv late"] },
-  { name: "Travel", emoji: "✈️", group: "Body", also: ["flight", "flew", "travel day", "jet lag"] },
-  { name: "Sick", emoji: "🤧", group: "Body", also: ["cold", "flu", "ill", "fever"] },
   { name: "Nap", emoji: "😴", unit: "min", step: 20, group: "Body", also: ["napped"] },
-  { name: "Stress", emoji: "🌪️", group: "Mind", also: ["stressful", "stressed", "anxious day", "hard day", "deadline", "fight", "argument"] },
-  { name: "Meditation", emoji: "🧘", unit: "min", step: 10, group: "Mind", also: ["meditated", "meditate", "breathwork", "breathing", "mindful", "mindfulness"] },
   { name: "Journaling", emoji: "📓", group: "Mind", also: ["journal", "journaled", "wrote"] },
   { name: "Therapy", emoji: "💬", group: "Mind", also: ["therapist", "counseling"] },
   { name: "Social", emoji: "🥂", group: "Social", also: ["dinner with friends", "party", "friends", "gathering", "social gathering", "date night", "event"] },
@@ -92,14 +96,14 @@ export function tagAmount(t: Pick<Tag, "name" | "amount">): string {
  * Custom tags she's used show too.
  */
 export function tagChoices(tags: Tag[], today: string): { name: string; emoji: string; def?: TagDef }[] {
+  // The catalog keeps her order. Her own labels follow, most-used in the last 60 days first.
   const from = new Date(Date.parse(today) - 60 * 86_400_000).toISOString().slice(0, 10);
   const counts = new Map<string, number>();
   for (const t of tags) if (t.date >= from) counts.set(t.name, (counts.get(t.name) ?? 0) + 1);
-  const names = new Set([...TAG_CATALOG.map((d) => d.name), ...counts.keys()]);
-  const order = TAG_CATALOG.map((d) => d.name);
-  return [...names]
-    .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99) || a.localeCompare(b))
-    .map((name) => ({ name, emoji: tagDef(name)?.emoji ?? "🏷️", def: tagDef(name) }));
+  const catalog = TAG_CATALOG.map((d) => d.name);
+  const own = [...counts.keys()].filter((n) => !catalog.includes(n))
+    .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b));
+  return [...catalog, ...own].map((name) => ({ name, emoji: tagDef(name)?.emoji ?? "🏷️", def: tagDef(name) }));
 }
 
 /**

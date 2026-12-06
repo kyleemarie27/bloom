@@ -226,7 +226,7 @@ function StoryReview({ entry, onChange, onClose, onSaved }: { entry: DayEntry; o
 const CALM = new Set(["Meditation", "Journaling", "Therapy", "Magnesium", "Beam", "Melatonin"]);
 /** Not offered while pregnant: they aren't things to track toward then. */
 const NOT_IN_PREGNANCY = new Set(["Alcohol", "Sauna"]);
-const HINT: Record<string, string> = { Stress: "a hard stretch", Social: "people", Beam: "evening", Journaling: "pages", "Late meal": "after nine", Travel: "away", Sick: "unwell", "Caffeine late": "after two", "Sun outside": "daylight", "Screens late": "in bed", Therapy: "session", Melatonin: "night" };
+const HINT: Record<string, string> = { Stress: "stressful event", "Time in nature": "outside", "Sunrise/sunset": "the light", Presentation: "or interview", Social: "people", Beam: "evening", Journaling: "pages", "Late meal": "after nine", Travel: "flight", Sick: "unwell", "Caffeine late": "after two", "Sun outside": "daylight", "Screens late": "in bed", Therapy: "session", Melatonin: "night" };
 
 /** Tags as apothecary labels: tap to add, − / + for amounts, her most-used first. */
 export function TagsCard({ date, pregnant = false }: { date: string; pregnant?: boolean }) {
