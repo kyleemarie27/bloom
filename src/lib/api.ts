@@ -154,6 +154,7 @@ export const api = {
   predict: (date: string, force = false) => call<{ prediction: Prediction; history: PredictionHistoryItem[]; fresh: boolean }>("daily-note?predict=1", { method: "POST", json: { date, force } }),
   addEvidence: (items: EvidenceItem[], source = "manual") => call<{ saved: number }>("logs?evidence=1", { method: "POST", json: { items: items.map((i) => ({ ...i, source })) } }),
   deleteEvidence: (id: number) => call("logs?evidence=1&id=" + id, { method: "DELETE" }),
+  updateEvidence: (id: number, patch: { date?: string; kind?: string; text?: string }) => call("logs?evidence=1&id=" + id, { method: "PATCH", json: patch }),
   saveLabs: (results: LabRow[], source: string) => call<{ saved: number }>("logs?labs=1", { method: "POST", json: { results, source } }),
   deleteLab: (id: number) => call("logs?labs=1&id=" + id, { method: "DELETE" }),
   transcribeLabs: (body: { fileName: string; mediaType: string; data: string }) => call<{ text: string }>("import-extract", { method: "POST", json: { ...body, source: "labs" } }),

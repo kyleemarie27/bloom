@@ -144,7 +144,6 @@ export function CycleCard({ partner = false }: { partner?: boolean }) {
   const info = phaseFor(today, model);
   if (info.phase === "unknown") return null;
   const phase = displayPhase(info, prediction);
-  const inv = invitationFor({ ...info, phase }, model.afterLoss && info.cycle?.start === model.afterLoss.start ? model.afterLoss.start : null);
   const waitOn = prediction
     ? prediction.ovulation !== "not_yet" && !!prediction.ovulationDate && today >= prediction.ovulationDate && phase !== "menstrual"
     : waitListActive(info);
@@ -169,7 +168,6 @@ export function CycleCard({ partner = false }: { partner?: boolean }) {
           <span className="small muted">Day {info.cycleDay} <span className={`chev${open ? " up" : ""}`} aria-hidden>⌄</span></span>
         </span>
         <SimpleBar info={info} p={prediction} />
-        {inv && <span className="cycle-inv">🎁 {partner && name ? `${name} is ` : ""}<b>{inv.name}</b>{partner ? "" : ` · ${inv.ritual}`}</span>}
         {waitOn && list.length > 0 && <span className="tiny muted">🛡️ Wait list on: {list.join(" · ")}</span>}
       </button>
 
@@ -265,3 +263,57 @@ function Timing({ partner, who }: { partner: boolean; who: string }) {
     </div>
   );
 }
+
+/** Everything behind Today's top sentence, opened from the dusk: why the prediction says what it says, this phase, signals, timing. */
+export function CycleDetail() {
+  const { model, prediction: p, predictionHistory, settings, lhTests, dayLogs, byDate, oura } = useStore();
+  const today = localToday();
+  const info = phaseFor(today, model);
+  if (info.phase === "unknown") return null;
+  const phase = displayPhase(info, p);
+  const win = p?.likely;
+  const vars: Vars = {
+    dpo: p?.ovulationDate && today > p.ovulationDate ? diffDays(today, p.ovulationDate) : null,
+    testDate: p?.ovulationDate ? prettyDate(addDays(p.ovulationDate, 12)) : null,
+    fertileDay: win && today >= addDays(win.start, -3) && today <= win.end ? diffDays(today, addDays(win.start, -3)) + 1 : null,
+    fertileLength: win ? diffDays(win.end, addDays(win.start, -3)) + 1 : null,
+    daysToFertile: win ? Math.max(0, diffDays(addDays(win.start, -3), today)) : null,
+    lhStart: lhStartDay(info),
+  };
+  const waitOn = p ? p.ovulation !== "not_yet" && !!p.ovulationDate && today >= p.ovulationDate && phase !== "menstrual" : waitListActive(info);
+  const list = settings.waitList ?? DEFAULT_WAIT_LIST;
+  const changes = predictionHistory.filter((h) => h.status !== "stable").slice(0, 5);
+  return (
+    <div className="cycle-detail">
+      {p && (
+        <div className="cyc-group">
+          <div className="tip-label">Why this prediction</div>
+          {p.change && <p className="small"><b>What changed:</b> {p.change}</p>}
+          {p.reason && <p className="small">{p.reason}</p>}
+          {p.backup && <p className="small muted">A second, less likely window: {range(p.backup.start, p.backup.end)}.</p>}
+          {p.period && <p className="small muted">Period expected {range(p.period.start, p.period.end)}.</p>}
+          {p.flag && <p className="small pred-flag">{p.flag}</p>}
+          {changes.length > 1 && (
+            <ol className="pred-history" aria-label="How the prediction moved">
+              {changes.map((h) => (
+                <li key={h.madeAt}><span className="tiny muted">{prettyDate(h.madeAt.slice(0, 10))}</span><span className="small">{range(h.likely.start, h.likely.end)}</span></li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
+      {waitOn && list.length > 0 && <p className="small muted">Wait list on: {list.join(" · ")}</p>}
+      <PhaseContent phase={phase} vars={vars} />
+      <Signals info={{ ...info }} lhTests={lhTests} dayLogs={dayLogs} byDate={byDate} ouraConnected={!!oura?.connected} />
+      <Timing partner={false} who={namesOf(settings).me || "you"} />
+    </div>
+  );
+}
+
+/** The prediction in a few words for the top sentence: "ovulation likely Dec 10 – 14". */
+export function ovulationWords(p: Prediction): string {
+  if (p.ovulation === "confirmed" && p.ovulationDate) return `ovulation confirmed ${prettyDate(p.ovulationDate)}`;
+  if (p.ovulation === "likely_happened" && p.ovulationDate) return `ovulation probably happened ${prettyDate(p.ovulationDate)}`;
+  return `ovulation likely ${range(p.likely.start, p.likely.end)}`;
+}
+export { statusLabel as predictionStatus, CONF as CONFIDENCE_DOTS };

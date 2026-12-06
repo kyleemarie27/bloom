@@ -6,7 +6,7 @@ import { AskBloomCard } from "../components/AskBloom";
 import { CycleBar, WindowStrip } from "../components/CycleCards";
 import { DuelCard } from "../components/DuelCard";
 import { Dusk } from "../components/Almanac";
-import { CycleCard, PredictionCard } from "../components/Prediction";
+import { CycleCard } from "../components/Prediction";
 import { invitationFor } from "../content/invitations";
 import { CYCLE_HELP, fillName, PARTNER_PHASES, type PartnerPhase } from "../content/partnerCycle";
 import { focusFor, waitListActive, windowDays, type Focus } from "../lib/cycleToday";
@@ -45,7 +45,6 @@ export function PartnerCycleToday() {
       <Dusk partner />
       <div className="paper stack">
         <DuelCard />
-        <PredictionCard partner />
         <CycleCard partner />
         <HowTheyreDoing who={who} n={n} log={byDate.get(today)} yesterday={byDate.get(addDays(today, -1))} />
       </div>

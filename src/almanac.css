@@ -316,3 +316,22 @@
 .calendar-page .cal button.band::before { left: -1px; right: -1px; background: color-mix(in srgb, var(--fertile) 28%, var(--bg)); }
 .calendar-page .cal button.band-start::before { left: 4px; }
 .calendar-page .cal button.band-end::before { right: 4px; }
+
+/* quick log: food, weight, workout in the check-in and on Log */
+.quick-log { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.quick-log button { background: none; border: 0; border-left: 1px solid var(--line); color: var(--ink); font: inherit; font-size: 14px; padding: 11px 0; cursor: pointer; letter-spacing: 0.02em; }
+.quick-log button:first-child { border-left: 0; }
+.quick-log button span { color: var(--brand); margin-right: 6px; }
+.quick-log button:active { background: var(--surface-2); }
+
+/* the prediction's line in the dusk, and what opens under it */
+.dusk-meta { display: flex; align-items: center; gap: 10px; margin-top: 14px; background: none; border: 0; padding: 0; color: var(--bone-dim); font: inherit; font-size: 12px; letter-spacing: 0.04em; cursor: pointer; }
+.dusk-meta .conf i { background: rgb(238 233 239 / 0.15); box-shadow: none; width: 7px; height: 7px; }
+.dusk-meta .conf i.on { background: var(--clay); }
+.dusk-meta .more { margin-left: auto; border-bottom: 1px solid rgb(238 233 239 / 0.3); color: var(--bone); }
+.cycle-detail { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgb(238 233 239 / 0.14); display: flex; flex-direction: column; gap: 12px; color: var(--bone); }
+.cycle-detail .small, .cycle-detail .tips { color: var(--bone); }
+.cycle-detail .muted, .cycle-detail .tip-label { color: var(--bone-dim); }
+.disclosure { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; width: 100%; }
+.ledger.evidence > div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ledger.evidence .small { white-space: pre-wrap; }

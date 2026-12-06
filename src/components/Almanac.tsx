@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { phaseFor, type Today } from "../../shared/cycle";
 import { addDays, diffDays, localToday } from "../../shared/dates";
 import { dayItems, totals } from "../../shared/food";
@@ -9,7 +9,7 @@ import type { WeekContent } from "../content/pregnancy/types";
 import type { Gestation } from "../../shared/pregnancy";
 import type { Pregnancy } from "../../shared/types";
 import { useStore } from "../lib/store";
-import { displayPhase } from "./Prediction";
+import { CONFIDENCE_DOTS, CycleDetail, displayPhase, ovulationWords, predictionStatus } from "./Prediction";
 
 /**
  * The Almanac: the pieces that make Bloom look like itself. The cycle ring, the dark "dusk" top of
@@ -98,9 +98,10 @@ const PHASE_WORD: Record<string, string> = {
   tww_early: "luteal, the wait", tww_mid: "luteal, the wait", tww_late: "luteal, nearly there", late: "period due", unknown: "",
 };
 
-/** The dark top of Today: date, her initial, the ring, and the day in one sentence. */
+/** The dark top of Today: date, her initial, the ring, and the day (with the prediction) in one sentence. */
 export function Dusk({ partner = false }: { partner?: boolean }) {
-  const { model, prediction, wearable, settings, role } = useStore();
+  const { model, prediction, predictionHistory, predicting, wearable, settings, role } = useStore();
+  const [open, setOpen] = useState(false);
   const today = localToday();
   const info = useMemo(() => phaseFor(today, model), [today, model]);
   const phase = displayPhase(info, prediction);
@@ -110,6 +111,15 @@ export function Dusk({ partner = false }: { partner?: boolean }) {
   const lastNight = wearable.find((w) => w.date === today) ?? null;
   const r = readingFor(phase, today, prediction, lastNight?.sleepScore, partner, names.me || "She");
   const who = names.me || "She";
+  const ov = prediction ? ovulationWords(prediction) : null;
+  // "Your fertile window is open; ovulation likely Dec 10 – 14." One sentence, not a second card.
+  const middle = r.em || ov ? (
+    <>
+      {r.em && <em>{r.em}</em>}
+      {r.em && ov ? "; " : ""}
+      {ov && (r.em ? ov : ov[0].toUpperCase() + ov.slice(1))}.
+    </>
+  ) : null;
 
   return (
     <section className={`dusk${partner ? " dusk-partner" : ""}`}>
@@ -120,7 +130,7 @@ export function Dusk({ partner = false }: { partner?: boolean }) {
       {partner ? (
         <div className="dusk-row">
           {ring && <Orbit ring={ring} size={118} labels={false}><b className="numeral sm">{ring.day}</b></Orbit>}
-          <p className="reading">{who} is on day {info.cycleDay}{PHASE_WORD[phase] ? <>, <em>{PHASE_WORD[phase]}</em></> : null}. {r.em ? `${r.em}.` : ""}</p>
+          <p className="reading">{who} is on day {info.cycleDay}{PHASE_WORD[phase] ? <>, {PHASE_WORD[phase]}</> : null}. {middle}</p>
         </div>
       ) : (
         <>
@@ -132,10 +142,18 @@ export function Dusk({ partner = false }: { partner?: boolean }) {
             </Orbit>
           )}
           <p className="reading">
-            {r.lead}{r.em && <> <em>{r.em}</em>{r.tail ? ";" : "."}</>}{r.tail && <> {r.tail[0].toLowerCase() + r.tail.slice(1)}.</>}
+            {r.lead} {middle}{r.tail && <> {r.tail}.</>}
           </p>
         </>
       )}
+      {prediction && (
+        <button className="dusk-meta" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span className="conf" aria-hidden>{[1, 2, 3].map((i) => <i key={i} className={i <= CONFIDENCE_DOTS[prediction.confidence] ? "on" : ""} />)}</span>
+          <span>{prediction.confidence} confidence · {predictionStatus(prediction, predictionHistory).toLowerCase()}{predicting ? " …" : ""}</span>
+          {!partner && <span className="more">{open ? "less" : "why"}</span>}
+        </button>
+      )}
+      {open && !partner && <CycleDetail />}
     </section>
   );
 }
@@ -207,7 +225,7 @@ function Ruler({ label, value, of, unit, tone }: { label: string; value: number;
 
 /** Today's measure: food against today's live target, as two fine rulers and one plain line. */
 export function Measure() {
-  const { goals, meals, targets } = useStore();
+  const { goals, meals, targets, goalInfo } = useStore();
   if (!goals) return null;
   const today = localToday();
   const t = targets?.today?.inputs ?? null;
@@ -225,12 +243,12 @@ export function Measure() {
     <section className="measure">
       <div className="sechead">
         <h3>Today's <em>measure</em></h3>
-        <a className="cap" href={`#/food/${today}`}>{at ? `live · ${at}` : "details"}</a>
+        <a className="cap" href={`#/food/${today}`}>{goalInfo ? `${goalInfo.headline} · ` : ""}{at ? `live ${at}` : "details"}</a>
       </div>
       <Ruler label="Energy" value={eaten.kcal} of={mid} />
       <Ruler label="Protein" value={eaten.proteinG} of={t.proteinG} unit="g" tone="forest" />
       <p className="note">{line}</p>
-      {t.gain && <p className="tiny muted">{t.gain.line}</p>}
+      {t.gain ? <p className="tiny muted">{t.gain.line}</p> : goalInfo?.line && <a className="tiny muted" href="#/settings/goals" style={{ display: "block", marginTop: 6, textDecoration: "none" }}>{goalInfo.line}</a>}
     </section>
   );
 }

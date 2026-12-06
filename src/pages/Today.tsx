@@ -10,6 +10,7 @@ import { BodyCard } from "../components/Body";
 import { Dusk, Measure, Vitals } from "../components/Almanac";
 import { CycleCard, PredictionCard } from "../components/Prediction";
 import { AddButton } from "../components/AddSheet";
+import { QuickLog } from "../components/QuickLog";
 import { DailyNote } from "../components/DailyNote";
 import { DayEditor } from "../components/DayEditor";
 import { HealthSummaryLink } from "../components/HealthChecks";
@@ -57,12 +58,7 @@ function CycleToday() {
       <Dusk />
       <div className="paper stack">
         <Vitals />
-        <DuelCard />
         <Measure />
-        <PredictionCard />
-        <CycleCard />
-        <GoalLine />
-        <BodyCard />
 
         <section className="stack">
           <div className="sechead">
@@ -72,10 +68,11 @@ function CycleToday() {
               <button role="tab" aria-selected={checkDay === "today"} onClick={() => setCheckDay("today")}>Today</button>
             </div>
           </div>
+          <QuickLog date={checkDay === "yesterday" ? yesterday : today} />
           <DayEditor key={checkDay} date={checkDay === "yesterday" ? yesterday : today} compact />
           <div className="row wrap">
             <AddButton />
-            <a className="btn ghost" href={`#/day/${checkDay === "yesterday" ? yesterday : today}`}>More →</a>
+            <a className="btn ghost" href={`#/day/${checkDay === "yesterday" ? yesterday : today}`}>The whole day →</a>
           </div>
         </section>
 
@@ -94,6 +91,8 @@ function CycleToday() {
         {auth?.setup && (
           <a className="notice warn small" href="#/settings">You're still using the shared setup password. <b>Set your own ›</b></a>
         )}
+        <DuelCard />
+
         <a className="btn ghost" href="#/partner" style={{ alignSelf: "center" }}>
           See what {namesOf(settings).partner || "your partner"} sees →
         </a>

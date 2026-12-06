@@ -131,13 +131,27 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : 
 /**
  * Evidence: notes, dated observations and outside analyses that inform the prediction.
  *   POST   ?evidence=1 {items: [{date, kind, text, data?}]}   add (kind: note | event | analysis)
+ *   PATCH  ?evidence=1&id=… {date?, kind?, text?}   correct one
  *   DELETE ?evidence=1&id=…
  */
 async function evidence(req: VercelRequest) {
   await requireRole(req, "me");
-  const m = method(req, "POST", "DELETE");
+  const m = method(req, "POST", "PATCH", "DELETE");
   if (m === "DELETE") {
     await q("DELETE FROM evidence WHERE id=$1", [Number(req.query.id)]);
+    return { ok: true };
+  }
+  if (m === "PATCH") {
+    const id = Number(req.query.id);
+    const b = req.body ?? {};
+    const text = b.text === undefined ? undefined : str(b.text, 2000);
+    if (!Number.isInteger(id) || text === null) throw new HttpError(400, "A note needs some text.");
+    if (b.date !== undefined && !isISODate(b.date)) throw new HttpError(400, "That date doesn't look right.");
+    const kind = b.kind === undefined ? undefined : ["note", "event", "analysis"].includes(b.kind) ? b.kind : "note";
+    await q(
+      "UPDATE evidence SET date = COALESCE($2, date), kind = COALESCE($3, kind), text = COALESCE($4, text) WHERE id=$1",
+      [id, b.date ?? null, kind ?? null, text ?? null],
+    );
     return { ok: true };
   }
   const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 200) : [];

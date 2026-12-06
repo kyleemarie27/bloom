@@ -7,6 +7,7 @@ import { WORKOUT_TYPES } from "../../shared/workouts";
 import { api } from "../lib/api";
 import { useStore } from "../lib/store";
 import { FoodSheet, MealReview } from "./Food";
+import { QuickLog } from "./QuickLog";
 
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
 const timeOf = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
@@ -307,7 +308,6 @@ const local24 = (iso: string) => { const d = new Date(iso); return `${String(d.g
 /** The day as it happened: sleep, movement, meals and tags on one line of time. */
 export function DayRecord({ date }: { date: string }) {
   const { meals, workouts, tags, wearable } = useStore();
-  const [open, setOpen] = useState(false);
   type Ev = { key: string; sort: string; time: string; title: string; sub: string; kind: "auto" | "tag" | "" ; href?: string };
   const evs: Ev[] = [];
   const night = wearable.find((w) => w.date === date);
@@ -330,7 +330,8 @@ export function DayRecord({ date }: { date: string }) {
 
   return (
     <section>
-      <div className="sechead"><h3>The <em>record</em></h3><button className="btn small" onClick={() => setOpen(true)}>Log food</button></div>
+      <div className="sechead"><h3>The <em>record</em></h3></div>
+      <div style={{ marginBottom: 14 }}><QuickLog date={date} /></div>
       {evs.length === 0 ? <p className="note" style={{ marginTop: 0 }}>Nothing yet{date === localToday() ? " today" : ""}. Talk to the seal, tap a label, or log a meal.</p> : (
         <div className="timeline">
           {evs.map((e) => (
@@ -344,7 +345,6 @@ export function DayRecord({ date }: { date: string }) {
       )}
       {eaten.kcal > 0 && <p className="tiny muted" style={{ marginTop: 4 }}>{fmt(eaten.kcal)} kcal · {fmt(eaten.proteinG)} g protein so far · <a href={`#/food/${date}`}>targets and nutrients</a></p>}
       <p className="tiny muted"><span style={{ color: "var(--accent)" }}>●</span> came in on its own</p>
-      {open && <FoodSheet date={date} onClose={() => setOpen(false)} />}
     </section>
   );
 }

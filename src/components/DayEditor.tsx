@@ -32,7 +32,7 @@ export const MOODS = ["Happy", "Calm", "Energetic", "Anxious", "Irritable", "Sad
  * `compact` shows only the quick check-in fields.
  */
 export function DayEditor({ date, compact = false }: { date: string; compact?: boolean }) {
-  const { byDate, saveDay, settings } = useStore();
+  const { byDate, saveDay, settings, oura } = useStore();
   const [askPositive, setAskPositive] = useState(false);
   const [log, setLog] = useState<DayLog>(() => byDate.get(date) ?? { date });
   const [status, setStatus] = useState<"" | "saving" | "saved" | "error">("");
@@ -88,7 +88,8 @@ export function DayEditor({ date, compact = false }: { date: string; compact?: b
             if (pregnancy_test === "positive" && !activePregnancy(settings)) setAskPositive(true);
           }} />
           {askPositive && <PositiveTestSheet date={date} onClose={() => setAskPositive(false)} />}
-          <div>
+          {/* Oura reads temperature every night, so the manual field only shows without it. */}
+          {!oura?.connected && <div>
             <div className="field-label">Basal body temperature</div>
             <input
               type="number"
@@ -98,7 +99,7 @@ export function DayEditor({ date, compact = false }: { date: string; compact?: b
               value={log.bbt ?? ""}
               onChange={(e) => update({ bbt: e.target.value ? Number(e.target.value) : null }, 700)}
             />
-          </div>
+          </div>}
           <div>
             <div className="field-label">Notes</div>
             <textarea value={log.notes ?? ""} placeholder="Anything else about today…" onChange={(e) => update({ notes: e.target.value || null }, 700)} />

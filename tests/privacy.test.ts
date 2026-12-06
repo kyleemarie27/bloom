@@ -107,6 +107,17 @@ describe("partner view privacy", () => {
     expect(queries.some((x) => /weights|body_scans|workouts|activity_goals|meals|foods|combos|targets|tags|import_batches/.test(x))).toBe(false);
   });
 
+  it("refuses the evidence log to the partner: no reading, adding, editing or removing (403)", async () => {
+    const { default: logs } = await import("../api/logs");
+    role = "partner";
+    queries.length = 0;
+    for (const m of ["POST", "PATCH", "DELETE"]) {
+      const r = await call(logs, { evidence: "1", id: "1" }, m, { text: "changed", items: [{ date: "2026-12-01", kind: "note", text: "x" }] });
+      expect(r.status, m).toBe(403);
+    }
+    expect(queries.some((x) => /evidence/.test(x))).toBe(false);
+  });
+
   it("refuses the day story read to the partner (it reads her food library and tags)", async () => {
     const { default: extract } = await import("../api/import-extract");
     role = "partner";

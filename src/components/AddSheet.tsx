@@ -4,8 +4,10 @@ import { parseLabLines, parseLabText, type LabImport, type LabRow } from "../../
 import { api, fileToBase64 } from "../lib/api";
 import { useStore } from "../lib/store";
 import { LhUploadButton } from "./LhUpload";
+import { WeightSheet, WorkoutSheet } from "./Body";
+import { FoodSheet } from "./Food";
 
-type Mode = "menu" | "note" | "labs";
+type Mode = "menu" | "note" | "labs" | "food" | "weight" | "workout";
 
 /** One way in for everything that isn't a one-tap check-in. */
 export function AddButton() {
@@ -20,6 +22,11 @@ export function AddButton() {
 
 function AddSheet({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<Mode>("menu");
+  const { goals } = useStore();
+  // These have sheets of their own: open them in place of this one rather than one inside the other.
+  if (mode === "food") return <FoodSheet date={localToday()} onClose={onClose} />;
+  if (mode === "weight") return <WeightSheet onClose={onClose} />;
+  if (mode === "workout") return <WorkoutSheet onClose={onClose} />;
   return (
     <div className="backdrop" onClick={onClose}>
       <div className="sheet stack" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Add">
@@ -29,6 +36,11 @@ function AddSheet({ onClose }: { onClose: () => void }) {
         </div>
         {mode === "menu" && (
           <div className="add-menu">
+            {goals && <>
+              <button className="add-opt" onClick={() => setMode("food")}><span>🍽️</span>Food<small>say it, snap it, or tap a usual</small></button>
+              <button className="add-opt" onClick={() => setMode("weight")}><span>⚖️</span>Weight<small>this morning's weigh-in</small></button>
+              <button className="add-opt" onClick={() => setMode("workout")}><span>🏃‍♀️</span>Workout<small>if Oura or Apple Health missed it</small></button>
+            </>}
             <button className="add-opt" onClick={() => setMode("note")}><span>✍️</span>Note<small>mucus, a strip you read by eye, alcohol, how you feel</small></button>
             <button className="add-opt" onClick={() => setMode("labs")}><span>🧪</span>Lab results<small>PDF, photo, JSON, CSV or pasted text</small></button>
             <div className="add-opt as-div"><span>🌡️</span>LH strip<LhUploadButton date={localToday()} onSaved={onClose} /></div>

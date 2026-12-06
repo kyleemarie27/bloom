@@ -11,6 +11,7 @@ import { ReferenceSettings } from "../components/LhUpload";
 import { DEFAULT_WAIT_LIST, namesOf } from "../../shared/types";
 import { PregnancySettings } from "../components/PregnancySettings";
 import { SecuritySettings } from "../components/SecuritySettings";
+import { EvidenceLog } from "../components/EvidenceLog";
 import { useStore } from "../lib/store";
 
 export function SettingsPage({ focus }: { focus?: string }) {
@@ -139,6 +140,8 @@ export function SettingsPage({ focus }: { focus?: string }) {
           </>
         )}
       </div>
+
+      <EvidenceLog />
 
       <SecuritySettings />
       </>}
