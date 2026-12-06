@@ -1,7 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { phaseFor, type Today } from "../../shared/cycle";
 import { addDays, diffDays, localToday } from "../../shared/dates";
-import { dayItems, totals } from "../../shared/food";
+import { dayItems, intakeByDay, totals } from "../../shared/food";
+import { energyBalance } from "../../shared/balance";
+import { trendSeries } from "../../shared/body";
+import { activePregnancy } from "../../shared/pregnancy";
 import type { Prediction } from "../../shared/prediction";
 import { namesOf } from "../../shared/types";
 import { readingFor } from "../content/reading";
@@ -50,43 +53,83 @@ export function ringDays(info: Today, p: Prediction | null, avgLen: number): Rin
   };
 }
 
-/** The cycle as a ring of days: period in claret, the window as a soft arc, today a small light. */
+/**
+ * The cycle as a ring: each phase a fine arc (bright where she's been, faint ahead), the window and the
+ * likely ovulation day on it, today a small light, and the phase names set along the curve.
+ */
 export function Orbit({ ring, size = 236, labels = true, children }: { ring: RingDays; size?: number; labels?: boolean; children?: ReactNode }) {
+  const uid = useId().replace(/:/g, "");
   const c = size / 2;
-  const r = size * 0.39;
-  const { len } = ring;
-  const ang = (i: number) => ((-90 + (i * 360) / len) * Math.PI) / 180;
-  const pt = (i: number, rr: number) => [c + rr * Math.cos(ang(i)), c + rr * Math.sin(ang(i))] as const;
-  const arc = (a: number, b: number, rr: number) => {
-    const [x0, y0] = pt(a, rr);
-    const [x1, y1] = pt(b, rr);
-    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${rr} ${rr} 0 ${(b - a) / len > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  const r = size * 0.4;
+  const w = Math.max(2.5, size / 52);
+  const { len, day } = ring;
+  // Day d (1-based) runs from position d-1 to d; position 0 is the top.
+  const rad = (pos: number) => ((-90 + (pos * 360) / len) * Math.PI) / 180;
+  const pt = (pos: number, rr: number) => [c + rr * Math.cos(rad(pos)), c + rr * Math.sin(rad(pos))] as const;
+  const f = (n: number) => n.toFixed(2);
+  const arc = (a: number, b: number, rr: number, sweep = 1) => {
+    const [x0, y0] = pt(sweep ? a : b, rr);
+    const [x1, y1] = pt(sweep ? b : a, rr);
+    return `M${f(x0)} ${f(y0)} A${rr} ${rr} 0 ${Math.abs(b - a) / len > 0.5 ? 1 : 0} ${sweep} ${f(x1)} ${f(y1)}`;
   };
-  const id = `glow${size}`;
-  const label = (day: number, text: string) => {
-    const [x, y] = pt(day - 1, r + size * 0.13);
-    return <text key={text} x={x} y={y} className="orbit-label" textAnchor="middle" dominantBaseline="middle">{text}</text>;
-  };
-  const [tx, ty] = pt(ring.day - 1, r);
+  // Shave each phase so round caps leave a clean gap between them.
+  const shave = ((w / 2 + size / 90) / (2 * Math.PI * r)) * len;
+  const win = ring.win ? [Math.max(ring.win[0], ring.period + 1), Math.min(ring.win[1], len)] as const : null;
+  const phases: { key: string; from: number; to: number; label?: string }[] = [
+    { key: "period", from: 1, to: ring.period, label: "Period" },
+    ...(win
+      ? [
+          { key: "follicular", from: ring.period + 1, to: win[0] - 1 },
+          { key: "fertile", from: win[0], to: win[1], label: "Fertile" },
+          { key: "luteal", from: win[1] + 1, to: len, label: "Luteal" },
+        ]
+      : [{ key: "follicular", from: ring.period + 1, to: len }]),
+  ].filter((p) => p.to >= p.from);
+  const now = day - 0.5;
+  const [tx, ty] = pt(Math.min(now, len - 0.5), r);
+  const ov = ring.ov && ring.ov <= len ? pt(ring.ov - 0.5, r) : null;
+  const lr = r + size * 0.085;
+
   return (
     <div className="orbit" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
-        <defs><filter id={id} x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation={size / 40} /></filter></defs>
-        <circle cx={c} cy={c} r={r + size * 0.085} className="orbit-halo" />
-        <circle cx={c} cy={c} r={r - size * 0.085} className="orbit-inner" />
-        {ring.win && <path d={arc(ring.win[0] - 1, ring.win[1] - 1, r)} className="orbit-window" strokeWidth={size / 14} />}
+        <defs>
+          <radialGradient id={`${uid}g`}><stop offset="0" stopColor="#fbf6fc" stopOpacity="0.55" /><stop offset="1" stopColor="#fbf6fc" stopOpacity="0" /></radialGradient>
+        </defs>
         {Array.from({ length: len }, (_, i) => {
-          const d = i + 1;
-          const per = d <= ring.period;
-          const L = per ? size / 18 : i % 7 === 0 ? size / 26 : size / 42;
-          const [x1, y1] = pt(i, r - L / 2);
-          const [x2, y2] = pt(i, r + L / 2);
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={per ? "tick period" : d < ring.day ? "tick past" : "tick"} />;
+          const [x1, y1] = pt(i + 0.5, r - w * 2.1);
+          const [x2, y2] = pt(i + 0.5, r - w * (i % 7 === 6 ? 3.6 : 2.9));
+          return <line key={i} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} className={`tick${i + 1 < day ? " past" : ""}`} />;
         })}
-        {ring.ov && ring.ov <= len && (() => { const [x, y] = pt(ring.ov - 1, r); return <circle cx={x} cy={y} r={size / 48} className="orbit-ov" />; })()}
-        <circle cx={tx} cy={ty} r={size / 22} className="orbit-glow" filter={`url(#${id})`} />
-        <circle cx={tx} cy={ty} r={size / 48} className="orbit-now" />
-        {labels && [label(Math.ceil(ring.period / 2), "BLEED"), ring.win && label(Math.round((ring.win[0] + ring.win[1]) / 2), "WINDOW"), label(Math.min(len, (ring.win?.[1] ?? 16) + Math.round((len - (ring.win?.[1] ?? 16)) / 2)), "LUTEAL")]}
+        {phases.map((p) => {
+          const a = p.from - 1 + shave, b = p.to - shave;
+          if (b <= a) return null;
+          const cut = Math.min(Math.max(now, a), b);
+          return (
+            <g key={p.key} className={`ph ${p.key}`} strokeWidth={w}>
+              <path d={arc(a, b, r)} className="ahead" />
+              {cut > a && <path d={arc(a, cut, r)} className="done" />}
+            </g>
+          );
+        })}
+        {ov && <circle cx={f(ov[0])} cy={f(ov[1])} r={w * 0.95} className="orbit-ov" />}
+        <circle cx={f(tx)} cy={f(ty)} r={w * 4.2} fill={`url(#${uid}g)`} className="orbit-glow" />
+        <circle cx={f(tx)} cy={f(ty)} r={w * 1.35} className="orbit-now" />
+        {labels && phases.filter((p) => p.label).map((p) => {
+          const mid = (p.from - 1 + p.to) / 2;
+          const deg = -90 + (mid * 360) / len;
+          const bottom = Math.sin((deg * Math.PI) / 180) > 0.2;
+          const span = len / 5;
+          const id = `${uid}${p.key}`;
+          return (
+            <g key={p.key}>
+              <path id={id} d={arc(mid - span, mid + span, bottom ? lr + 3 : lr, bottom ? 0 : 1)} fill="none" />
+              <text className={`orbit-label ${p.key}`} dominantBaseline="middle">
+                <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{p.label!.toUpperCase()}</textPath>
+              </text>
+            </g>
+          );
+        })}
       </svg>
       <div className="orbit-core">{children}</div>
     </div>
@@ -138,7 +181,7 @@ export function Dusk({ partner = false }: { partner?: boolean }) {
             <Orbit ring={ring}>
               <small>Day</small>
               <b className="numeral">{ring.day}</b>
-              <i>{PHASE_WORD[phase]}</i>
+              <i>{ring.win && ring.day >= ring.win[0] && ring.day <= ring.win[1] && phase !== "ovulation" ? "fertile window" : PHASE_WORD[phase]}</i>
             </Orbit>
           )}
           <p className="reading">
@@ -174,11 +217,17 @@ function Spark({ values, good }: { values: number[]; good?: boolean }) {
 
 /** Last night from Oura: sleep, HRV and temperature against her own last two weeks. */
 export function Vitals() {
-  const { wearable } = useStore();
+  const { wearable, meals, weights, targets, role, settings } = useStore();
   const today = localToday();
+  const pregnant = !!activePregnancy(settings);
+  // Food and weight are hers alone; in pregnancy, gain has its own guide.
+  const balance = useMemo(
+    () => (role === "partner" || pregnant ? null : energyBalance({ intake: intakeByDay(meals), burnKcal: targets?.today?.burnEstimate ?? null, weights, today })),
+    [role, pregnant, meals, targets, weights, today],
+  );
   const recent = wearable.filter((w) => w.date > addDays(today, -15) && w.date <= today).sort((a, b) => a.date.localeCompare(b.date));
-  if (!recent.length) return null;
-  const last = recent[recent.length - 1];
+  if (!recent.length && !balance) return null;
+  const last: Partial<(typeof recent)[number]> = recent[recent.length - 1] ?? {};
   const col = (key: "sleepScore" | "hrv" | "tempDev") => recent.map((w) => w[key]).filter((v): v is number => typeof v === "number");
   const norm = (xs: number[]) => (xs.length > 1 ? xs.slice(0, -1).reduce((a, b) => a + b, 0) / (xs.length - 1) : null);
   const cells: { label: string; value: string; sub: string; series: number[]; good: boolean }[] = [];
@@ -198,9 +247,13 @@ export function Vitals() {
     const t = last.tempDev;
     cells.push({ label: "Temp", value: `${t > 0 ? "+" : t < 0 ? "−" : ""}${Math.abs(t).toFixed(1)}°`, sub: t >= 0.25 ? "running warm" : t <= -0.15 ? "running cool" : "near your baseline", series: col("tempDev").slice(-7), good: false });
   }
-  if (!cells.length) return null;
+  const balanceSeries = !balance ? [] : balance.source === "food"
+    ? balance.series
+    : trendSeries(weights, addDays(today, -13), today).map((t) => t.avg).filter((v): v is number => v != null);
+  if (!cells.length && !balance) return null;
   return (
-    <div className="vitals" aria-label={last.date === today ? "Last night" : "Latest night"}>
+    <>
+    {cells.length > 0 && <div className="vitals" aria-label={last.date === today ? "Last night" : "Latest night"}>
       {cells.map((c) => (
         <div key={c.label}>
           <div className="cap">{c.label}</div>
@@ -209,7 +262,16 @@ export function Vitals() {
           <Spark values={c.series} good={c.good} />
         </div>
       ))}
-    </div>
+    </div>}
+    {balance && (
+      <a className="balance" href="#/insights" aria-label={`Energy balance: ${balance.word}, ${balance.sub}`}>
+        <span className="cap">Balance</span>
+        <b>{balance.word}</b>
+        <span className="sub">{balance.sub}</span>
+        {balanceSeries.length > 1 && <Spark values={balanceSeries} good={false} />}
+      </a>
+    )}
+    </>
   );
 }
 
