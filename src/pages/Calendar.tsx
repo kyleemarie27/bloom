@@ -58,12 +58,15 @@ export function CalendarPage({ view }: { view?: string }) {
   };
 
   return (
-    <div className="stack">
-      <div className="row between">
-        <button className="btn ghost" onClick={() => shift(-1)} aria-label="Previous month">‹</button>
-        <h1>{MONTHS[first.getUTCMonth()]} {first.getUTCFullYear()}</h1>
-        <button className="btn ghost" onClick={() => shift(1)} aria-label="Next month">›</button>
-      </div>
+    <div className="stack calendar-page" style={{ gap: 22 }}>
+      <header className="mast-page">
+        <div className="row between">
+          <button className="link-btn cap" onClick={() => shift(-1)} aria-label="Previous month">‹ {MONTHS[(first.getUTCMonth() + 11) % 12].slice(0, 3)}</button>
+          {cursor.slice(0, 7) !== today.slice(0, 7) && <button className="link-btn cap" onClick={() => setCursor(today.slice(0, 7) + "-01")}>Today</button>}
+          <button className="link-btn cap" onClick={() => shift(1)} aria-label="Next month">{MONTHS[(first.getUTCMonth() + 1) % 12].slice(0, 3)} ›</button>
+        </div>
+        <h1 className="display">{MONTHS[first.getUTCMonth()]} <em>{first.getUTCFullYear()}</em></h1>
+      </header>
       {goals && (
         <div className="tabs" role="tablist" style={{ alignSelf: "center" }}>
           <button role="tab" aria-selected={!movement} onClick={() => (window.location.hash = "#/calendar")}>Cycle</button>
@@ -71,7 +74,7 @@ export function CalendarPage({ view }: { view?: string }) {
         </div>
       )}
       {movement ? <MovementCalendar cursor={cursor} /> : <>
-      <div className="card">
+      <div>
         <div className="cal">
           {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} className="dow">{d}</div>)}
           {days.map((d) => {
@@ -81,7 +84,12 @@ export function CalendarPage({ view }: { view?: string }) {
             const sinceLmp = lmp ? diffDays(d, lmp) : -1;
             const weekStart = lmp && sinceLmp >= 28 && sinceLmp <= 294 && sinceLmp % 7 === 0;
             const pregBleed = log?.preg?.bleeding && log.preg.bleeding !== "none";
+            const band = (x?: { fertile?: boolean; ovulation?: boolean; ovulationConfirmed?: boolean; backup?: boolean }) => !!x && !preg && (x.fertile || (x.ovulation && !x.ovulationConfirmed) || x.backup);
+            const inBand = band(m) && !m.period;
             const cls = [
+              inBand && "band",
+              inBand && (!band(marks.get(addDays(d, -1))) || parseISO(d).getUTCDay() === 0) && "band-start",
+              inBand && (!band(marks.get(addDays(d, 1))) || parseISO(d).getUTCDay() === 6) && "band-end",
               d.slice(0, 7) !== cursor.slice(0, 7) && "out",
               d === today && "today",
               lmp && d > lmp && sinceLmp >= 0 ? (m.period || pregBleed ? "period" : sinceLmp <= 294 ? "preg" : "") : m.period ? "period" : m.ovulation && m.ovulationConfirmed ? "ovulation" : m.predictedPeriod ? "pperiod" : m.fertile || m.ovulation ? "fertile" : m.backup ? "backup" : "",
@@ -110,14 +118,38 @@ export function CalendarPage({ view }: { view?: string }) {
       ) : <div className="legend">
         <span><i style={{ background: "var(--period)" }} />Period</span>
         <span><i className="dash-period" />Predicted period</span>
-        <span><i style={{ background: "var(--fertile-soft)" }} />Likely window</span>
+        <span><i style={{ background: "color-mix(in srgb, var(--fertile) 28%, var(--bg))" }} />Ovulation likely</span>
         <span><i className="dash-fertile" />Backup window</span>
         <span><i style={{ background: "var(--ovulation)" }} />Ovulation</span>
         <span><span style={{ color: "var(--brand)" }}>♥</span>Sex</span>
         <span><i style={{ background: "var(--high)", borderRadius: 99, width: 8, height: 8 }} />LH high or peak</span>
       </div>}
       </>}
-      <button className="btn" onClick={() => setCursor(today.slice(0, 7) + "-01")}>Back to today</button>
+      {!preg && !movement && <CycleDates />}
     </div>
+  );
+}
+
+/** The dates that matter this cycle, as a short ledger under the month. */
+function CycleDates() {
+  const { model, prediction } = useStore();
+  const cur = model.cycles.at(-1);
+  if (!cur) return null;
+  const fmt = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const span = (a: string, b: string) => (a === b ? fmt(a) : `${fmt(a)} – ${fmt(b).replace(/^\w+, /, "")}`);
+  const rows: [string, string][] = [["Period began", fmt(cur.start)]];
+  if (prediction) {
+    rows.push(["Fertile window", span(addDays(prediction.likely.start, -5), prediction.likely.end)]);
+    rows.push([prediction.ovulation === "confirmed" ? "Ovulated" : prediction.ovulation === "likely_happened" ? "Probably ovulated" : "Ovulation likely",
+      prediction.ovulationDate && prediction.ovulation !== "not_yet" ? fmt(prediction.ovulationDate) : span(prediction.likely.start, prediction.likely.end)]);
+    if (prediction.period) rows.push(["Next period", span(prediction.period.start, prediction.period.end)]);
+  }
+  return (
+    <section>
+      <div className="sechead"><h3>This <em>cycle</em></h3></div>
+      <div className="ledger">
+        {rows.map(([k, v]) => <div key={k}><span className="cap">{k}</span><b>{v}</b></div>)}
+      </div>
+    </section>
   );
 }

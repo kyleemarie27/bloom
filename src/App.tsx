@@ -40,7 +40,7 @@ export function App() {
   );
   // Today (and the partner's) opens with the dark ring at the very top, edge to edge.
   const OTHER = ["calendar", "day", "insights", "food", "settings", "import", "weeks", "week", "doctor", "ask", "memories"];
-  const isToday = !pregnant && !OTHER.includes(page ?? "");
+  const isToday = !OTHER.includes(page ?? "");
 
   return (
     <div className={`app${pregnant ? " pregnant" : ""}`}>

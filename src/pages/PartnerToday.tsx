@@ -1,3 +1,4 @@
+import { PregDusk } from "../components/Almanac";
 import { useState } from "react";
 import { addDays, prettyDate } from "../../shared/dates";
 import { standardSchedule, type Gestation } from "../../shared/pregnancy";
@@ -22,8 +23,10 @@ export function PartnerToday() {
   const name = preg.momName?.trim() || "";
 
   return (
-    <div className="stack preg today-stack">
-      <PregnancyHero g={g} preg={preg} timeline={timeline} />
+    <div className="almanac-today preg">
+      <PregDusk g={g} preg={preg} week={week} partner />
+      <div className="paper stack">
+      <DuelCard />
       {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
       <HowTheyreDoing name={name} log={byDate.get(today)} yesterday={byDate.get(addDays(today, -1))} />
       <LatestScanCard preg={preg} today={today} />
@@ -46,10 +49,10 @@ export function PartnerToday() {
         <ComingUp />
       </section>
 
-      <DuelCard />
       <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
 
       <p className="tiny muted center">Bloom gives general information, not medical advice.</p>
+    </div>
     </div>
   );
 }

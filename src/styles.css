@@ -1,81 +1,43 @@
 :root {
-  /* The Apothecary: bone paper, espresso ink, oxblood and forest. No pink, no gold, no alarm red. */
-  --bg: #efe8dc;          /* bone */
-  --surface: #f7f2e9;     /* paper */
-  --surface-2: #e6ddcd;
-  --ink: #2b211b;         /* espresso */
-  --muted: #6a5d50;       /* 5.2:1 on paper */
-  --line: #d3c7b4;
-  --rule: #2b211b;        /* hairline rules under headings */
-  --brand: #6e1f2c;       /* oxblood */
-  --brand-ink: #f7f2e9;
-  --brand-soft: #eadad6;
-  --accent: #2f4a3a;      /* forest */
-  --positive: #2f5e46;    /* moss: "this helps" */
-  --caution: #7a4a2e;     /* umber: "this lowers a score"; never red */
-  --period: #7a2638;
-  --period-soft: #ebd9d9;
-  --follicular: #2f5e46;
-  --follicular-soft: #dce5dc;
-  --fertile: #245a5c;
-  --fertile-soft: #d6e3e1;
-  --fertile-ink: #163a3b;
-  --ovulation: #1d4e63;
-  --ovulation-soft: #d3e0e4;
-  --luteal: #5a3a6e;
-  --luteal-soft: #e4dbe6;
-  --low: #8c8173;
-  --high: #7a4a2e;
-  --peak: #6e1f2c;
-  --preg: #7a4a2e;
-  --preg-soft: #eee0d4;
-  --urgent: #8b2e3c;
-  --urgent-soft: #f0dcdc;
-  --shadow: 0 1px 2px rgb(43 33 27 / 0.05), 0 8px 24px rgb(43 33 27 / 0.06);
-  --radius: 6px;
-  --radius-lg: 10px;
-  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
-  --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  /* The same apothecary by lamplight: espresso paper, bone ink. */
-  :root:not([data-theme="light"]) {
-    --bg: #1b1613;
-    --surface: #241e1a;
-    --surface-2: #2e2722;
-    --ink: #efe8dc;
-    --muted: #b0a493;
-    --line: #3d342d;
-    --rule: #efe8dc;
-    --brand: #d08a95;
-    --brand-ink: #1b1613;
-    --brand-soft: #3a2227;
-    --accent: #8fb89c;
-    --positive: #8fc2a3;
-    --caution: #d2a283;
-    --period: #d48896;
-    --period-soft: #3d2328;
-    --follicular: #8fc2a3;
-    --follicular-soft: #22332a;
-    --fertile: #7fb9bb;
-    --fertile-soft: #1f3536;
-    --fertile-ink: #dcefef;
-    --ovulation: #8cb8cf;
-    --ovulation-soft: #1d3039;
-    --luteal: #b9a0cc;
-    --luteal-soft: #2e2537;
-    --low: #85796c;
-    --high: #d2a283;
-    --peak: #d08a95;
-    --preg: #d2a283;
-    --preg-soft: #3a2b20;
-    --urgent: #e0949f;
-    --urgent-soft: #46222a;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
-    color-scheme: dark;
-  }
+  /* Nocturne: Bloom after dark. Near-black aubergine, cool pale ink, berry, ice and mauve.
+     No cream, no red-and-green, no gold, no alarm red. */
+  --bg: #17121a;
+  --surface: #1f1923;
+  --surface-2: #2a222e;
+  --ink: #eee9ef;
+  --muted: #a69ca9;       /* 6.6:1 on bg */
+  --line: #372e3b;
+  --rule: #eee9ef;
+  --brand: #d08aa8;       /* dusty berry, for text and marks */
+  --brand-ink: #17121a;
+  --brand-soft: #3a2433;
+  --accent: #93b0c9;      /* ice blue */
+  --positive: #9cc3d2;    /* "this helps": ice, never green */
+  --caution: #cf9a86;     /* "this lowers a score": clay, never red */
+  --period: #c75f85;
+  --period-soft: #3c2030;
+  --follicular: #93a9c9;
+  --follicular-soft: #222a36;
+  --fertile: #b79ad0;
+  --fertile-soft: #2f2639;
+  --fertile-ink: #ede3f5;
+  --ovulation: #cfa9e0;
+  --ovulation-soft: #352a3f;
+  --luteal: #9488b3;
+  --luteal-soft: #2a2638;
+  --low: #7d7381;
+  --high: #cf9a86;
+  --peak: #d08aa8;
+  --preg: #cf9a86;
+  --preg-soft: #3a2a26;
+  --urgent: #e39aaf;
+  --urgent-soft: #45222f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.3);
+  --radius: 8px;
+  --radius-lg: 14px;
+  --serif: "Jost", "Futura", "Avenir Next", system-ui, sans-serif;
+  --sans: "Jost", "Avenir Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -242,7 +204,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand); }
 .big-ratio { font-family: var(--serif); font-size: 40px; line-height: 1; }
 
 /* ---------- sheet (modal) ---------- */
-.backdrop { position: fixed; inset: 0; background: rgb(20 10 18 / 0.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 0.6); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
 .sheet {
   background: var(--surface); width: 100%; max-width: 520px; max-height: 92dvh; overflow: auto;
   border-radius: 22px 22px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom));

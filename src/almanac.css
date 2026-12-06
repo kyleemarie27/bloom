@@ -3,16 +3,16 @@
    tickets, labels, rulers, plates. Loaded after styles.css, so it wins. */
 
 :root {
-  --night: #1b1315;
-  --night-2: #2a1d20;
-  --bone: #ece4d6;
-  --bone-dim: #a6978a;
-  --clay: #dba189;
-  --claret: #7a2232;
-  --claret-lt: #c76a78;
-  --rust: #a85a3c;
-  --forest: #2c4535;
-  --moss: #3d6a50;
+  --night: #0f0b11;
+  --night-2: #241a28;
+  --bone: #eee9ef;
+  --bone-dim: #a69ca9;
+  --clay: #e2b6cb;      /* pale rose-lilac: the emphasised words */
+  --claret: #8a3a5e;    /* berry fill for logged labels */
+  --claret-lt: #c75f85;
+  --rust: #cf9a86;
+  --forest: #2f4660;    /* deep slate blue for the calming labels */
+  --moss: #9cc3d2;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -28,14 +28,14 @@
 .main.main-today { padding-top: 0; padding-left: 0; padding-right: 0; max-width: 560px; }
 .dusk {
   position: relative; color: var(--bone); overflow: hidden;
-  background: radial-gradient(120% 70% at 50% 35%, #34222a 0%, var(--night) 62%);
+  background: radial-gradient(120% 70% at 50% 35%, #2b1f31 0%, var(--night) 62%);
   padding: calc(22px + env(safe-area-inset-top)) 26px 62px;
 }
 .dusk::before { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: 0.07; pointer-events: none; }
 .dusk > * { position: relative; }
 .dusk-mast { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--bone-dim); }
 .dusk .mono {
-  width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgb(236 228 214 / 0.35);
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgb(238 233 239 / 0.35);
   display: grid; place-items: center; font-family: var(--serif); font-size: 17px; letter-spacing: 0; text-transform: none;
   color: var(--bone); text-decoration: none;
 }
@@ -50,13 +50,13 @@
 .orbit svg { position: absolute; inset: 0; overflow: visible; }
 .orbit-halo { fill: none; stroke: var(--bone); stroke-opacity: 0.07; }
 .orbit-inner { fill: none; stroke: var(--bone); stroke-opacity: 0.12; stroke-dasharray: 1 4; }
-.orbit-window { fill: none; stroke: #b8694b; stroke-opacity: 0.4; stroke-linecap: round; }
+.orbit-window { fill: none; stroke: #b79ad0; stroke-opacity: 0.4; stroke-linecap: round; }
 .orbit .tick { stroke: var(--bone); stroke-width: 1.2; stroke-opacity: 0.25; stroke-linecap: round; }
 .orbit .tick.past { stroke-opacity: 0.6; }
 .orbit .tick.period { stroke: var(--claret-lt); stroke-width: 2.6; stroke-opacity: 1; }
 .orbit-ov { fill: var(--night); stroke: var(--clay); stroke-width: 1.3; }
-.orbit-glow { fill: #f4e6d4; opacity: 0.7; animation: breathe 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-.orbit-now { fill: #fbf3e6; }
+.orbit-glow { fill: #f1e4f3; opacity: 0.7; animation: breathe 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.orbit-now { fill: #fbf6fc; }
 .orbit-label { fill: var(--bone-dim); font-family: var(--sans); font-size: 8.5px; letter-spacing: 1.6px; }
 @keyframes breathe { 0%, 100% { opacity: 0.45; transform: scale(0.85); } 50% { opacity: 0.8; transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .orbit-glow { animation: none; } }
@@ -132,7 +132,7 @@
   .app .nav {
     left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); height: 64px;
     border-radius: 32px; border: 0; padding: 0 10px; align-items: center;
-    background: var(--night); backdrop-filter: none; box-shadow: 0 16px 30px -12px rgb(27 19 21 / 0.6);
+    background: var(--night); backdrop-filter: none; box-shadow: 0 16px 30px -12px rgb(0 0 0 / 0.6);
   }
   .main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 }
@@ -145,8 +145,8 @@
 .app .nav a.active:not(.seal)::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--clay); transform: translateX(-50%); }
 .app .nav a.seal {
   width: 60px; height: 60px; padding: 0; margin-top: -26px; border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 38% 32%, #a33447, #6a1b29 70%); color: var(--bone);
-  box-shadow: 0 0 0 4px var(--night), inset 0 0 0 5px rgb(0 0 0 / 0.12), inset 0 0 0 6px rgb(255 255 255 / 0.12), 0 8px 18px -4px rgb(122 34 50 / 0.7);
+  background: radial-gradient(circle at 38% 32%, #b5507c, #5e2147 70%); color: var(--bone);
+  box-shadow: 0 0 0 4px var(--night), inset 0 0 0 5px rgb(0 0 0 / 0.12), inset 0 0 0 6px rgb(255 255 255 / 0.12), 0 8px 18px -4px rgb(138 58 94 / 0.7);
   transition: transform 0.2s;
 }
 .app .nav a.seal:active { transform: scale(0.94); }
@@ -174,8 +174,8 @@
 @keyframes ripple { from { transform: scale(0.7); opacity: 0.5; } to { transform: scale(1.12); opacity: 0; } }
 .bigseal {
   width: 112px; height: 112px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; color: var(--bone);
-  background: radial-gradient(circle at 38% 30%, #a33447, #5f1724 72%);
-  box-shadow: inset 0 0 0 7px rgb(0 0 0 / 0.12), inset 0 0 0 8px rgb(255 255 255 / 0.14), 0 18px 30px -10px rgb(122 34 50 / 0.65);
+  background: radial-gradient(circle at 38% 30%, #b5507c, #55203f 72%);
+  box-shadow: inset 0 0 0 7px rgb(0 0 0 / 0.12), inset 0 0 0 8px rgb(255 255 255 / 0.14), 0 18px 30px -10px rgb(138 58 94 / 0.65);
   transition: transform 0.2s;
 }
 .bigseal:active, .speak.on .bigseal { transform: scale(0.95); }
@@ -196,8 +196,8 @@
 .lbl .un { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .lbl.on { background: var(--claret); border-color: var(--claret); color: var(--bone); }
 .lbl.on.calm { background: var(--forest); border-color: var(--forest); }
-.lbl.on > div { border-color: rgb(236 228 214 / 0.4); }
-.lbl.on .no, .lbl.on .un { color: #e6c5bd; }
+.lbl.on > div { border-color: rgb(238 233 239 / 0.4); }
+.lbl.on .no, .lbl.on .un { color: #e8c6d8; }
 .lbl .amt { display: flex; align-items: center; gap: 10px; font-family: var(--serif); font-weight: 300; font-size: 26px; line-height: 0.9; }
 .lbl .amt button { background: none; border: 0; color: inherit; font-family: var(--sans); font-size: 16px; opacity: 0.75; padding: 4px; cursor: pointer; }
 .lbl.add { border-style: dashed; color: var(--muted); }
@@ -263,3 +263,56 @@
 .paper .goal-line { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--ink); }
 .paper .goal-pill { font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brand); background: none; padding: 0; }
 .paper .goal-text { font-family: var(--serif); font-size: 16px; }
+
+
+/* Nocturne type: one geometric sans. Emphasis is colour, not italics. */
+.display, .reading, .sechead h3, .plate h2, .numeral, .vitals b, .almanac-row b, .pred-range { font-family: var(--sans); }
+.display em, .sechead h3 em, .reading em, .plate h2 em, .orbit-core i, .note, .speak > p,
+.ticket .duel-q, .ticket .stub .rd, .goal .rn, .ways li::before { font-style: normal; }
+.display { font-weight: 300; font-size: 38px; letter-spacing: -0.01em; }
+.sechead h3 { font-weight: 400; font-size: 19px; letter-spacing: 0.01em; }
+.reading { font-weight: 300; }
+.numeral { font-weight: 200; letter-spacing: -0.02em; }
+.note { color: var(--muted); font-size: 15px; }
+.ticket .duel-q { font-weight: 400; font-size: 17px; }
+.ticket .stub .rd { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; }
+.lbl .nm { font-weight: 400; font-size: 16px; }
+.ev b, .nrow b, .goal b { font-weight: 400; font-size: 16px; }
+.orbit-core i { font-size: 13px; letter-spacing: 0.08em; }
+.paper { background: var(--bg); }
+.ticket { background: var(--surface-2); }
+.lbl { background: var(--surface); border-color: color-mix(in srgb, var(--ink) 55%, transparent); color: var(--ink); }
+.lbl > div { border-color: color-mix(in srgb, var(--ink) 18%, transparent); }
+.app .nav { background: #0b080d; }
+.plate { background: #0f0b11; }
+.paper { background: var(--bg); box-shadow: 0 -1px 0 rgb(238 233 239 / 0.08); }
+.dusk { background: radial-gradient(120% 70% at 50% 32%, #33213a 0%, #0f0b11 65%); }
+
+/* ---------- calendar: numerals on the night, the window as a band, period as filled discs ---------- */
+.calendar-page .cal { gap: 6px 0; }
+.calendar-page .cal .dow { font-size: 10px; letter-spacing: 0.2em; }
+.calendar-page .cal button {
+  position: relative; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--ink);
+  height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 15px; font-weight: 300; z-index: 0;
+}
+.calendar-page .cal button > span:first-child { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+.calendar-page .cal button.band::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 32px; background: var(--fertile-soft); z-index: -1; }
+.calendar-page .cal button.band-start::before { left: 4px; border-radius: 16px 0 0 16px; }
+.calendar-page .cal button.band-end::before { right: 4px; border-radius: 0 16px 16px 0; }
+.calendar-page .cal button.backup.band::before { background: transparent; border-top: 1px dashed var(--fertile); border-bottom: 1px dashed var(--fertile); }
+.calendar-page .cal button.period > span:first-child { background: var(--period); color: var(--bg); font-weight: 500; }
+.calendar-page .cal button.pperiod > span:first-child { border: 1px dashed var(--period); color: var(--period); }
+.calendar-page .cal button.ovulation > span:first-child { box-shadow: 0 0 0 1.5px var(--ovulation); color: var(--ovulation); }
+.calendar-page .cal button.preg > span:first-child { background: var(--preg-soft); }
+.calendar-page .cal button.today > span:first-child { box-shadow: 0 0 0 1px var(--ink); font-weight: 500; }
+.calendar-page .cal button.today::after { content: ""; position: absolute; bottom: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--clay); }
+.calendar-page .cal button.out > span:first-child { opacity: 0.3; }
+.calendar-page .cal .marks { position: absolute; top: 4px; right: 6px; height: auto; }
+.calendar-page .legend { font-size: 11px; color: var(--muted); gap: 6px 14px; }
+.ledger { border-top: 1px solid var(--ink); }
+.ledger > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.ledger b { font-weight: 400; font-size: 15px; text-align: right; }
+.calendar-page .cal button { aspect-ratio: auto; border-radius: 0; }
+.calendar-page .cal button.band::before { left: -1px; right: -1px; background: color-mix(in srgb, var(--fertile) 28%, var(--bg)); }
+.calendar-page .cal button.band-start::before { left: 4px; }
+.calendar-page .cal button.band-end::before { right: 4px; }

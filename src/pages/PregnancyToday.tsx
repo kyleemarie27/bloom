@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FoodCard } from "../components/Food";
+import { Measure, PregDusk, Vitals } from "../components/Almanac";
 import { localToday, prettyDate } from "../../shared/dates";
 import { gaLabel, gaLong, type Gestation, type PregFlag } from "../../shared/pregnancy";
 import { offsetPhrase } from "../../shared/scans";
@@ -26,17 +26,21 @@ export function PregnancyToday() {
   const { preg, g, week, flags, today, timeline } = p;
 
   return (
-    <div className="stack preg today-stack">
-      <PregnancyHero g={g} preg={preg} timeline={timeline} canSwitch />
-      {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
-      <TodayCard g={g} preg={preg} week={week} ai={aiEnabled} />
-      <LatestScanCard preg={preg} today={today} />
-      <QuickCheckIn today={today} preg={preg} />
-      <FoodCard />
-      <LittleThings key={today} g={g} preg={preg} week={week} today={today} />
-      <DuelCard />
-      <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
-      <p className="tiny muted center">Bloom gives general information, not medical advice. Your doctor or midwife knows your situation best.</p>
+    <div className="almanac-today preg">
+      <PregDusk g={g} preg={preg} week={week} />
+      <div className="paper stack">
+        {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
+        <TimelineSwitch timeline={timeline} canSwitch />
+        <Vitals />
+        <DuelCard />
+        <Measure />
+        <TodayCard g={g} preg={preg} week={week} ai={aiEnabled} />
+        <LatestScanCard preg={preg} today={today} />
+        <QuickCheckIn today={today} preg={preg} />
+        <LittleThings key={today} g={g} preg={preg} week={week} today={today} />
+        <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
+        <p className="tiny muted center">Bloom gives general information, not medical advice. Your doctor or midwife knows your situation best.</p>
+      </div>
     </div>
   );
 }
@@ -124,11 +128,10 @@ function DatingNote({ preg }: { preg: Pregnancy }) {
 
 /** Today's line, the personal note and today's read: everything to know about today, in one card. */
 function TodayCard({ g, preg, week, ai }: { g: Gestation; preg: Pregnancy; week: WeekContent; ai: boolean }) {
-  const dayLine = week.days[Math.max(0, Math.min(6, g.days))];
+  // The day's line already sits under the ring; this card carries the personal note and the read.
   return (
     <section className="card stack today-card">
-      <h3 className="card-h">Today</h3>
-      <p className="today-line">{dayLine}</p>
+      <div className="sechead"><h3>For you <em>today</em></h3><a className="cap" href={`#/week/${g.weeks}`}>week {g.weeks}</a></div>
       {ai && <PregLine g={g} preg={preg} week={week} />}
       {ai && <ReadTeaser g={g} preg={preg} week={week} href={`#/week/${g.weeks}/read`} />}
     </section>

@@ -22,8 +22,8 @@ export default defineConfig({
         name: "Bloom — cycle & fertility",
         short_name: "Bloom",
         description: "A private, ad-free cycle and fertility tracker.",
-        theme_color: "#efe8dc",
-        background_color: "#efe8dc",
+        theme_color: "#17121a",
+        background_color: "#17121a",
         display: "standalone",
         start_url: "/",
         icons: [

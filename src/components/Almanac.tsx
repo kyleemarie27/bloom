@@ -5,6 +5,9 @@ import { dayItems, totals } from "../../shared/food";
 import type { Prediction } from "../../shared/prediction";
 import { namesOf } from "../../shared/types";
 import { readingFor } from "../content/reading";
+import type { WeekContent } from "../content/pregnancy/types";
+import type { Gestation } from "../../shared/pregnancy";
+import type { Pregnancy } from "../../shared/types";
 import { useStore } from "../lib/store";
 import { displayPhase } from "./Prediction";
 
@@ -228,6 +231,65 @@ export function Measure() {
       <Ruler label="Protein" value={eaten.proteinG} of={t.proteinG} unit="g" tone="forest" />
       <p className="note">{line}</p>
       {t.gain && <p className="tiny muted">{t.gain.line}</p>}
+    </section>
+  );
+}
+
+/**
+ * Pregnancy's dusk: forty weeks as a ring (longer marks where the trimesters turn), this week a small
+ * light, the week in the middle and the day's line underneath. Tapping the ring opens the week.
+ */
+export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; preg: Pregnancy; week: WeekContent; partner?: boolean }) {
+  const { settings, role } = useStore();
+  const names = namesOf(settings);
+  const initial = ((role === "partner" ? names.partner : names.me) || "B").trim()[0].toUpperCase();
+  const today = localToday();
+  const size = 236, c = size / 2, r = size * 0.39, len = 40;
+  const ang = (i: number) => ((-90 + (i * 360) / len) * Math.PI) / 180;
+  const pt = (i: number, rr: number) => [c + rr * Math.cos(ang(i)), c + rr * Math.sin(ang(i))] as const;
+  const at = Math.min(len, g.totalDays / 7);
+  const [tx, ty] = pt(at, r);
+  const [ax, ay] = pt(0, r);
+  const big = at / len > 0.5 ? 1 : 0;
+  const fruit = week.size.fruit?.name;
+  const dayLine = week.days[Math.max(0, Math.min(6, g.days))];
+  const due = new Date(preg.dueDate + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  return (
+    <section className="dusk">
+      <div className="dusk-mast">
+        <span>{longDate(today)}</span>
+        <a className="mono" href="#/settings" aria-label="You and settings">{initial}</a>
+      </div>
+      <a href={`#/week/${g.weeks}`} style={{ color: "inherit", textDecoration: "none", display: "block" }} aria-label={`Week ${g.weeks}: open the week`}>
+        <div className="orbit" style={{ width: size, height: size }}>
+          <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
+            <defs><filter id="pglow" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation={size / 40} /></filter></defs>
+            <circle cx={c} cy={c} r={r + size * 0.085} className="orbit-halo" />
+            {at > 0.2 && <path d={`M${ax.toFixed(1)} ${ay.toFixed(1)} A${r} ${r} 0 ${big} 1 ${tx.toFixed(1)} ${ty.toFixed(1)}`} className="orbit-window" strokeWidth={size / 60} />}
+            {Array.from({ length: len }, (_, i) => {
+              const turn = i === 13 || i === 27 || i === 0;
+              const L = turn ? size / 16 : size / 40;
+              const [x1, y1] = pt(i, r - L / 2);
+              const [x2, y2] = pt(i, r + L / 2);
+              return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={turn ? "tick period" : i < at ? "tick past" : "tick"} />;
+            })}
+            {[["I", 6.5], ["II", 20], ["III", 33.5]].map(([t, w]) => {
+              const [x, y] = pt(w as number, r + size * 0.13);
+              return <text key={t} x={x} y={y} className="orbit-label" textAnchor="middle" dominantBaseline="middle">{t}</text>;
+            })}
+            <circle cx={tx} cy={ty} r={size / 22} className="orbit-glow" filter="url(#pglow)" />
+            <circle cx={tx} cy={ty} r={size / 48} className="orbit-now" />
+          </svg>
+          <div className="orbit-core">
+            <small>Week</small>
+            <b className="numeral">{g.weeks}</b>
+            <i>{g.days ? `+ ${g.days} ${g.days === 1 ? "day" : "days"}` : "a new week"}{fruit ? ` · ${fruit}` : ""}</i>
+          </div>
+        </div>
+      </a>
+      <p className="reading">
+        {partner ? <>{names.me || "She"} is {g.weeks} weeks along. </> : null}{dayLine} <em>Due {due}, {g.daysToGo} days to go.</em>
+      </p>
     </section>
   );
 }
