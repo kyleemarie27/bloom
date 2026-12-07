@@ -144,6 +144,8 @@ export function buildBodyContext(x: {
         sleepScore: w.sleepScore, hrvMs: w.hrv, restingHr: w.rhr,
         tempVsBaselineF: w.tempDev != null ? r1(w.tempDev * 1.8) : null,
         steps: w.steps, activeKcal: w.activeKcal, moveGoalKcal: w.activeTargetKcal,
+        stressHighMin: w.stressHighMin, recoveryHighMin: w.recoveryHighMin, stressDay: w.stressSummary, resilience: w.resilience,
+        cardiovascularAge: w.vascularAge, vo2Max: w.vo2Max,
       }).filter(([, v]) => v != null));
     }
     const labels = x.tags.filter((g) => g.date === d).map((g) => (g.amount != null ? `${g.name} ${tagAmount(g)}` : g.name));

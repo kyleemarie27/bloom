@@ -4,7 +4,7 @@ import { addDays } from "../../shared/dates.js";
 import { classifyActivity, type Workout } from "../../shared/workouts.js";
 import { saveWorkout } from "./body.js";
 import { saveTag } from "./tags.js";
-import type { Tag } from "../../shared/tags.js";
+import { ouraTagName, type Tag } from "../../shared/tags.js";
 import { getPool, HttpError, q } from "./db.js";
 
 /**
@@ -21,7 +21,12 @@ import { getPool, HttpError, q } from "./db.js";
 const AUTHORIZE = "https://cloud.ouraring.com/oauth/authorize";
 const TOKEN = "https://api.ouraring.com/oauth/token";
 const API = "https://api.ouraring.com/v2/usercollection";
-const SCOPES = "daily personal workout session";
+/**
+ * Bloom asks Oura for no scopes in particular, so Oura grants every one the Bloom app is approved for
+ * (her app's page at cloud.ouraring.com: tick a box there and the next sign-in has it). This is only
+ * the record for sign-ins where Oura doesn't say what it granted.
+ */
+const SCOPES = "*";
 
 interface Tokens {
   access: string;
@@ -64,7 +69,9 @@ export function redirectUri(req: VercelRequest): string {
   return `${local ? "http" : "https"}://${host}/api/oura/callback`;
 }
 
-const hasScope = (t: Tokens | null, s: string) => !!t?.scopes?.split(/[ ,]+/).includes(s) && !t?.refused?.includes(s);
+/** "*" means: whatever her Oura app allows; a refusal on a sync then says what it doesn't. */
+const granted = (t: Tokens | null, s: string) => t?.scopes === "*" || !!t?.scopes?.split(/[ ,]+/).includes(s);
+const hasScope = (t: Tokens | null, s: string) => granted(t, s) && !t?.refused?.includes(s);
 const hasWorkoutScope = (t: Tokens | null) => hasScope(t, "workout");
 const hasSessionScope = (t: Tokens | null) => hasScope(t, "session");
 
@@ -88,7 +95,7 @@ export async function ouraStatus(req: VercelRequest): Promise<OuraStatus> {
     workouts: hasWorkoutScope(t),
     sessions: hasSessionScope(t),
     refused: t?.refused ?? [],
-    granted: t?.scopes ?? null,
+    granted: t?.scopes && t.scopes !== "*" ? t.scopes : null,
   };
 }
 
@@ -103,7 +110,6 @@ export async function authorizeUrl(req: VercelRequest): Promise<string> {
   u.searchParams.set("response_type", "code");
   u.searchParams.set("client_id", process.env.OURA_CLIENT_ID!);
   u.searchParams.set("redirect_uri", redirectUri(req));
-  u.searchParams.set("scope", SCOPES);
   u.searchParams.set("state", state);
   return u.toString();
 }
@@ -135,7 +141,7 @@ export async function finishConnect(req: VercelRequest, code: unknown, state: un
   }
   if (typeof code !== "string" || !code) throw new HttpError(400, "Oura didn't send a sign-in code.");
   const t = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(req) });
-  console.log(`Oura connected; granted scopes: ${t.scopes ?? "(not stated, asked for " + SCOPES + ")"}`);
+  console.log(`Oura connected; granted scopes: ${t.scopes ?? "(not stated)"}`);
   await store({ scopes: SCOPES, ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null, refused: [] });
   await syncOura(90);
 }
@@ -206,6 +212,20 @@ export function fromOuraSession(x: OuraSession): Tag | null {
   const minutes = Number.isFinite(start) && Number.isFinite(end) && end > start ? Math.max(1, Math.round((end - start) / 60_000)) : null;
   return { date: x.day, at: Number.isFinite(start) ? new Date(start).toISOString() : null, name, amount: minutes, source: "oura", externalId: `oura:session:${x.id}` };
 }
+interface OuraTag { id: string; tag_type_code: string | null; start_time: string | null; start_day: string; comment?: string | null; custom_name?: string | null }
+interface DailyStress { day: string; stress_high: number | null; recovery_high: number | null; day_summary: string | null }
+interface Resilience { day: string; level: string | null }
+interface CardioAge { day: string; vascular_age: number | null }
+interface Vo2 { day: string; vo2_max: number | null }
+
+/** A tag she added in the Oura app, as a Bloom label (Alcohol, Late meal, her own custom names). */
+export function fromOuraTag(x: OuraTag): Tag | null {
+  const name = ouraTagName(x.tag_type_code, x.custom_name ?? x.comment);
+  if (!name || !x.start_day) return null;
+  const at = x.start_time && !Number.isNaN(Date.parse(x.start_time)) ? new Date(x.start_time).toISOString() : null;
+  return { date: x.start_day, at, name, amount: null, source: "oura", externalId: `oura:tag:${x.id}` };
+}
+
 interface Sleep { day: string; type: string; lowest_heart_rate: number | null; average_hrv: number | null; total_sleep_duration: number | null }
 
 /** One row per night from Oura's readiness (temperature) and sleep (heart rate, HRV) data. */
@@ -293,17 +313,53 @@ export async function syncOura(days = 10): Promise<number | null> {
           );
         }
       });
-      if (t.scopes?.split(/[ ,]+/).includes("workout")) {
+      if (granted(t, "workout")) {
         await part("workout", async () => {
           for (const w of await get<OuraWorkout>(t.access, "workout", from("workout"), addDays(end, 1))) await saveWorkout(fromOuraWorkout(w));
         });
       }
-      if (t.scopes?.split(/[ ,]+/).includes("session")) {
+      if (granted(t, "session")) {
         await part("session", async () => {
           for (const x of await get<OuraSession>(t.access, "session", from("session"), addDays(end, 1))) {
             const tag = fromOuraSession(x);
             if (tag) await saveTag(tag);
           }
+        });
+      }
+      if (granted(t, "tag")) {
+        await part("tag", async () => {
+          for (const x of await get<OuraTag>(t.access, "enhanced_tag", from("tag"), addDays(end, 1))) {
+            const tag = fromOuraTag(x);
+            if (tag) await saveTag(tag);
+          }
+        });
+      }
+      // Stress, resilience and heart health: one row per day in wearable_days, each column filled when Oura has it.
+      const put = (col: string, rows: { day: string; v: unknown }[]) =>
+        Promise.all(rows.filter((r) => r.v != null).map((r) => q(
+          `INSERT INTO wearable_days (date, ${col}, source, updated_at) VALUES ($1, $2, 'oura', now())
+           ON CONFLICT (date) DO UPDATE SET ${col}=$2, updated_at=now()`, [r.day, r.v])));
+      if (granted(t, "stress")) {
+        await part("stress", async () => {
+          const [stress, resilience] = await Promise.all([
+            get<DailyStress>(t.access, "daily_stress", from("stress"), addDays(end, 1)),
+            get<Resilience>(t.access, "daily_resilience", from("stress"), addDays(end, 1)),
+          ]);
+          // Oura gives seconds; Bloom keeps minutes.
+          await put("stress_high_min", stress.map((x) => ({ day: x.day, v: x.stress_high == null ? null : Math.round(x.stress_high / 60) })));
+          await put("recovery_high_min", stress.map((x) => ({ day: x.day, v: x.recovery_high == null ? null : Math.round(x.recovery_high / 60) })));
+          await put("stress_summary", stress.map((x) => ({ day: x.day, v: x.day_summary?.slice(0, 20) ?? null })));
+          await put("resilience", resilience.map((x) => ({ day: x.day, v: x.level?.slice(0, 20) ?? null })));
+        });
+      }
+      if (granted(t, "heart_health")) {
+        await part("heart_health", async () => {
+          const [cardio, vo2] = await Promise.all([
+            get<CardioAge>(t.access, "daily_cardiovascular_age", from("heart_health"), addDays(end, 1)),
+            get<Vo2>(t.access, "vO2_max", from("heart_health"), addDays(end, 1)),
+          ]);
+          await put("vascular_age", cardio.map((x) => ({ day: x.day, v: x.vascular_age })));
+          await put("vo2_max", vo2.map((x) => ({ day: x.day, v: x.vo2_max })));
         });
       }
       await store({ ...((await load()) ?? t), refused: [...refused], lastSync: new Date().toISOString(), lastError: null });

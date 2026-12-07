@@ -18,6 +18,15 @@ export interface WearableDay {
   /** Her Oura move goal that day, in active calories. */
   activeTargetKcal?: number | null;
   sleepScore?: number | null;
+  /** Oura stress: minutes in high stress and in high recovery, and the day's word ("restored", "normal", "stressful"). */
+  stressHighMin?: number | null;
+  recoveryHighMin?: number | null;
+  stressSummary?: string | null;
+  /** Oura resilience level ("limited", "adequate", "solid", "strong", "exceptional"). */
+  resilience?: string | null;
+  /** Oura heart health: cardiovascular age (years) and VO2 max. */
+  vascularAge?: number | null;
+  vo2Max?: number | null;
 }
 
 export interface ThermalShift {

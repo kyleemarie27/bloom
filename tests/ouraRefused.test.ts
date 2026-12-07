@@ -77,3 +77,37 @@ describe("Oura sync when one permission is unticked", () => {
     expect(Date.parse(r.start) - Date.parse(w.start)).toBe(80 * 86_400_000);
   });
 });
+
+describe("Oura tags", () => {
+  it("land on her labels", async () => {
+    const { ouraTagName } = await import("../shared/tags");
+    expect(ouraTagName("tag_generic_alcohol")).toBe("Alcohol");
+    expect(ouraTagName("tag_generic_late_meal")).toBe("Late meal");
+    expect(ouraTagName("tag_generic_sauna")).toBe("Sauna");
+    expect(ouraTagName("tag_generic_sickness")).toBe("Sick");
+    expect(ouraTagName("tag_generic_nocaffeine")).toBe("No caffeine");
+    expect(ouraTagName("custom", "cold plunge")).toBe("Cold plunge");
+    expect(ouraTagName("custom", "")).toBe("");
+  });
+  it("become a dated label with Oura's id, so a resync stores it once", async () => {
+    const { fromOuraTag } = await import("../api/_lib/oura");
+    expect(fromOuraTag({ id: "t1", tag_type_code: "tag_generic_alcohol", start_time: "2026-12-05T19:30:00-08:00", start_day: "2026-12-05" }))
+      .toEqual({ date: "2026-12-05", at: "2026-12-06T03:30:00.000Z", name: "Alcohol", amount: null, source: "oura", externalId: "oura:tag:t1" });
+  });
+});
+
+describe("a new sign-in", () => {
+  it("asks for no scopes in particular, so Oura grants whatever her app allows", async () => {
+    const { authorizeUrl } = await import("../api/_lib/oura");
+    const u = new URL(await authorizeUrl({ headers: { host: "bloom.test" } } as any));
+    expect(u.searchParams.has("scope")).toBe(false);
+  });
+  it("tries tags, stress and heart health, and notes any Oura refuses", async () => {
+    const { syncOura } = await import("../api/_lib/oura");
+    stored.scopes = "*";
+    refuse = new Set(["vO2_max"]);
+    await syncOura(10);
+    expect(asked.map((a) => a.path)).toEqual(expect.arrayContaining(["enhanced_tag", "daily_stress", "daily_resilience", "daily_cardiovascular_age", "vO2_max"]));
+    expect(stored.refused).toEqual(["heart_health"]);
+  });
+});

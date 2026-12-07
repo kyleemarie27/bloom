@@ -263,6 +263,13 @@ ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS steps INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_kcal INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS sleep_score INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_target_kcal INTEGER;
+-- Oura stress (minutes of high stress and of recovery, and the day's summary), resilience, and heart health.
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS stress_high_min INTEGER;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS recovery_high_min INTEGER;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS stress_summary TEXT;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS resilience TEXT;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS vascular_age INTEGER;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS vo2_max NUMERIC(4,1);
 
 -- Food (docs/PRD.md → M3). Your own library grows as you log; meals keep each item's numbers so a
 -- day's totals are a sum. Photos are read and then dropped, never stored.

@@ -35,7 +35,7 @@ export const TAG_CATALOG: TagDef[] = [
   { name: "Meditation", emoji: "🧘", unit: "min", step: 10, group: "Mind", also: ["meditated", "meditate", "breathwork", "breathing", "mindful", "mindfulness"] },
   { name: "Stress", emoji: "🌪️", group: "Mind", also: ["stressful event", "stressful", "stressed", "anxious day", "hard day", "deadline", "fight", "argument"] },
   { name: "Travel", emoji: "✈️", group: "Body", also: ["airplane", "plane", "flight", "flew", "travel day", "jet lag"] },
-  { name: "Sick", emoji: "🤧", group: "Body", also: ["cold", "flu", "ill", "fever"] },
+  { name: "Sick", emoji: "🤧", group: "Body", also: ["cold", "flu", "ill", "fever", "sickness", "illness", "sick day"] },
   { name: "Time in nature", emoji: "🌲", group: "Body", also: ["nature", "hike", "hiking", "park", "beach", "forest", "outside", "walk outside"] },
   { name: "Sunrise/sunset", emoji: "🌅", group: "Body", also: ["sunrise", "sunset", "morning light", "sunlight"] },
   { name: "Presentation", emoji: "🎤", group: "Mind", also: ["interview", "interview/presentation", "talk", "pitch", "keynote", "speaking", "public speaking"] },
@@ -65,6 +65,18 @@ export function normTag(raw: string): string {
   const d = tagDef(s);
   if (d) return d.name;
   return s[0].toUpperCase() + s.slice(1);
+}
+
+/**
+ * An Oura tag code as her label: "tag_generic_alcohol" → Alcohol, "tag_generic_late_meal" → Late meal,
+ * "tag_generic_nocaffeine" → No caffeine; a custom tag keeps the name she gave it in Oura.
+ */
+export function ouraTagName(code: string | null | undefined, custom?: string | null): string {
+  const c = (code ?? "").toLowerCase();
+  if (!c || c === "custom" || c.startsWith("tag_custom")) return normTag(custom ?? "");
+  let w = c.replace(/^tag_(generic_)?/, "").replace(/_/g, " ").trim();
+  if (/^no[a-z]/.test(w) && !tagDef(w)) w = "no " + w.slice(2);
+  return normTag(w);
 }
 
 /** A tag from anything (the app, the voice log, a sync), held to sane values. Null when there's no name or date. */

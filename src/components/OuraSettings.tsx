@@ -29,7 +29,7 @@ export function OuraSettings() {
   // What Oura won't share: refused on the last sync, or left out of what it granted at sign-in.
   const grantedList = oura?.granted?.split(/[ ,]+/) ?? null;
   const missing = [...new Set([...(oura?.refused ?? []),
-    ...(grantedList ? (["workout", "session"] as const).filter((x) => !grantedList.includes(x)) : [])])];
+    ...(grantedList ? (["workout", "session", "tag", "stress", "heart_health"] as const).filter((x) => !grantedList.includes(x)) : [])])];
 
   return (
     <Fold title="Oura" id="oura">
@@ -63,10 +63,10 @@ export function OuraSettings() {
             {last && ` Last night: ${tempDeltaF(last.tempDev!, 2)}${last.rhr ? `, resting HR ${last.rhr}` : ""}${last.hrv ? `, HRV ${Math.round(last.hrv)}` : ""}.`}
           </p>
           {oura.lastError && <div className="notice warn small">Last sync didn't work: {oura.lastError}</div>}
-          {(!oura.workouts || !oura.sessions || !!oura.refused?.length) && (
+          {(!oura.workouts || !oura.sessions || missing.length > 0) && (
             <div className="notice small stack" style={{ gap: 8 }}>
               <span>{missing.length
-                ? <>Oura isn't sharing your {listOf(missing.map((r) => OURA_PART[r] ?? r))} with Bloom. Usually the Bloom app you registered with Oura doesn't allow them yet: go to <b>cloud.ouraring.com/oauth/applications</b>, open Bloom, tick <b>workout</b> and <b>session</b>, save, then tap Reconnect and leave every box ticked. Your nights stay as they are.{oura.granted ? <span className="tiny muted" style={{ display: "block", marginTop: 6 }}>Oura granted: {oura.granted}</span> : null}</>
+                ? <>Oura isn't sharing your {listOf(missing.map((r) => OURA_PART[r] ?? r))} with Bloom. Usually the Bloom app you registered with Oura doesn't allow them yet: go to <b>cloud.ouraring.com/oauth/applications</b>, open Bloom, tick {listOf(missing.map((r) => OURA_BOX[r] ?? r))}, save, then tap Reconnect and leave every box ticked. Your nights stay as they are.{oura.granted ? <span className="tiny muted" style={{ display: "block", marginTop: 6 }}>Oura granted: {oura.granted}</span> : null}</>
                 : `Reconnect once so Bloom can bring in your Oura ${!oura.workouts ? "workouts and " : ""}meditation sessions. Your nights stay as they are.`}</span>
               <a className="btn" href="/api/oura/connect" style={{ alignSelf: "flex-start" }}>Reconnect Oura</a>
             </div>
@@ -85,5 +85,9 @@ export function OuraSettings() {
   );
 }
 
-const OURA_PART: Record<string, string> = { workout: "workouts", session: "meditation sessions", daily_activity: "steps and activity" };
+const OURA_PART: Record<string, string> = {
+  workout: "workouts", session: "meditation sessions", daily_activity: "steps and activity", tag: "tags", stress: "stress and resilience", heart_health: "heart health",
+};
+/** The box names on Oura's app page. */
+const OURA_BOX: Record<string, string> = { workout: "Workout", session: "Session", daily_activity: "Daily", tag: "Tag", stress: "Stress", heart_health: "Heart Health" };
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);

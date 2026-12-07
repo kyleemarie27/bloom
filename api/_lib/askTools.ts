@@ -17,7 +17,7 @@ export const ASK_TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "get_days",
     description:
-      "Everything logged on each day in a date range (at most 62 days per call): cycle check-in (flow, mucus, mood, symptoms, notes, tests), LH strips, Oura (sleep score, HRV, resting HR, temperature vs baseline in °F, steps, active kcal, move goal), every meal with its items and totals, labels (alcohol, meditation, stress...), workouts, weigh-ins, the day's targets and energy out, evidence notes and her journal answer. Use it for any question about specific dates, or for detail older than the snapshot's last 14 days.",
+      "Everything logged on each day in a date range (at most 62 days per call): cycle check-in (flow, mucus, mood, symptoms, notes, tests), LH strips, Oura (sleep score, HRV, resting HR, temperature vs baseline in °F, steps, active kcal, move goal, stress and recovery minutes, resilience, cardiovascular age, VO2 max), every meal with its items and totals, labels (alcohol, meditation, stress...), workouts, weigh-ins, the day's targets and energy out, evidence notes and her journal answer. Use it for any question about specific dates, or for detail older than the snapshot's last 14 days.",
     eager_input_streaming: true,
     input_schema: {
       type: "object",
@@ -104,7 +104,7 @@ async function getDays(input: Input) {
   const [logs, lh, oura, meals, tags, workouts, weights, targets, evidence, journal] = await Promise.all([
     q(`SELECT ${d()}, flow, intercourse, symptoms, mood, cervical_mucus, bbt, pregnancy_test, ovulation, preg, notes FROM day_logs WHERE ${between()} ORDER BY date`, args),
     q(`SELECT ${d()}, taken_at, ratio, level FROM lh_tests WHERE ${between()} ORDER BY date, taken_at`, args),
-    q(`SELECT ${d()}, sleep_score, hrv, rhr, temp_dev, steps, active_kcal, active_target_kcal FROM wearable_days WHERE ${between()} ORDER BY date`, args),
+    q(`SELECT ${d()}, sleep_score, hrv, rhr, temp_dev, steps, active_kcal, active_target_kcal, stress_high_min, recovery_high_min, stress_summary, resilience, vascular_age, vo2_max FROM wearable_days WHERE ${between()} ORDER BY date`, args),
     q(`SELECT ${d()}, slot, items, kcal, protein_g FROM meals WHERE ${between()} ORDER BY date, created_at`, args),
     q(`SELECT ${d()}, name, amount, at FROM tags WHERE ${between()} ORDER BY date, at NULLS LAST`, args),
     q(`SELECT ${d()}, type, minutes, kcal, label, start_at FROM workouts WHERE ${between()} ORDER BY date, start_at NULLS LAST`, args),
@@ -133,6 +133,8 @@ async function getDays(input: Input) {
       sleepScore: x.sleep_score, hrvMs: r1(x.hrv), restingHr: x.rhr,
       tempVsBaselineF: x.temp_dev == null ? null : Math.round(Number(x.temp_dev) * 1.8 * 100) / 100,
       steps: x.steps, activeKcal: x.active_kcal, moveGoalKcal: x.active_target_kcal,
+      stressHighMin: x.stress_high_min ?? undefined, recoveryHighMin: x.recovery_high_min ?? undefined, stressDay: x.stress_summary ?? undefined,
+      resilience: x.resilience ?? undefined, cardiovascularAge: x.vascular_age ?? undefined, vo2Max: x.vo2_max == null ? undefined : Number(x.vo2_max),
     };
   }
   for (const x of meals.rows) {

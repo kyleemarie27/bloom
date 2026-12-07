@@ -36,7 +36,9 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
     const [days, lh, nights, status, ev, lab, weights, scans, workouts, activityGoals, meals, foods, combos, tags] = await Promise.all([
       q(`SELECT ${DAY_COLS} FROM day_logs ORDER BY date`),
       q(`SELECT ${LH_COLS} FROM lh_tests ORDER BY date, id`),
-      q(`SELECT date, temp_dev AS "tempDev", rhr, hrv${partner ? "" : `, steps, active_kcal AS "activeKcal", active_target_kcal AS "activeTargetKcal", sleep_score AS "sleepScore"`}
+      q(`SELECT date, temp_dev AS "tempDev", rhr, hrv${partner ? "" : `, steps, active_kcal AS "activeKcal", active_target_kcal AS "activeTargetKcal", sleep_score AS "sleepScore",
+           stress_high_min AS "stressHighMin", recovery_high_min AS "recoveryHighMin", stress_summary AS "stressSummary", resilience,
+           vascular_age AS "vascularAge", vo2_max::float AS "vo2Max"`}
          FROM wearable_days WHERE date > now() - interval '400 days' ORDER BY date`),
       ouraStatus(req),
       q("SELECT id, date, kind, text, source, created_at AS \"createdAt\" FROM evidence ORDER BY date DESC, id DESC"),

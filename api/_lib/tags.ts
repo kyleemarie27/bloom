@@ -35,6 +35,14 @@ export async function saveTag(t: Tag, batchId: number | null = null): Promise<{ 
       return { tag: r.rows[0], merged: true };
     }
   }
+  if (t.externalId?.startsWith("oura:tag:")) {
+    // A tag she put in Oura joins the same label she logged in Bloom that day (and the next sync finds it by id).
+    const { rows } = await q<Tag>(`SELECT ${TAG_COLS} FROM tags WHERE external_id=$1 OR (date=$2 AND name=$3) ORDER BY (external_id=$1) DESC, id LIMIT 1`, [t.externalId, t.date, t.name]);
+    if (rows[0]) {
+      const r = await q<Tag>(`UPDATE tags SET external_id=COALESCE(external_id, $1), at=COALESCE(at, $2) WHERE id=$3 RETURNING ${TAG_COLS}`, [t.externalId, t.at ?? null, rows[0].id]);
+      return { tag: r.rows[0], merged: true };
+    }
+  }
   if (t.externalId || (t.at && t.source !== "manual")) {
     const { rows } = await q<Tag>(`SELECT ${TAG_COLS} FROM tags WHERE (external_id=$1) OR (date=$2 AND name=$3 AND at IS NOT NULL)`, [t.externalId ?? "", t.date, t.name]);
     const same = rows.find((r) => (t.externalId && r.externalId === t.externalId) || sameSession(r, t));
