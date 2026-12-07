@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
-import { dayItems, intakeByDay, totals } from "../../shared/food";
+import { intakeByDay } from "../../shared/food";
 import { TARGET_RULES, type Targets } from "../../shared/targets";
 import { useStore } from "../lib/store";
 
@@ -18,10 +18,8 @@ export function Energy({ t }: { t: Targets }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const today = localToday();
-  const eaten = totals(dayItems(meals, today)).kcal;
   const p = t.parts;
   const need = t.kcal;
-  const scale = Math.max(t.rangeHigh, eaten, need) * 1.05;
 
   // Oura's active calories so far, against what a usual day has by this hour.
   const activeSoFar = wearable.find((w) => w.date === today)?.activeKcal ?? null;
@@ -71,21 +69,6 @@ export function Energy({ t }: { t: Targets }) {
 
   return (
     <div className="energy">
-      <div className="en-bars">
-        <div className="en-row">
-          <span className="cap">In</span>
-          <div className="en-track"><i className="in" style={{ width: `${(eaten / scale) * 100}%` }} /></div>
-          <b>{n(eaten)}</b>
-        </div>
-        <div className="en-row">
-          <span className="cap">Need</span>
-          <div className="en-track">
-            <i className="need" style={{ width: `${(need / scale) * 100}%` }} />
-            {t.rangeHigh > need && <i className="range" style={{ left: `${(need / scale) * 100}%`, width: `${((t.rangeHigh - need) / scale) * 100}%` }} />}
-          </div>
-          <b>{n(need)}</b>
-        </div>
-      </div>
       <p className="en-line">{line}</p>
       <div className="en-actions">
         <button className="link-btn" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Hide" : "How today's need is built"}</button>

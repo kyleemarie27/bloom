@@ -262,6 +262,7 @@ CREATE TABLE IF NOT EXISTS activity_goals (
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS steps INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_kcal INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS sleep_score INTEGER;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_target_kcal INTEGER;
 
 -- Food (docs/PRD.md → M3). Your own library grows as you log; meals keep each item's numbers so a
 -- day's totals are a sum. Photos are read and then dropped, never stored.

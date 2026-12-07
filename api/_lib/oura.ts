@@ -158,7 +158,7 @@ async function get<T>(access: string, path: string, start: string, end: string):
 }
 
 interface Readiness { day: string; temperature_deviation: number | null }
-interface Activity { day: string; steps: number | null; active_calories: number | null }
+interface Activity { day: string; steps: number | null; active_calories: number | null; target_calories?: number | null }
 interface DailySleep { day: string; score: number | null }
 interface OuraWorkout {
   id: string; day: string; activity: string | null; label?: string | null; calories: number | null;
@@ -249,16 +249,18 @@ export async function syncOura(days = 10): Promise<number | null> {
           get<Activity>(t.access, "daily_activity", start, addDays(end, 1)),
           get<DailySleep>(t.access, "daily_sleep", start, addDays(end, 1)),
         ]);
-        const days = new Map<string, { steps: number | null; kcal: number | null; score: number | null }>();
-        const day = (d: string) => days.get(d) ?? days.set(d, { steps: null, kcal: null, score: null }).get(d)!;
-        for (const a of activity) Object.assign(day(a.day), { steps: a.steps ?? null, kcal: a.active_calories ?? null });
+        const days = new Map<string, { steps: number | null; kcal: number | null; score: number | null; goal: number | null }>();
+        const day = (d: string) => days.get(d) ?? days.set(d, { steps: null, kcal: null, score: null, goal: null }).get(d)!;
+        // Her Oura move goal (active calories) rides along with each day's activity.
+        for (const a of activity) Object.assign(day(a.day), { steps: a.steps ?? null, kcal: a.active_calories ?? null, goal: a.target_calories ?? null });
         for (const z of dailySleep) day(z.day).score = z.score ?? null;
         for (const [d, v] of days) {
           await q(
-            `INSERT INTO wearable_days (date, steps, active_kcal, sleep_score, source, updated_at) VALUES ($1,$2,$3,$4,'oura',now())
+            `INSERT INTO wearable_days (date, steps, active_kcal, sleep_score, active_target_kcal, source, updated_at) VALUES ($1,$2,$3,$4,$5,'oura',now())
              ON CONFLICT (date) DO UPDATE SET steps=COALESCE($2, wearable_days.steps), active_kcal=COALESCE($3, wearable_days.active_kcal),
+               active_target_kcal=COALESCE($5, wearable_days.active_target_kcal),
                sleep_score=COALESCE($4, wearable_days.sleep_score), updated_at=now()`,
-            [d, v.steps, v.kcal, v.score],
+            [d, v.steps, v.kcal, v.score, v.goal],
           );
         }
         if (hasWorkoutScope(t)) {

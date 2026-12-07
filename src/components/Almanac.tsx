@@ -1,7 +1,7 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { phaseFor, type Today } from "../../shared/cycle";
 import { addDays, diffDays, localToday } from "../../shared/dates";
-import { dayItems, intakeByDay, totals } from "../../shared/food";
+import { dayItems, fiberTargetG, intakeByDay, totals } from "../../shared/food";
 import { energyBalance } from "../../shared/balance";
 import { trendSeries } from "../../shared/body";
 import { activePregnancy } from "../../shared/pregnancy";
@@ -276,41 +276,58 @@ export function Vitals() {
   );
 }
 
-function Ruler({ label, value, of, unit, tone }: { label: string; value: number; of: number; unit?: string; tone?: "forest" }) {
+/** One fine ruler: what's done against today's target, and how far to go, plainly. */
+function Ruler({ label, value, of, unit, tone, done = "there", over }: {
+  label: string; value: number; of: number; unit: string; tone?: "forest" | "moss" | "ice"; done?: string; over?: number;
+}) {
   const pct = Math.max(0, Math.min(100, (value / of) * 100));
+  const n = (v: number) => Math.round(v).toLocaleString();
+  const left = of - value;
+  // Energy has a range: past the target but under its top is still "in range", never "over".
+  const status = left > 0.5 ? `${n(left)} ${unit === "active kcal" ? "kcal" : unit} to go` : over != null && value > over ? `${n(value - over)} past the range` : done;
   return (
     <div className="ruler">
-      <div className="ruler-lab"><span>{label}</span><span><b>{Math.round(value).toLocaleString()}</b> of {Math.round(of).toLocaleString()}{unit ? ` ${unit}` : ""}</span></div>
+      <div className="ruler-lab">
+        <span>{label}<i>{status}</i></span>
+        <span><b>{n(value)}</b> / {n(of)}{unit === "kcal" || unit === "g" ? ` ${unit}` : ""}</span>
+      </div>
       <div className="ruler-track"><div className={`ruler-fill${tone ? ` ${tone}` : ""}`} style={{ width: `${pct}%` }} /></div>
     </div>
   );
 }
 
-/** Today's measure: food against today's live target, as two fine rulers and one plain line. */
+/** Today's measure: energy, protein, fiber and movement against today's targets, then how the need is built. */
 export function Measure() {
-  const { goals, meals, targets, goalInfo } = useStore();
+  const { goals, meals, targets, goalInfo, wearable, settings } = useStore();
   if (!goals) return null;
   const today = localToday();
   const t = targets?.today?.inputs ?? null;
   const eaten = totals(dayItems(meals, today));
   const at = targets?.today?.changedAt ? new Date(targets.today.changedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
   if (!t) return null;
-  const mid = Math.round((t.rangeLow + t.rangeHigh) / 2);
   const proteinLeft = Math.max(0, Math.round(t.proteinG - eaten.proteinG));
   const kcalLeft = t.rangeLow - eaten.kcal;
   const line = eaten.kcal === 0 ? "Nothing logged yet. Tap the seal and tell me what you've had."
     : kcalLeft > 450 ? `Room for a proper meal${proteinLeft >= 20 ? `; aim for ${Math.min(50, proteinLeft)} g of protein` : ""}.`
     : eaten.kcal <= t.rangeHigh ? (proteinLeft >= 15 ? `Nearly there. ${proteinLeft} g more protein lands it.` : "You're in your range today.")
     : "Past the range today. That's fine; the week is what counts.";
+  // Move: Oura's active calories against the move goal she set in Oura (today's, else the latest one).
+  const todayW = wearable.find((w) => w.date === today);
+  const moveGoal = todayW?.activeTargetKcal ?? [...wearable].sort((x, y) => y.date.localeCompare(x.date)).find((w) => w.activeTargetKcal)?.activeTargetKcal ?? null;
   return (
     <section className="measure">
       <div className="sechead">
         <h3>Today's <em>measure</em></h3>
         <a className="cap" href={`#/food/${today}`}>{goalInfo ? `${goalInfo.headline} · ` : ""}{at ? `live ${at}` : "details"}</a>
       </div>
-      <Energy t={t} />
+      <Ruler label="Energy" value={eaten.kcal} of={t.kcal} unit="kcal" done={eaten.kcal <= t.rangeHigh ? "in your range" : "there"} over={t.rangeHigh} />
       <Ruler label="Protein" value={eaten.proteinG} of={t.proteinG} unit="g" tone="forest" />
+      <Ruler label="Fiber" value={eaten.fiberG} of={fiberTargetG(!!activePregnancy(settings))} unit="g" tone="moss" />
+      {moveGoal ? (
+        <Ruler label="Move" value={todayW?.activeKcal ?? 0} of={moveGoal} unit="active kcal" tone="ice" done="Oura goal met" />
+      ) : null}
       <p className="note">{line}</p>
+      <Energy t={t} />
       {t.gain ? <p className="tiny muted">{t.gain.line}</p> : goalInfo?.line && <a className="tiny muted" href="#/settings/goals" style={{ display: "block", marginTop: 6, textDecoration: "none" }}>{goalInfo.line}</a>}
     </section>
   );

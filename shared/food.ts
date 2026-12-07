@@ -209,6 +209,9 @@ export function scaleItem(i: MealItem, factor: number): MealItem {
   };
 }
 
+/** Daily fiber to reach: 25 g, 28 g in pregnancy (common US guidance). */
+export const fiberTargetG = (pregnant: boolean) => (pregnant ? 28 : 25);
+
 /**
  * The goal-1 nutrients, with typical daily amounts for the situation. These are reference points
  * ("typical", "good to know"), never orders: a prenatal vitamin covers most of the folate, for example.
@@ -232,7 +235,7 @@ export function nutrientRefs(mode: WeightMode, phase: Phase, waitList: string[] 
     { key: "cholineMg", label: "Choline", unit: "mg", amount: pregnant ? 450 : 425, kind: "reach", note: "Most prenatals have little. Eggs are the easy source (about 150 mg each)." },
     { key: "ironMg", label: "Iron", unit: "mg", amount: pregnant ? 27 : 18, kind: "reach", note: "Red meat, lentils and spinach; vitamin C alongside helps it absorb." },
     { key: "omega3Mg", label: "Omega-3 (EPA + DHA)", unit: "mg", amount: pregnant ? 300 : 250, kind: "reach", note: "Salmon, sardines, or a fish-oil or algae supplement." },
-    { key: "fiberG", label: "Fiber", unit: "g", amount: pregnant ? 28 : 25, kind: "reach", note: "Beans, berries, oats, vegetables." },
+    { key: "fiberG", label: "Fiber", unit: "g", amount: fiberTargetG(pregnant), kind: "reach", note: "Beans, berries, oats, vegetables." },
     { key: "caffeineMg", label: "Caffeine", unit: "mg", amount: 200, kind: "limit", note: "200 mg a day is the usual limit when trying or pregnant (about one 12 oz coffee)." },
     {
       key: "alcoholG", label: "Alcohol", unit: "g", amount: noAlcohol ? 0 : 14, kind: "limit",

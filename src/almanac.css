@@ -140,6 +140,11 @@
 .ruler-track::after { content: ""; position: absolute; right: 0; bottom: -6px; width: 1px; height: 16px; background: var(--ink); }
 .ruler-fill { position: absolute; left: 0; bottom: -1px; height: 5px; background: var(--brand); transition: width 0.8s cubic-bezier(.2, .8, .2, 1); }
 .ruler-fill.forest { background: var(--accent); }
+.ruler-fill.moss { background: var(--caution); }
+.ruler-fill.ice { background: var(--ovulation); }
+.ruler-lab > span:first-child { color: var(--ink); font-size: 13px; }
+.ruler-lab i { font-style: normal; color: var(--muted); font-size: 11px; margin-left: 8px; }
+.measure .ruler { margin-bottom: 16px; }
 
 /* ---------- nav: a floating dark bar, Log is the wax seal ---------- */
 @media (max-width: 899px) {
