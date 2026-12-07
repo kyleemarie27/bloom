@@ -87,7 +87,10 @@ export function fromHealthWorkout(x: unknown): Workout | string {
   if (kcal !== null) kcal = Math.max(0, Math.min(5000, kcal));
   const startAt = new Date(start.ms).toISOString();
   const label = (name ?? "").replace(/^HKWorkoutActivityType/, "").slice(0, 60) || null;
-  const type = classifyActivity(label);
+  // The app it came from settles a vague name: Ladder is a strength app.
+  const app = typeof o.source === "string" ? o.source : "";
+  const named = classifyActivity(label);
+  const type = named === "other" && /ladder/i.test(app) ? "strength" : named;
   // Health's own id when sent; otherwise the start time and type, so sending the same day twice is harmless.
   const id = typeof o.id === "string" && o.id.trim() ? o.id.trim() : typeof o.uuid === "string" && o.uuid.trim() ? o.uuid.trim() : `${startAt}/${type}`;
   return { date: start.day, type, minutes, kcal, startAt, label, source: "health", externalId: `health:${id}`.slice(0, 80) };

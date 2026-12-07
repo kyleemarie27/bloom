@@ -83,3 +83,11 @@ describe("a Shortcut that sends dates as the phone writes them", () => {
     expect(r.tags).toEqual([expect.objectContaining({ date: "2026-12-07", name: "Meditation", amount: 20 })]);
   });
 });
+
+describe("Ladder sessions from the Shortcut", () => {
+  it("count as strength even when Health only calls them a workout", async () => {
+    const { fromHealthWorkout } = await import("../shared/appleHealth");
+    expect(fromHealthWorkout({ type: "Workout", source: "Ladder", start: "Dec 7, 2026 at 7:00 AM", end: "Dec 7, 2026 at 7:40 AM" })).toMatchObject({ type: "strength", minutes: 40, date: "2026-12-07" });
+    expect(fromHealthWorkout({ type: "Traditional Strength Training", source: "Ladder", start: "Dec 7, 2026 at 7:00 AM" })).toMatchObject({ type: "strength" });
+  });
+});
