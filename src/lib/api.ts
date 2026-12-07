@@ -94,6 +94,8 @@ export interface OuraStatus {
   sessions?: boolean;
   /** Oura refused these on the last sync though Bloom asked: a box left unticked on Oura's screen. */
   refused?: string[];
+  /** The scopes Oura granted at the last sign-in, as Oura wrote them. */
+  granted?: string | null;
 }
 
 export interface LhReading {

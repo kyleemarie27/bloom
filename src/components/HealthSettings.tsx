@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type HealthKeyStatus } from "../lib/api";
 import { useStore } from "../lib/store";
+import { Fold } from "./Fold";
 
 const when = (iso: string) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -38,8 +39,7 @@ export function HealthSettings() {
   };
 
   return (
-    <div className="card stack" id="apple-health">
-      <h2>Apple Health</h2>
+    <Fold title="Apple Health" id="apple-health">
       <p className="muted small">
         Workouts saved to Apple Health (Ladder, your Watch, any app) can come into Bloom on their own. A website can't read
         Apple Health directly, so a Shortcut on your iPhone sends them once a day. If Oura or a quick log has the same session,
@@ -88,6 +88,6 @@ export function HealthSettings() {
           }}>Turn off</button>
         )}
       </div>
-    </div>
+    </Fold>
   );
 }

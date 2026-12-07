@@ -2,14 +2,14 @@ import { useEffect, useState } from "react";
 import { prettyDate } from "../../shared/dates";
 import { api, type SignedIn } from "../lib/api";
 import { useStore } from "../lib/store";
+import { Fold } from "./Fold";
 
 /** Settings → Security: your password, the partner's login, and every device that's signed in. */
 export function SecuritySettings() {
   const { auth, role, settings, refreshAuth } = useStore();
   const partnerName = settings.pregnancy?.partnerName?.trim() || "your partner";
   return (
-    <div className="card stack" id="security">
-      <h2>Security</h2>
+    <Fold title="Security" id="security">
       {auth?.setup && (
         <div className="notice warn small">
           <b>You're using the shared setup password.</b> Anyone who knows it can log in as you. Set a password of your own below; the old one stops working and anyone using it is logged out.
@@ -18,7 +18,7 @@ export function SecuritySettings() {
       <PasswordForm setup={!!auth?.setup} onDone={refreshAuth} />
       {role === "me" && <PartnerLogin name={partnerName} exists={!!auth?.partner} onDone={refreshAuth} />}
       <Devices mine={role === "me"} />
-    </div>
+    </Fold>
   );
 }
 

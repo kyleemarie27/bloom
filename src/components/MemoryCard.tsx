@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { prettyDate } from "../../shared/dates";
 import { api, type Fact } from "../lib/api";
 import { newId } from "../lib/pregnancy";
+import { Fold } from "./Fold";
 
 /** What Bloom remembers about you from chat. Used in Ask Bloom, the daily note and the deep dive. */
 export function MemoryCard() {
@@ -24,8 +25,7 @@ export function MemoryCard() {
   };
 
   return (
-    <div className="card stack">
-      <h2>What Bloom remembers</h2>
+    <Fold title="What Bloom remembers">
       <p className="muted small">
         Things you've mentioned in Ask Bloom that help it answer you specifically. They're used in chats, your daily note and the deep dive. Remove anything that's wrong or that you'd rather it forgot.
       </p>
@@ -48,6 +48,6 @@ export function MemoryCard() {
           <button className="btn" disabled={!draft.trim()}>Add</button>
         </form>
       )}
-    </div>
+    </Fold>
   );
 }

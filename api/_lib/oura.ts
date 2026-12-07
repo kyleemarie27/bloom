@@ -51,6 +51,8 @@ export interface OuraStatus {
   sessions: boolean;
   /** Oura is refusing these even though Bloom asked (an unticked box on Oura's screen): "workout", "session", "daily_activity". */
   refused: string[];
+  /** The scopes Oura granted at the last sign-in. */
+  granted: string | null;
 }
 
 export const ouraConfigured = () => !!(process.env.OURA_CLIENT_ID && process.env.OURA_CLIENT_SECRET);
@@ -86,6 +88,7 @@ export async function ouraStatus(req: VercelRequest): Promise<OuraStatus> {
     workouts: hasWorkoutScope(t),
     sessions: hasSessionScope(t),
     refused: t?.refused ?? [],
+    granted: t?.scopes ?? null,
   };
 }
 
@@ -132,6 +135,7 @@ export async function finishConnect(req: VercelRequest, code: unknown, state: un
   }
   if (typeof code !== "string" || !code) throw new HttpError(400, "Oura didn't send a sign-in code.");
   const t = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(req) });
+  console.log(`Oura connected; granted scopes: ${t.scopes ?? "(not stated, asked for " + SCOPES + ")"}`);
   await store({ scopes: SCOPES, ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null, refused: [] });
   await syncOura(90);
 }

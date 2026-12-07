@@ -429,7 +429,6 @@ export function ReferenceSettings() {
   const [ref, setRef] = useReference();
   return (
     <div className="stack">
-      <div className="field-label">Premom reference chart</div>
       <p className="small muted">Shown next to every strip you add, so you can compare by eye. Use a screenshot from the Premom app or a photo of the chart in your box.</p>
       {ref && <img className="ref-preview" src={ref} alt="Your Premom reference chart" />}
       <div className="row wrap">

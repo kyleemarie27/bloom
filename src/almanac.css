@@ -415,3 +415,15 @@
 .en-legend i.out { background: color-mix(in srgb, var(--bone) 30%, transparent); }
 .en-legend i.in { background: var(--clay); }
 .en-week rect.out.est { fill-opacity: 0.45; }
+
+/* ---------- Settings: every section folds ---------- */
+.fold { padding-top: 0; padding-bottom: 0; }
+details.card.fold > summary { list-style: none; display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 18px 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+details.card.fold > summary::-webkit-details-marker { display: none; }
+details.card.fold > summary h2 { margin: 0; flex: 1; font-size: 20px; text-align: left; }
+.card.fold > summary h2 + * { margin-top: 0; }
+.fold-meta { font-size: 12px; color: var(--muted); }
+.fold-chev { color: var(--muted); font-size: 20px; line-height: 1; transition: transform .2s; }
+.fold[open] > summary .fold-chev { transform: rotate(90deg); }
+.fold-body { padding-bottom: 20px; }
+.settings-folds { gap: 10px; }

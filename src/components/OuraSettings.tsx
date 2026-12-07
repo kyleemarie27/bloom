@@ -2,6 +2,7 @@ import { useState } from "react";
 import { tempDeltaF } from "../../shared/units";
 import { api } from "../lib/api";
 import { useRoute, useStore } from "../lib/store";
+import { Fold } from "./Fold";
 
 /** Connect Oura: setup steps until the keys are in Vercel, then one Connect button. */
 export function OuraSettings() {
@@ -25,9 +26,13 @@ export function OuraSettings() {
     }
   };
 
+  // What Oura won't share: refused on the last sync, or left out of what it granted at sign-in.
+  const grantedList = oura?.granted?.split(/[ ,]+/) ?? null;
+  const missing = [...new Set([...(oura?.refused ?? []),
+    ...(grantedList ? (["workout", "session"] as const).filter((x) => !grantedList.includes(x)) : [])])];
+
   return (
-    <div className="card stack" id="oura">
-      <h2>Oura</h2>
+    <Fold title="Oura" id="oura">
       <p className="muted small">
         Bloom reads your nightly temperature, resting heart rate and HRV from Oura once a day. A temperature rise that holds for
         3 nights confirms you ovulated. Nothing is sent to Oura, and your tokens stay in your own database.
@@ -43,7 +48,7 @@ export function OuraSettings() {
             <li>
               Fill in any name (e.g. "Bloom"), and set the <b>Redirect URI</b> to exactly:
               <code className="copy">{oura?.redirectUri ?? "https://<your Bloom address>/api/oura/callback"}</code>
-              Tick the <b>daily</b> and <b>personal</b> scopes.
+              Tick the <b>daily</b>, <b>personal</b>, <b>workout</b> and <b>session</b> scopes.
             </li>
             <li>Copy the <b>Client ID</b> and <b>Client Secret</b> it gives you.</li>
             <li>In Vercel → your Bloom project → Settings → Environment Variables, add <code>OURA_CLIENT_ID</code> and <code>OURA_CLIENT_SECRET</code>. Add <code>CRON_SECRET</code> too (any long random string) so the daily sync runs on its own.</li>
@@ -60,8 +65,8 @@ export function OuraSettings() {
           {oura.lastError && <div className="notice warn small">Last sync didn't work: {oura.lastError}</div>}
           {(!oura.workouts || !oura.sessions || !!oura.refused?.length) && (
             <div className="notice small stack" style={{ gap: 8 }}>
-              <span>{oura.refused?.length
-                ? `Oura isn't sharing your ${listOf(oura.refused.map((r) => OURA_PART[r] ?? r))} with Bloom. Reconnect, and on Oura's screen leave every box ticked. Your nights stay as they are.`
+              <span>{missing.length
+                ? <>Oura isn't sharing your {listOf(missing.map((r) => OURA_PART[r] ?? r))} with Bloom. Usually the Bloom app you registered with Oura doesn't allow them yet: go to <b>cloud.ouraring.com/oauth/applications</b>, open Bloom, tick <b>workout</b> and <b>session</b>, save, then tap Reconnect and leave every box ticked. Your nights stay as they are.{oura.granted ? <span className="tiny muted" style={{ display: "block", marginTop: 6 }}>Oura granted: {oura.granted}</span> : null}</>
                 : `Reconnect once so Bloom can bring in your Oura ${!oura.workouts ? "workouts and " : ""}meditation sessions. Your nights stay as they are.`}</span>
               <a className="btn" href="/api/oura/connect" style={{ alignSelf: "flex-start" }}>Reconnect Oura</a>
             </div>
@@ -76,7 +81,7 @@ export function OuraSettings() {
         <a className="btn primary" href="/api/oura/connect">Connect Oura</a>
       )}
       {err && <div className="notice warn small">{err}</div>}
-    </div>
+    </Fold>
   );
 }
 

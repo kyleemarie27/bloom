@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { rateLabel } from "../../shared/body";
 import { localToday, prettyDate } from "../../shared/dates";
+import { Fold } from "./Fold";
 import {
   ACTIVITY_GOAL_LABEL, countsTowardGoal, weekProgress, WORKOUT_LABEL, type ActivityGoal, type Workout, type WorkoutType,
 } from "../../shared/workouts";
@@ -171,8 +172,7 @@ export function ActivityGoalsSettings() {
   const list = form ?? activityGoals;
   const set = (kind: ActivityGoal["kind"], patch: Partial<ActivityGoal>) => setForm(list.map((g) => (g.kind === kind ? { ...g, ...patch } : g)));
   return (
-    <div className="card stack">
-      <h2>Movement goals</h2>
+    <Fold title="Movement goals">
       <p className="muted small">Per week, Sunday to Saturday. A session counts when it's logged (here, in Oura or in Apple Health) as that type, with no minimum length. Walks add to calories burned but never tick off a goal.</p>
       {list.map((g) => (
         <div key={g.kind} className="row between" style={{ gap: 10 }}>
@@ -191,6 +191,6 @@ export function ActivityGoalsSettings() {
         setSaved(true);
         setTimeout(() => setSaved(false), 1500);
       }}>{saved ? "Saved ✓" : "Save"}</button>
-    </div>
+    </Fold>
   );
 }

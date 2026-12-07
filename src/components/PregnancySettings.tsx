@@ -4,6 +4,7 @@ import { activePregnancy, gaLabel, gestation, lmpForDueDate } from "../../shared
 import type { Pregnancy } from "../../shared/types";
 import { useStore } from "../lib/store";
 import { PositiveTestSheet } from "./PositiveTestSheet";
+import { Fold } from "./Fold";
 
 /** Settings card: start pregnancy mode, update the due date, or end it gently. */
 export function PregnancySettings() {
@@ -19,12 +20,11 @@ export function PregnancySettings() {
 
   if (!preg) {
     return (
-      <div className="card stack">
-        <h2>Pregnancy</h2>
+      <Fold title="Pregnancy">
         {endedMsg ? <div className="notice">{endedMsg}</div> : <p className="muted small">Got a positive test? Bloom switches to a week-by-week pregnancy guide, symptom tracking for your doctor, and appointment planning.</p>}
         <button className="btn primary" onClick={() => setSheet(true)}>I got a positive test</button>
         {sheet && <PositiveTestSheet onClose={() => setSheet(false)} />}
-      </div>
+      </Fold>
     );
   }
 
@@ -55,8 +55,7 @@ export function PregnancySettings() {
   };
 
   return (
-    <div className="card stack">
-      <h2>Pregnancy</h2>
+    <Fold title="Pregnancy">
       <p className="small">
         <b>{gaLabel(gestation(localToday(), preg))}</b> today · due <b>{prettyDate(preg.dueDate)}, {preg.dueDate.slice(0, 4)}</b>{" "}
         <span className="muted">(from {preg.dueDateSource === "doctor" ? "your doctor" : preg.dueDateSource === "ovulation" ? "your tracked ovulation" : "your last period"}) · positive test {prettyDate(preg.positiveTestDate)}</span>
@@ -97,6 +96,6 @@ export function PregnancySettings() {
           )}
         </div>
       </details>
-    </div>
+    </Fold>
   );
 }

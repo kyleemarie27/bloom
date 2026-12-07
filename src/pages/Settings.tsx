@@ -13,6 +13,7 @@ import { PregnancySettings } from "../components/PregnancySettings";
 import { SecuritySettings } from "../components/SecuritySettings";
 import { EvidenceLog } from "../components/EvidenceLog";
 import { useStore } from "../lib/store";
+import { Fold } from "../components/Fold";
 
 export function SettingsPage({ focus }: { focus?: string }) {
   const { settings, setSettings, reload, setAuthed, aiEnabled, role, goals } = useStore();
@@ -21,9 +22,12 @@ export function SettingsPage({ focus }: { focus?: string }) {
   const [batches, setBatches] = useState<ImportBatch[]>([]);
 
   useEffect(() => setForm(settings), [settings]);
-  // #/settings/goals (from Today's goal line) opens on the Goals card.
+  // #/settings/goals (from Today's goal line) opens that section and scrolls to it.
   useEffect(() => {
-    if (focus && goals) document.getElementById(focus)?.scrollIntoView({ block: "start" });
+    const el = focus ? document.getElementById(focus) : null;
+    if (!el) return;
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    el.scrollIntoView({ block: "start" });
   }, [focus, !!goals]);
   useEffect(() => {
     if (role === "me") api.imports().then((r) => setBatches(r.batches)).catch(() => {});
@@ -36,7 +40,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
   };
 
   return (
-    <div className="stack">
+    <div className="stack settings-folds">
       <h1>Settings</h1>
 
       {role === "partner" ? <SecuritySettings /> : <>
@@ -47,8 +51,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
 
       {aiEnabled && <MemoryCard />}
 
-      <div className="card stack">
-        <h2>Your cycle defaults</h2>
+      <Fold title="Your cycle defaults" id="cycle">
         <p className="muted small">Bloom learns these from your data. These are only used until it has enough history.</p>
         <div className="grid2">
           <label>
@@ -65,10 +68,9 @@ export function SettingsPage({ focus }: { focus?: string }) {
           </label>
         </div>
         <button className="btn primary" onClick={save}>{saved ? "Saved ✓" : "Save"}</button>
-      </div>
+      </Fold>
 
-      {!activePregnancy(settings) && <div className="card stack">
-        <h2>Trying to conceive</h2>
+      {!activePregnancy(settings) && <Fold title="Trying to conceive" id="ttc">
         <p className="muted small">Used for the "Am I on track?" timeline. Doctors suggest a check-up after 12 months of trying under 35, or 6 months at 35+.</p>
         <label>
           <div className="field-label">Started trying on</div>
@@ -101,15 +103,14 @@ export function SettingsPage({ focus }: { focus?: string }) {
           <a className="btn ghost" href="#/partner" style={{ alignSelf: "flex-start" }}>See {namesOf(settings).partner ? `${namesOf(settings).partner}'s` : "your partner's"} page →</a>
         </div>
         <button className="btn primary" onClick={save}>{saved ? "Saved ✓" : "Save"}</button>
-      </div>}
+      </Fold>}
 
       {!activePregnancy(settings) && <OuraSettings />}
       <HealthSettings />
 
-      {!activePregnancy(settings) && <div className="card stack"><ReferenceSettings /></div>}
+      {!activePregnancy(settings) && <Fold title="Premom reference chart" id="premom"><ReferenceSettings /></Fold>}
 
-      <div className="card stack">
-        <h2>Your data</h2>
+      <Fold title="Your data" id="data">
         <div className="row wrap">
           <a className="btn primary" href="#/import">Import more history</a>
           <a className="btn" href="/api/export">Download CSV</a>
@@ -139,22 +140,20 @@ export function SettingsPage({ focus }: { focus?: string }) {
             ))}
           </>
         )}
-      </div>
+      </Fold>
 
       <EvidenceLog />
 
       <SecuritySettings />
       </>}
 
-      <div className="card stack">
-        <h2>Install Bloom</h2>
+      <Fold title="Install Bloom" id="install">
         <p className="small"><b>iPhone:</b> open Bloom in Safari → Share → <i>Add to Home Screen</i>.</p>
         <p className="small"><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p>
         <p className="small"><b>Mac / PC:</b> in Chrome or Edge, click the install icon in the address bar (or menu → <i>Install Bloom</i>). It opens in its own window with a dock icon.</p>
-      </div>
+      </Fold>
 
-      <div className="card stack">
-        <h2>About</h2>
+      <Fold title="About" id="about">
         <p className="small muted">
           AI features (strip reading, your daily line, smart import) are {aiEnabled ? "on" : "off. Add ANTHROPIC_API_KEY in Vercel to turn them on"}.
           No ads, no tracking, no notifications. Your data lives in your own database.
@@ -169,7 +168,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
         >
           Log out
         </button>
-      </div>
+      </Fold>
     </div>
   );
 }

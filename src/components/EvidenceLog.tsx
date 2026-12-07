@@ -1,3 +1,4 @@
+import { Fold } from "./Fold";
 import { useState } from "react";
 import { localToday, prettyDate } from "../../shared/dates";
 import { api, type Evidence } from "../lib/api";
@@ -13,7 +14,6 @@ const SOURCE: Record<string, string> = { manual: "you", "lab-import": "a lab imp
  */
 export function EvidenceLog() {
   const { evidence, reload, refreshPrediction } = useStore();
-  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState<{ date: string; text: string }>({ date: "", text: "" });
   const [busy, setBusy] = useState(false);
@@ -41,12 +41,8 @@ export function EvidenceLog() {
   };
 
   return (
-    <div className="card stack" id="evidence">
-      <button className="row between disclosure" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <h2>Evidence log</h2>
-        <span className="cap">{evidence.length} {evidence.length === 1 ? "entry" : "entries"} · {open ? "close" : "open"}</span>
-      </button>
-      {open && (
+    <Fold title="Evidence log" id="evidence" meta={`${evidence.length} ${evidence.length === 1 ? "entry" : "entries"}`}>
+      {(
         <>
           <p className="tiny muted">Notes, events and analyses the ovulation prediction reads alongside your strips and check-ins. Fix or remove anything that's wrong; the prediction updates after.</p>
           {evidence.length === 0 && <p className="small muted">Nothing here yet. Notes you add with + Add, or from Ask, show up here.</p>}
@@ -79,6 +75,6 @@ export function EvidenceLog() {
           {err && <div className="notice warn small">{err}</div>}
         </>
       )}
-    </div>
+    </Fold>
   );
 }

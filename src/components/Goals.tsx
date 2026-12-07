@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { localToday } from "../../shared/dates";
 import { GOAL_LABEL, LIMITS, sortGoals, type Goal, type GoalMode, type GoalState } from "../../shared/goals";
 import { useStore } from "../lib/store";
+import { Fold } from "./Fold";
 
 const MODE_LABEL: Record<GoalMode, string> = {
   trying: "Trying",
@@ -117,8 +118,7 @@ export function GoalsSettings() {
   const stop = goalInfo?.hardStop && goalInfo.weightMode !== "pregnancy" ? goalInfo.hardStop : null;
 
   return (
-    <div className="card stack goals-card" id="goals">
-      <h2>Goals</h2>
+    <Fold title="Goals" id="goals" className="goals-card">
       <p className="muted small">
         Ranked: a higher goal can pause a lower one, never the reverse. Conceiving always comes first, so the cycle decides which days can be
         deficit days. Bloom works out each goal's mode every day; everything else reads from it.
@@ -205,6 +205,6 @@ export function GoalsSettings() {
       {goalInfo && <LimitsSummary s={goalInfo} />}
       {err && <div className="notice err small">{err}</div>}
       <button className="btn primary" disabled={!dirty && !saved} onClick={() => save()}>{saved ? "Saved ✓" : "Save goals"}</button>
-    </div>
+    </Fold>
   );
 }
