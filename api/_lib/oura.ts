@@ -31,8 +31,10 @@ interface Tokens {
   connectedAt: string;
   lastSync?: string | null;
   lastError?: string | null;
-  /** The scopes this sign-in asked for. Missing on sign-ins from before workouts were added. */
+  /** The scopes Oura granted this sign-in (what it asked for, if Oura didn't say). Missing on old sign-ins. */
   scopes?: string | null;
+  /** Collections Oura refused on the last sync although the nights came through: a permission left unticked. */
+  refused?: string[];
 }
 
 export interface OuraStatus {
@@ -47,6 +49,8 @@ export interface OuraStatus {
   workouts: boolean;
   /** This sign-in can read meditation and breathing sessions. False means: reconnect once. */
   sessions: boolean;
+  /** Oura is refusing these even though Bloom asked (an unticked box on Oura's screen): "workout", "session", "daily_activity". */
+  refused: string[];
 }
 
 export const ouraConfigured = () => !!(process.env.OURA_CLIENT_ID && process.env.OURA_CLIENT_SECRET);
@@ -58,8 +62,9 @@ export function redirectUri(req: VercelRequest): string {
   return `${local ? "http" : "https"}://${host}/api/oura/callback`;
 }
 
-const hasWorkoutScope = (t: Tokens | null) => !!t?.scopes?.split(" ").includes("workout");
-const hasSessionScope = (t: Tokens | null) => !!t?.scopes?.split(" ").includes("session");
+const hasScope = (t: Tokens | null, s: string) => !!t?.scopes?.split(/[ ,]+/).includes(s) && !t?.refused?.includes(s);
+const hasWorkoutScope = (t: Tokens | null) => hasScope(t, "workout");
+const hasSessionScope = (t: Tokens | null) => hasScope(t, "session");
 
 async function load(): Promise<Tokens | null> {
   const { rows } = await q<{ value: Tokens }>("SELECT value FROM settings WHERE key='oura'");
@@ -80,6 +85,7 @@ export async function ouraStatus(req: VercelRequest): Promise<OuraStatus> {
     redirectUri: redirectUri(req),
     workouts: hasWorkoutScope(t),
     sessions: hasSessionScope(t),
+    refused: t?.refused ?? [],
   };
 }
 
@@ -99,17 +105,21 @@ export async function authorizeUrl(req: VercelRequest): Promise<string> {
   return u.toString();
 }
 
-async function tokenRequest(body: Record<string, string>): Promise<Omit<Tokens, "connectedAt">> {
+async function tokenRequest(body: Record<string, string>): Promise<Pick<Tokens, "access" | "refresh" | "expiresAt" | "scopes">> {
   const res = await fetch(TOKEN, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ ...body, client_id: process.env.OURA_CLIENT_ID!, client_secret: process.env.OURA_CLIENT_SECRET! }),
   });
-  const data = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; expires_in?: number; error?: string };
+  const data = (await res.json().catch(() => ({}))) as { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string; error?: string };
   if (!res.ok || !data.access_token || !data.refresh_token) {
     throw new HttpError(502, `Oura didn't accept the sign-in (${data.error ?? res.status}).`);
   }
-  return { access: data.access_token, refresh: data.refresh_token, expiresAt: Date.now() + (data.expires_in ?? 86400) * 1000 };
+  return {
+    access: data.access_token, refresh: data.refresh_token, expiresAt: Date.now() + (data.expires_in ?? 86400) * 1000,
+    // What Oura actually granted: her consent screen can untick some. Kept as before when Oura doesn't say.
+    ...(typeof data.scope === "string" && data.scope.trim() ? { scopes: data.scope.trim() } : {}),
+  };
 }
 
 /** The end of the Oura sign-in: check the state, swap the code for tokens, then pull the last 90 nights. */
@@ -122,7 +132,7 @@ export async function finishConnect(req: VercelRequest, code: unknown, state: un
   }
   if (typeof code !== "string" || !code) throw new HttpError(400, "Oura didn't send a sign-in code.");
   const t = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(req) });
-  await store({ ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null, scopes: SCOPES });
+  await store({ scopes: SCOPES, ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null, refused: [] });
   await syncOura(90);
 }
 
@@ -243,18 +253,33 @@ export async function syncOura(days = 10): Promise<number | null> {
           [n.date, n.tempDev, n.rhr, n.hrv],
         );
       }
-      // Daily activity and sleep score, and workouts. A failure here never loses the nights above.
-      try {
+      // Daily activity and sleep score, workouts and sessions, each on its own: the nights above worked, so a
+      // refusal here (401) is a permission she left unticked on Oura's screen, not a sign-out. Note it, so
+      // Settings can say which, and keep going with the rest.
+      const refused = new Set(t.refused ?? []);
+      const wasRefused = new Set(refused);
+      const part = async (name: string, fn: () => Promise<void>) => {
+        try {
+          await fn();
+          refused.delete(name);
+        } catch (e) {
+          if (e instanceof HttpError && e.status === 409) refused.add(name);
+          console.error(`Oura ${name} skipped: ${(e as Error).message}`);
+        }
+      };
+      // Coming back after a refusal: reach back 90 days so nothing from the gap is missed.
+      const from = (name: string) => (wasRefused.has(name) ? addDays(end, -Math.max(days, 90)) : start);
+      await part("daily_activity", async () => {
         const [activity, dailySleep] = await Promise.all([
-          get<Activity>(t.access, "daily_activity", start, addDays(end, 1)),
-          get<DailySleep>(t.access, "daily_sleep", start, addDays(end, 1)),
+          get<Activity>(t.access, "daily_activity", from("daily_activity"), addDays(end, 1)),
+          get<DailySleep>(t.access, "daily_sleep", from("daily_activity"), addDays(end, 1)),
         ]);
-        const days = new Map<string, { steps: number | null; kcal: number | null; score: number | null; goal: number | null }>();
-        const day = (d: string) => days.get(d) ?? days.set(d, { steps: null, kcal: null, score: null, goal: null }).get(d)!;
+        const byDay = new Map<string, { steps: number | null; kcal: number | null; score: number | null; goal: number | null }>();
+        const day = (d: string) => byDay.get(d) ?? byDay.set(d, { steps: null, kcal: null, score: null, goal: null }).get(d)!;
         // Her Oura move goal (active calories) rides along with each day's activity.
         for (const a of activity) Object.assign(day(a.day), { steps: a.steps ?? null, kcal: a.active_calories ?? null, goal: a.target_calories ?? null });
         for (const z of dailySleep) day(z.day).score = z.score ?? null;
-        for (const [d, v] of days) {
+        for (const [d, v] of byDay) {
           await q(
             `INSERT INTO wearable_days (date, steps, active_kcal, sleep_score, active_target_kcal, source, updated_at) VALUES ($1,$2,$3,$4,$5,'oura',now())
              ON CONFLICT (date) DO UPDATE SET steps=COALESCE($2, wearable_days.steps), active_kcal=COALESCE($3, wearable_days.active_kcal),
@@ -263,19 +288,21 @@ export async function syncOura(days = 10): Promise<number | null> {
             [d, v.steps, v.kcal, v.score, v.goal],
           );
         }
-        if (hasWorkoutScope(t)) {
-          for (const w of await get<OuraWorkout>(t.access, "workout", start, addDays(end, 1))) await saveWorkout(fromOuraWorkout(w));
-        }
-        if (hasSessionScope(t)) {
-          for (const x of await get<OuraSession>(t.access, "session", start, addDays(end, 1))) {
+      });
+      if (t.scopes?.split(/[ ,]+/).includes("workout")) {
+        await part("workout", async () => {
+          for (const w of await get<OuraWorkout>(t.access, "workout", from("workout"), addDays(end, 1))) await saveWorkout(fromOuraWorkout(w));
+        });
+      }
+      if (t.scopes?.split(/[ ,]+/).includes("session")) {
+        await part("session", async () => {
+          for (const x of await get<OuraSession>(t.access, "session", from("session"), addDays(end, 1))) {
             const tag = fromOuraSession(x);
             if (tag) await saveTag(tag);
           }
-        }
-      } catch (e) {
-        console.error(`Oura activity/workouts skipped: ${(e as Error).message}`);
+        });
       }
-      await store({ ...((await load()) ?? t), lastSync: new Date().toISOString(), lastError: null });
+      await store({ ...((await load()) ?? t), refused: [...refused], lastSync: new Date().toISOString(), lastError: null });
       return nights.length;
     } catch (e) {
       const cur = await load();

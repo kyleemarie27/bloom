@@ -58,9 +58,11 @@ export function OuraSettings() {
             {last && ` Last night: ${tempDeltaF(last.tempDev!, 2)}${last.rhr ? `, resting HR ${last.rhr}` : ""}${last.hrv ? `, HRV ${Math.round(last.hrv)}` : ""}.`}
           </p>
           {oura.lastError && <div className="notice warn small">Last sync didn't work: {oura.lastError}</div>}
-          {(!oura.workouts || !oura.sessions) && (
+          {(!oura.workouts || !oura.sessions || !!oura.refused?.length) && (
             <div className="notice small stack" style={{ gap: 8 }}>
-              <span>Reconnect once so Bloom can bring in your Oura {!oura.workouts ? "workouts and " : ""}meditation sessions. Your nights stay as they are.</span>
+              <span>{oura.refused?.length
+                ? `Oura isn't sharing your ${listOf(oura.refused.map((r) => OURA_PART[r] ?? r))} with Bloom. Reconnect, and on Oura's screen leave every box ticked. Your nights stay as they are.`
+                : `Reconnect once so Bloom can bring in your Oura ${!oura.workouts ? "workouts and " : ""}meditation sessions. Your nights stay as they are.`}</span>
               <a className="btn" href="/api/oura/connect" style={{ alignSelf: "flex-start" }}>Reconnect Oura</a>
             </div>
           )}
@@ -77,3 +79,6 @@ export function OuraSettings() {
     </div>
   );
 }
+
+const OURA_PART: Record<string, string> = { workout: "workouts", session: "meditation sessions", daily_activity: "steps and activity" };
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);

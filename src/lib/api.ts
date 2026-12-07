@@ -92,6 +92,8 @@ export interface OuraStatus {
   workouts?: boolean;
   /** This sign-in can read meditation sessions (false: reconnect once). */
   sessions?: boolean;
+  /** Oura refused these on the last sync though Bloom asked: a box left unticked on Oura's screen. */
+  refused?: string[];
 }
 
 export interface LhReading {
