@@ -42,6 +42,8 @@ interface Tokens {
   refused?: string[];
   /** Parts that have had their first 90-day pull; any other part reaches back 90 days on its next sync. */
   filled?: string[];
+  /** What the last sync got back from Oura, per part ("workouts": 4), so Settings can show it. */
+  counts?: Record<string, number> | null;
 }
 
 export interface OuraStatus {
@@ -60,6 +62,8 @@ export interface OuraStatus {
   refused: string[];
   /** The scopes Oura granted at the last sign-in. */
   granted: string | null;
+  /** What the last sync got back from Oura, per part. */
+  counts: Record<string, number> | null;
 }
 
 export const ouraConfigured = () => !!(process.env.OURA_CLIENT_ID && process.env.OURA_CLIENT_SECRET);
@@ -100,6 +104,7 @@ export async function ouraStatus(req: VercelRequest): Promise<OuraStatus> {
     sessions: hasSessionScope(t),
     refused: t?.refused ?? [],
     granted: t?.scopes && t.scopes !== "*" ? scopeList(t.scopes).join(" ") : null,
+    counts: t?.counts ?? null,
   };
 }
 
@@ -286,6 +291,7 @@ export async function syncOura(days = 10): Promise<number | null> {
       // Settings can say which, and keep going with the rest.
       const refused = new Set(t.refused ?? []);
       const filled = new Set(t.filled ?? []);
+      const counts: Record<string, number> = { nights: nights.length };
       const part = async (name: string, fn: () => Promise<void>) => {
         try {
           await fn();
@@ -308,6 +314,7 @@ export async function syncOura(days = 10): Promise<number | null> {
         // Her Oura move goal (active calories) rides along with each day's activity.
         for (const a of activity) Object.assign(day(a.day), { steps: a.steps ?? null, kcal: a.active_calories ?? null, goal: a.target_calories ?? null });
         for (const z of dailySleep) day(z.day).score = z.score ?? null;
+        counts.activityDays = activity.length;
         for (const [d, v] of byDay) {
           await q(
             `INSERT INTO wearable_days (date, steps, active_kcal, sleep_score, active_target_kcal, source, updated_at) VALUES ($1,$2,$3,$4,$5,'oura',now())
@@ -320,12 +327,16 @@ export async function syncOura(days = 10): Promise<number | null> {
       });
       if (granted(t, "workout")) {
         await part("workout", async () => {
-          for (const w of await get<OuraWorkout>(t.access, "workout", from("workout"), addDays(end, 1))) await saveWorkout(fromOuraWorkout(w));
+          const list = await get<OuraWorkout>(t.access, "workout", from("workout"), addDays(end, 1));
+          counts.workouts = list.length;
+          for (const w of list) await saveWorkout(fromOuraWorkout(w));
         });
       }
       if (granted(t, "session")) {
         await part("session", async () => {
-          for (const x of await get<OuraSession>(t.access, "session", from("session"), addDays(end, 1))) {
+          const list = await get<OuraSession>(t.access, "session", from("session"), addDays(end, 1));
+          counts.sessions = list.length;
+          for (const x of list) {
             const tag = fromOuraSession(x);
             if (tag) await saveTag(tag);
           }
@@ -333,7 +344,9 @@ export async function syncOura(days = 10): Promise<number | null> {
       }
       if (granted(t, "tag")) {
         await part("tag", async () => {
-          for (const x of await get<OuraTag>(t.access, "enhanced_tag", from("tag"), addDays(end, 1))) {
+          const list = await get<OuraTag>(t.access, "enhanced_tag", from("tag"), addDays(end, 1));
+          counts.tags = list.length;
+          for (const x of list) {
             const tag = fromOuraTag(x);
             if (tag) await saveTag(tag);
           }
@@ -350,6 +363,7 @@ export async function syncOura(days = 10): Promise<number | null> {
             get<DailyStress>(t.access, "daily_stress", from("stress"), addDays(end, 1)),
             get<Resilience>(t.access, "daily_resilience", from("stress"), addDays(end, 1)),
           ]);
+          counts.stressDays = stress.length;
           // Oura gives seconds; Bloom keeps minutes.
           await put("stress_high_min", stress.map((x) => ({ day: x.day, v: x.stress_high == null ? null : Math.round(x.stress_high / 60) })));
           await put("recovery_high_min", stress.map((x) => ({ day: x.day, v: x.recovery_high == null ? null : Math.round(x.recovery_high / 60) })));
@@ -363,11 +377,13 @@ export async function syncOura(days = 10): Promise<number | null> {
             get<CardioAge>(t.access, "daily_cardiovascular_age", from("heart_health"), addDays(end, 1)),
             get<Vo2>(t.access, "vO2_max", from("heart_health"), addDays(end, 1)),
           ]);
+          counts.heartDays = cardio.length + vo2.length;
           await put("vascular_age", cardio.map((x) => ({ day: x.day, v: x.vascular_age })));
           await put("vo2_max", vo2.map((x) => ({ day: x.day, v: x.vo2_max })));
         });
       }
-      await store({ ...((await load()) ?? t), refused: [...refused], filled: [...filled], lastSync: new Date().toISOString(), lastError: null });
+      console.log(`Oura sync: ${JSON.stringify(counts)}; refused: ${[...refused].join(",") || "none"}; scopes: ${t.scopes ?? "(none)"}`);
+      await store({ ...((await load()) ?? t), refused: [...refused], filled: [...filled], counts, lastSync: new Date().toISOString(), lastError: null });
       return nights.length;
     } catch (e) {
       const cur = await load();

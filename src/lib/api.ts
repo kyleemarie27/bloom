@@ -96,6 +96,8 @@ export interface OuraStatus {
   refused?: string[];
   /** The scopes Oura granted at the last sign-in, as Oura wrote them. */
   granted?: string | null;
+  /** What the last sync got back from Oura, per part. */
+  counts?: Record<string, number> | null;
 }
 
 export interface LhReading {

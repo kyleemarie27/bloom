@@ -62,6 +62,10 @@ export function OuraSettings() {
             {oura.lastSync ? `Last synced ${new Date(oura.lastSync).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "Not synced yet."}
             {last && ` Last night: ${tempDeltaF(last.tempDev!, 2)}${last.rhr ? `, resting HR ${last.rhr}` : ""}${last.hrv ? `, HRV ${Math.round(last.hrv)}` : ""}.`}
           </p>
+          {oura.counts && <p className="tiny muted">Last sync, from Oura: {countLine(oura.counts)}.</p>}
+          {oura.counts?.workouts === 0 && (
+            <p className="tiny muted">Oura sent no workouts, so there's nothing for Bloom to add yet. Bloom only gets workouts that show in the Oura app's activity list, so check they're there, then tap Sync now.</p>
+          )}
           {oura.lastError && <div className="notice warn small">Last sync didn't work: {oura.lastError}</div>}
           {(!oura.workouts || !oura.sessions || missing.length > 0) && (
             <div className="notice small stack" style={{ gap: 8 }}>
@@ -84,6 +88,13 @@ export function OuraSettings() {
     </Fold>
   );
 }
+
+const COUNT_LABEL: [string, string, string][] = [
+  ["workouts", "workout", "workouts"], ["tags", "tag", "tags"], ["sessions", "session", "sessions"],
+  ["stressDays", "day of stress", "days of stress"], ["heartDays", "heart health reading", "heart health readings"], ["nights", "night", "nights"],
+];
+const countLine = (c: Record<string, number>) =>
+  COUNT_LABEL.filter(([k]) => typeof c[k] === "number").map(([k, one, many]) => `${c[k]} ${c[k] === 1 ? one : many}`).join(", ");
 
 const OURA_PART: Record<string, string> = {
   workout: "workouts", session: "meditation sessions", daily_activity: "steps and activity", tag: "tags", stress: "stress and resilience", heart_health: "heart health",

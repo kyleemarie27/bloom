@@ -134,3 +134,14 @@ describe("Oura's granted scopes", () => {
     expect(Date.parse(next) - Date.parse(first)).toBe(80 * 86_400_000);
   });
 });
+
+describe("each sync", () => {
+  it("keeps what Oura sent, so Settings can say when Oura had no workouts", async () => {
+    const { syncOura, ouraStatus } = await import("../api/_lib/oura");
+    stored.scopes = "extapi:personal extapi:daily extapi:workout extapi:tag";
+    refuse = new Set();
+    await syncOura(10);
+    const { counts } = await ouraStatus({ headers: { host: "b" } } as any);
+    expect(counts).toMatchObject({ nights: 1, workouts: 1, tags: 0 });
+  });
+});
