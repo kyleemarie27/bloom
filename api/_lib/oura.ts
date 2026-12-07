@@ -40,6 +40,8 @@ interface Tokens {
   scopes?: string | null;
   /** Collections Oura refused on the last sync although the nights came through: a permission left unticked. */
   refused?: string[];
+  /** Parts that have had their first 90-day pull; any other part reaches back 90 days on its next sync. */
+  filled?: string[];
 }
 
 export interface OuraStatus {
@@ -70,7 +72,9 @@ export function redirectUri(req: VercelRequest): string {
 }
 
 /** "*" means: whatever her Oura app allows; a refusal on a sync then says what it doesn't. */
-const granted = (t: Tokens | null, s: string) => t?.scopes === "*" || !!t?.scopes?.split(/[ ,]+/).includes(s);
+/** Oura writes granted scopes as "extapi:workout extapi:tag ...": compare the bare names. */
+export const scopeList = (scopes: string | null | undefined) => (scopes ?? "").split(/[ ,]+/).filter(Boolean).map((x) => x.replace(/^.*:/, "").toLowerCase());
+const granted = (t: Tokens | null, s: string) => t?.scopes === "*" || scopeList(t?.scopes).includes(s);
 const hasScope = (t: Tokens | null, s: string) => granted(t, s) && !t?.refused?.includes(s);
 const hasWorkoutScope = (t: Tokens | null) => hasScope(t, "workout");
 const hasSessionScope = (t: Tokens | null) => hasScope(t, "session");
@@ -95,7 +99,7 @@ export async function ouraStatus(req: VercelRequest): Promise<OuraStatus> {
     workouts: hasWorkoutScope(t),
     sessions: hasSessionScope(t),
     refused: t?.refused ?? [],
-    granted: t?.scopes && t.scopes !== "*" ? t.scopes : null,
+    granted: t?.scopes && t.scopes !== "*" ? scopeList(t.scopes).join(" ") : null,
   };
 }
 
@@ -142,7 +146,7 @@ export async function finishConnect(req: VercelRequest, code: unknown, state: un
   if (typeof code !== "string" || !code) throw new HttpError(400, "Oura didn't send a sign-in code.");
   const t = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri(req) });
   console.log(`Oura connected; granted scopes: ${t.scopes ?? "(not stated)"}`);
-  await store({ scopes: SCOPES, ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null, refused: [] });
+  await store({ scopes: SCOPES, ...t, connectedAt: new Date().toISOString(), lastSync: null, lastError: null, refused: [], filled: [] });
   await syncOura(90);
 }
 
@@ -281,18 +285,19 @@ export async function syncOura(days = 10): Promise<number | null> {
       // refusal here (401) is a permission she left unticked on Oura's screen, not a sign-out. Note it, so
       // Settings can say which, and keep going with the rest.
       const refused = new Set(t.refused ?? []);
-      const wasRefused = new Set(refused);
+      const filled = new Set(t.filled ?? []);
       const part = async (name: string, fn: () => Promise<void>) => {
         try {
           await fn();
           refused.delete(name);
+          filled.add(name);
         } catch (e) {
           if (e instanceof HttpError && e.status === 409) refused.add(name);
           console.error(`Oura ${name} skipped: ${(e as Error).message}`);
         }
       };
-      // Coming back after a refusal: reach back 90 days so nothing from the gap is missed.
-      const from = (name: string) => (wasRefused.has(name) ? addDays(end, -Math.max(days, 90)) : start);
+      // A part's first good sync (new, or back after a refusal) reaches back 90 days so nothing is missed.
+      const from = (name: string) => (filled.has(name) ? start : addDays(end, -Math.max(days, 90)));
       await part("daily_activity", async () => {
         const [activity, dailySleep] = await Promise.all([
           get<Activity>(t.access, "daily_activity", from("daily_activity"), addDays(end, 1)),
@@ -362,7 +367,7 @@ export async function syncOura(days = 10): Promise<number | null> {
           await put("vo2_max", vo2.map((x) => ({ day: x.day, v: x.vo2_max })));
         });
       }
-      await store({ ...((await load()) ?? t), refused: [...refused], lastSync: new Date().toISOString(), lastError: null });
+      await store({ ...((await load()) ?? t), refused: [...refused], filled: [...filled], lastSync: new Date().toISOString(), lastError: null });
       return nights.length;
     } catch (e) {
       const cur = await load();

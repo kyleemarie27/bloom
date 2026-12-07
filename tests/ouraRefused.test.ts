@@ -111,3 +111,26 @@ describe("a new sign-in", () => {
     expect(stored.refused).toEqual(["heart_health"]);
   });
 });
+
+describe("Oura's granted scopes", () => {
+  it("are read without Oura's extapi: prefix", async () => {
+    const { syncOura, scopeList, ouraStatus } = await import("../api/_lib/oura");
+    expect(scopeList("extapi:personal extapi:daily extapi:workout")).toEqual(["personal", "daily", "workout"]);
+    stored.scopes = "extapi:personal extapi:daily extapi:workout extapi:session extapi:tag extapi:stress extapi:heart_health";
+    refuse = new Set();
+    await syncOura(10);
+    expect(asked.map((a) => a.path)).toEqual(expect.arrayContaining(["workout", "session", "enhanced_tag", "daily_stress", "vO2_max"]));
+    expect(saved).toHaveLength(1);
+    expect((await ouraStatus({ headers: { host: "b" } } as any)).workouts).toBe(true);
+  });
+  it("pull 90 days the first time a part syncs, then only recent days", async () => {
+    const { syncOura } = await import("../api/_lib/oura");
+    refuse = new Set();
+    await syncOura(10);
+    const first = asked.find((a) => a.path === "workout")!.start;
+    asked.length = 0;
+    await syncOura(10);
+    const next = asked.find((a) => a.path === "workout")!.start;
+    expect(Date.parse(next) - Date.parse(first)).toBe(80 * 86_400_000);
+  });
+});

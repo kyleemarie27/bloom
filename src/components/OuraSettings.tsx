@@ -27,7 +27,7 @@ export function OuraSettings() {
   };
 
   // What Oura won't share: refused on the last sync, or left out of what it granted at sign-in.
-  const grantedList = oura?.granted?.split(/[ ,]+/) ?? null;
+  const grantedList = oura?.granted?.split(/[ ,]+/).map((x) => x.replace(/^.*:/, "")) ?? null;
   const missing = [...new Set([...(oura?.refused ?? []),
     ...(grantedList ? (["workout", "session", "tag", "stress", "heart_health"] as const).filter((x) => !grantedList.includes(x)) : [])])];
 
