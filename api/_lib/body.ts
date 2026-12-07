@@ -169,6 +169,10 @@ export async function healthImport(req: VercelRequest) {
   method(req, "POST");
   const given = String(req.headers.authorization ?? "").match(/^Bearer\s+(\S{20,200})$/)?.[1];
   const k = await loadHealthKey();
+  if (!given || !k || !timingSafeEqual(sha256(given), Buffer.from(k.hash, "hex"))) {
+    // Never the key itself: only which part was wrong, so a phone that can't get in shows in the logs.
+    console.warn(`Health import refused: ${!k ? "no key made in Bloom" : !req.headers.authorization ? "no Authorization header" : !given ? "Authorization isn't \"Bearer <key>\"" : "key doesn't match the newest one"}`);
+  }
   if (!given || !k || !timingSafeEqual(sha256(given), Buffer.from(k.hash, "hex"))) throw new HttpError(401, "That import key isn't right. Make a new one in Bloom → Settings → Apple Health.");
   let body = req.body;
   if (typeof body === "string") {
@@ -179,6 +183,7 @@ export async function healthImport(req: VercelRequest) {
     }
   }
   const { workouts, tags, skipped } = readHealthImport(body);
+  console.log(`Health import: ${workouts.length} workouts, ${tags.length} meditations${skipped.length ? `; skipped: ${skipped.join(" | ").slice(0, 300)}` : ""}`);
   let added = 0, merged = 0;
   for (const w of workouts) {
     const r = await saveWorkout(w);
