@@ -27,9 +27,22 @@ export interface HealthImport {
 const MAX_ITEMS = 200;
 
 /** Parse a timestamp, accepting "2026-12-05 07:02:00 -0800" as well as ISO 8601. */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 export function parseHealthTime(v: unknown): { day: string; ms: number } | null {
   if (typeof v !== "string") return null;
-  const s = v.trim();
+  const s = v.replace(/[\u202f\u00a0]/g, " ").trim();
+  // A Shortcut that drops a date straight into the body sends it as written on the phone: "Dec 7, 2026 at 7:05 PM".
+  // No zone comes with it, so the time is read as UTC; the day, which is what Bloom files it under, is hers.
+  const t = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2}), (\d{4})(?:,| at) (\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AP]M)?$/i);
+  if (t) {
+    const mon = MONTHS.indexOf(t[1].slice(0, 3).toLowerCase());
+    if (mon < 0) return null;
+    let h = Number(t[4]) % (t[7] ? 12 : 24);
+    if (t[7]?.toUpperCase() === "PM") h += 12;
+    const day = `${t[3]}-${String(mon + 1).padStart(2, "0")}-${t[2].padStart(2, "0")}`;
+    const ms = Date.UTC(Number(t[3]), mon, Number(t[2]), h, Number(t[5]), Number(t[6] ?? 0));
+    return Number.isFinite(ms) ? { day, ms } : null;
+  }
   const m = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)\s*(Z|[+-]\d{2}:?\d{2})?$/);
   if (!m) return null;
   const zone = !m[3] ? "" : m[3] === "Z" ? "Z" : m[3].includes(":") ? m[3] : `${m[3].slice(0, 3)}:${m[3].slice(3)}`;

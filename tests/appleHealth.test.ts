@@ -6,7 +6,7 @@ describe("Apple Health workouts", () => {
   it("reads the phone's local day, not UTC's", () => {
     expect(parseHealthTime("2026-12-05T21:30:00-08:00")).toMatchObject({ day: "2026-12-05", ms: Date.parse("2026-12-06T05:30:00Z") });
     expect(parseHealthTime("2026-12-05 21:30:00 -0800")?.ms).toBe(Date.parse("2026-12-06T05:30:00Z"));
-    expect(parseHealthTime("Dec 5, 2026 at 9:30 PM")).toBeNull();
+    expect(parseHealthTime("Dec 5, 2026 at 9:30 PM")?.day).toBe("2026-12-05");
   });
 
   it("turns a Ladder session from the Shortcut into a strength workout", () => {
@@ -71,5 +71,15 @@ describe("Health Auto Export", () => {
     expect(r.tags).toHaveLength(1);
     expect(r.workouts).toHaveLength(0);
     expect(r.skipped).toEqual([]);
+  });
+});
+
+describe("a Shortcut that sends dates as the phone writes them", () => {
+  it("files the session on the right day with its minutes", async () => {
+    const { readHealthImport, parseHealthTime } = await import("../shared/appleHealth");
+    expect(parseHealthTime("Dec 7, 2026 at 7:05 PM")?.day).toBe("2026-12-07");
+    expect(parseHealthTime("December 31, 2026 at 12:10 AM")?.day).toBe("2026-12-31");
+    const r = readHealthImport({ type: "Mindful", start: "Dec 7, 2026 at 7:00 AM", end: "Dec 7, 2026 at 7:20 AM" });
+    expect(r.tags).toEqual([expect.objectContaining({ date: "2026-12-07", name: "Meditation", amount: 20 })]);
   });
 });
