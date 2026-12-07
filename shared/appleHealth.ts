@@ -9,7 +9,8 @@ import type { Tag } from "./tags.js";
  *   one workout                    {type, start, end?, minutes?, kcal?, id?}
  *   a list                         {workouts: [...]}  or  [...]
  *   Health Auto Export's format    {data: {workouts: [{id, name, start, end, duration (s), activeEnergyBurned: {qty, units}}]}}
- *   mindful minutes                {mindful: [{start, end?, minutes?}]}, or any item named "Mindful", "Meditation" or "Breathe"
+ *   mindful minutes                {mindful: [{start, end?, minutes?}]}, or any item named "Mindful", "Meditation" or "Breathe",
+ *                                  or Health Auto Export's {data: {metrics: [{name: "mindful_minutes", data: [{date, qty}]}]}}
  *
  * Dates: ISO 8601 ("2026-12-05T07:02:00-08:00", which the Shortcut's Format Date → ISO 8601 gives) or
  * Health Auto Export's "2026-12-05 07:02:00 -0800". The day is read from the text as written, so it's
@@ -103,10 +104,16 @@ export function readHealthImport(body: unknown): HealthImport {
     ? b
     : Array.isArray(b?.workouts) ? b.workouts
     : Array.isArray(b?.data?.workouts) ? b.data.workouts
-    : b && typeof b === "object" ? [b]
+    : b && typeof b === "object" && !(b as any).data ? [b]
     : [];
   const out: HealthImport = { workouts: [], tags: [], skipped: [] };
   const mindful: unknown[] = Array.isArray((b as any)?.mindful) ? (b as any).mindful : [];
+  // Health Auto Export sends mindful minutes as a metric: {data: {metrics: [{name: "mindful_minutes", data: [{date, qty}]}]}}.
+  const metrics: unknown[] = Array.isArray((b as any)?.data?.metrics) ? (b as any).data.metrics : [];
+  for (const m of metrics as Record<string, any>[]) {
+    if (!/mindful/i.test(String(m?.name ?? "")) || !Array.isArray(m?.data)) continue;
+    for (const p of m.data.slice(0, MAX_ITEMS)) mindful.push({ start: p?.date ?? p?.start ?? p?.startDate, end: p?.end ?? p?.endDate, minutes: p?.qty });
+  }
   for (const item of mindful.slice(0, MAX_ITEMS)) {
     const t = fromMindful(item);
     if (typeof t === "string") out.skipped.push(t);

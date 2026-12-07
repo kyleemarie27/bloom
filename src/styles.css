@@ -1065,3 +1065,5 @@ textarea { font-family: var(--serif); font-size: 18px; line-height: 1.5; }
 
 /* Her initial, top right of Today: the way into Settings. */
 .settings-btn.initials { font-family: var(--serif); font-size: 18px; font-weight: 400; color: var(--brand); border: 1px solid var(--line); background: var(--surface); }
+details.sub-fold > summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
+details.sub-fold[open] > summary { color: var(--ink); }

@@ -53,3 +53,23 @@ describe("Waking Up sessions sent by the Shortcut", () => {
     expect(r.tags).toEqual([expect.objectContaining({ date: "2026-12-07", name: "Meditation", amount: 20, source: "health" })]);
   });
 });
+
+describe("Health Auto Export", () => {
+  it("sends Waking Up's mindful minutes as a metric, and workouts alongside", async () => {
+    const { readHealthImport } = await import("../shared/appleHealth");
+    const r = readHealthImport({ data: {
+      metrics: [{ name: "mindful_minutes", units: "min", data: [{ date: "2026-12-07 07:00:00 -0800", qty: 15 }] }, { name: "step_count", data: [{ date: "2026-12-07 00:00:00 -0800", qty: 9000 }] }],
+      workouts: [{ id: "x1", name: "Stair Stepper", start: "2026-12-06 08:00:00 -0800", end: "2026-12-06 08:30:00 -0800" }],
+    } });
+    expect(r.tags).toEqual([expect.objectContaining({ date: "2026-12-07", name: "Meditation", amount: 15 })]);
+    expect(r.workouts).toEqual([expect.objectContaining({ date: "2026-12-06", type: "cardio", minutes: 30 })]);
+    expect(r.skipped).toEqual([]);
+  });
+  it("is fine with metrics only", async () => {
+    const { readHealthImport } = await import("../shared/appleHealth");
+    const r = readHealthImport({ data: { metrics: [{ name: "mindful_minutes", data: [{ date: "2026-12-07 21:00:00 -0800", qty: 10 }] }] } });
+    expect(r.tags).toHaveLength(1);
+    expect(r.workouts).toHaveLength(0);
+    expect(r.skipped).toEqual([]);
+  });
+});
