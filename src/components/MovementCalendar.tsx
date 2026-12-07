@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { useStore } from "../lib/store";
 import type { Tag } from "../../shared/tags";
 import { WorkoutSheet } from "./Body";
+import { Fold } from "./Fold";
 
 /**
  * Three colors, nothing more: strength, yoga, and cardio (a hike, run, stairs, bike: anything but a walk).
@@ -17,6 +18,10 @@ const KINDS: Kind[] = ["strength", "yoga", "cardio"];
 const KIND_COLOR: Record<Kind, string> = { strength: "var(--brand)", yoga: "var(--accent)", cardio: "#d6b47c" };
 const KIND_LABEL: Record<Kind, string> = { strength: "Strength", yoga: "Yoga", cardio: "Cardio" };
 const meditated = (t: Tag) => t.name === "Meditation";
+
+/** The folded day's note: "2 workouts · meditated", or "Nothing logged". */
+const dayMeta = (workouts: number, calm: number) =>
+  [workouts && `${workouts} ${workouts === 1 ? "workout" : "workouts"}`, calm && "meditated"].filter(Boolean).join(" · ") || "Nothing logged";
 
 /** A filled circle, split in slices when a day had more than one kind. */
 function fill(kinds: Kind[]): string | undefined {
@@ -37,7 +42,9 @@ export function MovementCalendar({ cursor }: { cursor: string }) {
   const [logging, setLogging] = useState(false);
   const first = parseISO(cursor);
   const gridStart = addDays(cursor, -first.getUTCDay());
-  const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
+  // Only the weeks the month needs, so the key sits right under the last row.
+  const inMonth = parseISO(addDays(addDays(cursor, 32).slice(0, 8) + "01", -1)).getUTCDate();
+  const days = Array.from({ length: Math.ceil((first.getUTCDay() + inMonth) / 7) * 7 }, (_, i) => addDays(gridStart, i));
   const byDate = useMemo(() => {
     const m = new Map<string, Workout[]>();
     for (const w of workouts) m.set(w.date, [...(m.get(w.date) ?? []), w]);
@@ -50,19 +57,12 @@ export function MovementCalendar({ cursor }: { cursor: string }) {
   }, [tags]);
   const month = cursor.slice(0, 7);
   const counts = KINDS.map((k) => ({ k, n: [...byDate].filter(([d, ws]) => d.slice(0, 7) === month && ws.some((w) => KIND_OF(w.type) === k)).length }));
-  // "Days moved" counts the colored circles: a walk alone doesn't make one.
-  const active = [...byDate].filter(([d, ws]) => d.slice(0, 7) === month && ws.some((w) => KIND_OF(w.type))).length;
   const calmDays = [...calm.keys()].filter((d) => d.slice(0, 7) === month).length;
   const sessions = sel ? calm.get(sel) ?? [] : [];
   const selected = sel ? byDate.get(sel) ?? [] : [];
 
   return (
     <div className="stack">
-      <div className="mcal-sum">
-        <span><b>{active}</b> {active === 1 ? "day" : "days"} moved</span>
-        {counts.map(({ k, n }) => <span key={k}><i style={{ background: KIND_COLOR[k] }} />{KIND_LABEL[k]} <b>{n}</b></span>)}
-        <span><span className="mc-star-key">★</span>Meditation <b>{calmDays}</b></span>
-      </div>
       <div className="mcal">
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} className="dow">{d}</div>)}
         {days.map((d) => {
@@ -73,20 +73,19 @@ export function MovementCalendar({ cursor }: { cursor: string }) {
           return (
             <button key={d} onClick={() => setSel(d)} aria-label={`${prettyDate(d, true)}: ${[...kinds.map((k) => KIND_LABEL[k]), ...(star ? ["meditation"] : [])].join(", ") || "nothing logged"}`}
               className={[d.slice(0, 7) !== month && "out", d === today && "today", d === sel && "sel", bg && "done", star && "calm"].filter(Boolean).join(" ")}>
-              <span className="mc" style={bg ? { background: bg } : undefined}>
-                <span className="mc-n">{parseISO(d).getUTCDate()}</span>
-                {star && <span className="mc-star" aria-hidden>★</span>}
-              </span>
+              {/* A meditation day shows the star where the date was. */}
+              <span className="mc" style={bg ? { background: bg } : undefined}>{star ? "★" : parseISO(d).getUTCDate()}</span>
             </button>
           );
         })}
       </div>
+      <div className="mcal-sum">
+        {counts.map(({ k, n }) => <span key={k}><i style={{ background: KIND_COLOR[k] }} />{KIND_LABEL[k]} <b>{n}</b></span>)}
+        <span><span className="mc-star-key">★</span>Meditation <b>{calmDays}</b></span>
+      </div>
       {sel && (
-        <div className="card stack">
-          <div className="row between">
-            <h2>{prettyDate(sel, true)}</h2>
-            {sel <= today && <button className="btn" onClick={() => setLogging(true)}>＋ Log</button>}
-          </div>
+        <Fold key={sel} title={prettyDate(sel, true)} meta={dayMeta(selected.length, sessions.length)}>
+          {sel <= today && <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => setLogging(true)}>＋ Log</button>}
           {selected.length === 0 && sessions.length === 0 && <p className="muted small">Nothing logged.</p>}
           {sessions.map((t, i) => (
             <div key={`m${t.id ?? i}`} className="row small">
@@ -109,7 +108,7 @@ export function MovementCalendar({ cursor }: { cursor: string }) {
             </div>
           ))}
           {logging && <WorkoutSheet date={sel} onClose={() => setLogging(false)} />}
-        </div>
+        </Fold>
       )}
     </div>
   );
