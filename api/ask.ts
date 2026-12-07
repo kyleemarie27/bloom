@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { method, requireRole, route } from "./_lib/auth.js";
+import { getSession, method, requireRole, route } from "./_lib/auth.js";
+import { ASK_TOOLS, runAskTool, ToolInputError } from "./_lib/askTools.js";
 import { apiKey, askJson, fakeAi, MODEL, requireClaude, US_ENGLISH } from "./_lib/claude.js";
 import { HttpError } from "./_lib/db.js";
 import { factsPrompt, loadFacts, saveFacts, type Fact } from "./_lib/memory.js";
@@ -23,6 +24,11 @@ Her body and habits ("bodyAndHabits" in the data, when present): today's food ag
 - Use Bloom's numbers as given: targets, floors and the need come from the app's rules; explain them, never set new ones. Conceiving always comes first; never suggest a bigger deficit than the plan, and never praise losing faster.
 - A food log with "completeLog": false is probably missing meals: say so rather than reading it as eating little.
 - Patterns are associations, not proof; say "on days with X, your Y tends to..."`;
+
+/** Only for the main account: what the look-up tools are for. */
+const TOOLS_PROMPT = `
+
+Looking things up: the snapshot above is a summary (the last 14 days in detail, recent cycles, recent labs). You can also read everything she has ever logged with your tools: get_days for any dates (food item by item, Oura, labels, workouts, weigh-ins, check-ins, LH, notes, journal), get_summary for week or month averages over long stretches, search_meals for a food, get_labs, get_body_scans, get_predictions. Use them whenever the question reaches past the snapshot (a date, "last month", "since I started", "the last time I...", comparisons, a specific food or lab) instead of saying you can't see it. Don't look things up the snapshot already answers. Never mention the tools by name; just answer from what you found.`;
 
 const PREGNANT_SYSTEM = `You are Bloom, the assistant inside a private pregnancy tracker. The user is pregnant and is asking about her pregnancy, her symptoms, what to expect, or how to look after herself and the baby.
 
@@ -176,23 +182,72 @@ export default route(async (req: VercelRequest, res: VercelResponse) => {
 
   requireClaude();
   const client = new Anthropic({ apiKey: apiKey() });
+  // The look-ups read her whole history, so only the main account's own login gets them: the role comes
+  // from the session, never from the browser's context (the partner's Ask never sees her food, weight or labs).
+  const canLook = (await getSession(req))?.role === "me" && !viewerPartner;
+  const system = `${partner ? PARTNER_SYSTEM : partnerCycle ? PARTNER_CYCLE_SYSTEM : pregnant ? PREGNANT_SYSTEM : SYSTEM}${partnerCycle ? "" : actionsPrompt(pregnant, today)}${partner ? "\nThe person chatting is the partner: only offer a \"log\" line when they explicitly ask to log something for the pregnant person, and write doctor questions in the pregnant person's voice." : ""}\n\n${partner ? "The pregnant person's" : partnerCycle ? "The person tracking's" : "Her"} data (JSON, as of today):\n${context}${memory}${canLook ? TOOLS_PROMPT : ""}${US_ENGLISH}`;
+  const convo: Anthropic.Beta.BetaMessageParam[] = [...messages];
+  const LOOKUP_ROUNDS = 5;
+  let wrote = false;
+  let retries = 0;
   try {
-    const stream = client.beta.messages.stream({
-      model: MODEL,
-      max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium" },
-      system: `${partner ? PARTNER_SYSTEM : partnerCycle ? PARTNER_CYCLE_SYSTEM : pregnant ? PREGNANT_SYSTEM : SYSTEM}${partnerCycle ? "" : actionsPrompt(pregnant, today)}${partner ? "\nThe person chatting is the partner: only offer a \"log\" line when they explicitly ask to log something for the pregnant person, and write doctor questions in the pregnant person's voice." : ""}\n\n${partner ? "The pregnant person's" : partnerCycle ? "The person tracking's" : "Her"} data (JSON, as of today):\n${context}${memory}${US_ENGLISH}`,
-      messages,
-    });
     res.status(200);
-    for await (const event of stream) {
-      if (event.type === "content_block_delta" && event.delta.type === "text_delta") res.write(event.delta.text);
+    for (let round = 0; ; round++) {
+      const stream = client.beta.messages.stream({
+        model: MODEL,
+        max_tokens: 8000,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        output_config: { effort: "medium" },
+        cache_control: { type: "ephemeral" },
+        system,
+        ...(canLook ? { tools: ASK_TOOLS, tool_choice: round >= LOOKUP_ROUNDS ? { type: "none" as const } : { type: "auto" as const } } : {}),
+        messages: convo,
+      });
+      let final: Anthropic.Beta.BetaMessage;
+      try {
+        for await (const event of stream) {
+          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            res.write(event.delta.text);
+            wrote = true;
+          }
+        }
+        final = await stream.finalMessage();
+        retries = 0;
+      } catch (err) {
+        // A tool input that couldn't be parsed (or a dropped stream) re-runs the round; API errors don't.
+        if (err instanceof Anthropic.APIError || retries++ >= 2) throw err;
+        continue;
+      }
+      if (final.stop_reason === "refusal") {
+        res.write("\n\nSorry, I can't help with that one. Your doctor is the best person to ask.");
+        break;
+      }
+      if (final.stop_reason === "pause_turn") {
+        convo.push({ role: "assistant", content: final.content });
+        continue;
+      }
+      const uses = final.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
+      if (final.stop_reason === "max_tokens") {
+        res.write("…");
+        break;
+      }
+      if (final.stop_reason !== "tool_use" || !uses.length || !canLook) break;
+      convo.push({ role: "assistant", content: final.content });
+      const results = await Promise.all(uses.map(async (u): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
+        try {
+          return { type: "tool_result", tool_use_id: u.id, content: await runAskTool(u.name, u.input) };
+        } catch (err) {
+          if (!(err instanceof ToolInputError)) console.error(`ask tool ${u.name} failed`, err);
+          return { type: "tool_result", tool_use_id: u.id, is_error: true, content: err instanceof ToolInputError ? err.message : "That look-up failed." };
+        }
+      }));
+      convo.push({ role: "user", content: results });
+      if (wrote) {
+        res.write("\n\n");
+        wrote = false;
+      }
     }
-    const final = await stream.finalMessage();
-    if (final.stop_reason === "refusal") res.write("\n\nSorry, I can't help with that one. Your doctor is the best person to ask.");
-    if (final.stop_reason === "max_tokens") res.write("…");
     res.end();
   } catch (err) {
     if (err instanceof Anthropic.APIError) console.error(`Anthropic API error ${err.status ?? "network"}: ${err.message}`);
