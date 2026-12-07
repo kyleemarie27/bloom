@@ -201,7 +201,8 @@ export function fromOuraWorkout(w: OuraWorkout): Workout {
   const minutes = Number.isFinite(start) && Number.isFinite(end) && end > start ? Math.round((end - start) / 60_000) : null;
   return {
     date: w.day,
-    type: classifyActivity(w.label || w.activity),
+    // Oura's activity name ("walking", "stairExercise") says what it was; a label she typed is the fallback.
+    type: classifyActivity(w.activity) !== "other" ? classifyActivity(w.activity) : classifyActivity(w.label),
     minutes,
     kcal: typeof w.calories === "number" ? Math.round(w.calories) : null,
     startAt: Number.isFinite(start) ? new Date(start).toISOString() : null,
@@ -209,6 +210,12 @@ export function fromOuraWorkout(w: OuraWorkout): Workout {
     source: "oura",
     externalId: `oura:${w.id}`,
   };
+}
+/** A workout Oura files under meditation, breathwork or mindfulness, as a Meditation label with its minutes. */
+export function ouraMeditation(w: OuraWorkout): Tag | null {
+  if (!/medit|mindful|breath/i.test(`${w.activity ?? ""} ${w.label ?? ""}`)) return null;
+  const x = fromOuraWorkout(w);
+  return { date: x.date, at: x.startAt ?? null, name: "Meditation", amount: x.minutes, source: "oura", externalId: `oura:session:${w.id}` };
 }
 interface OuraSession { id: string; day: string; type: string | null; start_datetime: string | null; end_datetime: string | null }
 
@@ -327,9 +334,22 @@ export async function syncOura(days = 10): Promise<number | null> {
       });
       if (granted(t, "workout")) {
         await part("workout", async () => {
-          const list = await get<OuraWorkout>(t.access, "workout", from("workout"), addDays(end, 1));
+          const list = await get<OuraWorkout>(t.access, "workout", filled.has("workout2") ? start : from("workout2"), addDays(end, 1));
           counts.workouts = list.length;
-          for (const w of list) await saveWorkout(fromOuraWorkout(w));
+          const seen: Record<string, number> = {};
+          for (const w of list) {
+            const key = `${w.activity ?? "-"}${w.label ? `/${w.label}` : ""}`;
+            seen[key] = (seen[key] ?? 0) + 1;
+            // A meditation Oura filed as a workout is a Meditation label, not a workout.
+            const calm = ouraMeditation(w);
+            if (calm) {
+              await saveTag(calm);
+              await q("DELETE FROM workouts WHERE external_id=$1", [`oura:${w.id}`]);
+            } else await saveWorkout(fromOuraWorkout(w));
+          }
+          console.log(`Oura workouts by activity: ${JSON.stringify(seen)}`);
+          // Workouts are read by Oura's activity name now: re-read the last 90 days once so older ones are retyped.
+          filled.add("workout2");
         });
       }
       if (granted(t, "session")) {
@@ -346,6 +366,9 @@ export async function syncOura(days = 10): Promise<number | null> {
         await part("tag", async () => {
           const list = await get<OuraTag>(t.access, "enhanced_tag", from("tag"), addDays(end, 1));
           counts.tags = list.length;
+          const codes: Record<string, number> = {};
+          for (const x of list) codes[x.tag_type_code ?? "-"] = (codes[x.tag_type_code ?? "-"] ?? 0) + 1;
+          console.log(`Oura tags by code: ${JSON.stringify(codes)}`);
           for (const x of list) {
             const tag = fromOuraTag(x);
             if (tag) await saveTag(tag);

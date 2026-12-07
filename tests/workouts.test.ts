@@ -97,3 +97,13 @@ describe("activity burn", () => {
     expect(activityBurn("2026-12-03", day, 520)).toEqual({ kcal: 520, from: "oura" });
   });
 });
+
+describe("a resync that reads a session's type differently", () => {
+  it("updates the one row instead of adding a second", () => {
+    const old = { id: 1, date: "2026-12-03", type: "cardio" as const, minutes: 30, kcal: 90, source: "oura", externalId: "oura:w1" };
+    const r = addWorkout([old], { ...old, id: undefined, type: "walk" });
+    expect(r.merged).toBe(true);
+    expect(r.list).toHaveLength(1);
+    expect(r.saved.type).toBe("walk");
+  });
+});

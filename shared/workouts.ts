@@ -51,6 +51,8 @@ export function classifyActivity(name: string | null | undefined): WorkoutType {
 
 /** Are these the same session seen twice (e.g. quick-logged and then synced from Oura)? */
 export function sameSession(a: Workout, b: Workout): boolean {
+  // The same device's id for the same session settles it, even if Bloom now reads its type differently.
+  if (a.externalId && b.externalId && a.externalId === b.externalId) return true;
   if (a.date !== b.date || a.type !== b.type) return false;
   // Two ids from the same device (Oura's sync, Oura again) settle it. Ids from different devices
   // (Oura's copy and Apple Health's copy of one session) fall through to the start times.
@@ -72,6 +74,7 @@ export function mergeSessions(kept: Workout, incoming: Workout): Workout {
   const sources = new Set([...kept.source.split("+"), ...incoming.source.split("+")]);
   return {
     ...kept,
+    type: refresh ? incoming.type : kept.type,
     minutes: device.minutes ?? kept.minutes ?? incoming.minutes,
     kcal: device.kcal ?? kept.kcal ?? incoming.kcal,
     startAt: device.startAt ?? kept.startAt ?? incoming.startAt ?? null,

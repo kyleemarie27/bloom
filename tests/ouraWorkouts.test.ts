@@ -64,3 +64,17 @@ describe("Apple Health and Oura send the same session (server)", () => {
     expect(table[0]).toMatchObject({ source: "oura+health", minutes: 45, externalId: health.externalId });
   });
 });
+
+describe("Oura workout names", () => {
+  it("go by Oura's activity first, so a walk with a label stays a walk", async () => {
+    const { fromOuraWorkout } = await import("../api/_lib/oura");
+    expect(fromOuraWorkout({ id: "a", day: "2026-12-03", activity: "walking", label: "Workout", calories: 90, start_datetime: null, end_datetime: null }).type).toBe("walk");
+    expect(fromOuraWorkout({ id: "b", day: "2026-12-03", activity: "stairExercise", calories: 90, start_datetime: null, end_datetime: null }).type).toBe("cardio");
+  });
+  it("turn a meditation filed as a workout into a Meditation label", async () => {
+    const { ouraMeditation } = await import("../api/_lib/oura");
+    expect(ouraMeditation({ id: "m", day: "2026-12-03", activity: "meditation", calories: 5, start_datetime: "2026-12-03T07:00:00-08:00", end_datetime: "2026-12-03T07:12:00-08:00" }))
+      .toMatchObject({ date: "2026-12-03", name: "Meditation", amount: 12, source: "oura" });
+    expect(ouraMeditation({ id: "w", day: "2026-12-03", activity: "walking", calories: 5, start_datetime: null, end_datetime: null })).toBeNull();
+  });
+});
