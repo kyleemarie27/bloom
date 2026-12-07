@@ -966,18 +966,19 @@ i.ld-pending { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mute
 .workout-type small { font-weight: 400; color: var(--muted); font-size: 12px; }
 .workout-type:hover { border-color: var(--brand); }
 .type-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.mcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 40px; gap: 4px; align-items: center; }
-.mcal .dow { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; }
-.mcal button { position: relative; appearance: none; border: 0; background: var(--surface-2); border-radius: 10px; aspect-ratio: 1 / 1.05; padding: 4px 2px 6px;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; font-size: 13px; color: var(--ink); cursor: pointer; }
-.mcal button.out { opacity: 0.4; }
-.mcal button.today { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
-.mcal button.sel { background: var(--brand-soft); }
-.mdots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 8px; }
-.mdots i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.mdots i.small { width: 5px; height: 5px; margin-top: 1.5px; }
-.mband { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; opacity: 0.5; }
-.mring { display: flex; justify-content: center; }
+.mcal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 4px; }
+.mcal .dow { text-align: center; font-size: 11px; letter-spacing: .08em; color: var(--muted); padding-bottom: 2px; }
+.mcal button { appearance: none; border: 0; background: none; padding: 0; display: flex; justify-content: center; cursor: pointer; }
+.mcal .mc { width: min(40px, 100%); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line); transition: transform .15s; }
+.mcal button.done .mc { box-shadow: none; color: var(--bg); font-weight: 600; }
+.mcal button.today .mc { box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); font-weight: 600; }
+.mcal button.today.done .mc { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink); color: var(--bg); }
+.mcal button.sel .mc { transform: scale(1.1); }
+.mcal button.out { visibility: hidden; }
+.mcal-sum { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; font-size: 13px; color: var(--muted); }
+.mcal-sum b { color: var(--ink); font-weight: 600; }
+.mcal-sum i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 .weight-input input::-webkit-outer-spin-button, .weight-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .weight-input input { -moz-appearance: textfield; appearance: textfield; }
 
