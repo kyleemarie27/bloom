@@ -78,6 +78,15 @@ export function HealthSettings() {
           <p className="tiny muted">The key only lets your Shortcut add workouts. It can't read anything from Bloom. Sending the same days again never doubles a workout.</p>
         </div>
       )}
+      <div className="stack small">
+        <b>Meditation from Waking Up (or any meditation app)</b>
+        <ol className="tips plan-list">
+          <li>In <b>Waking Up</b>’s settings, turn on <b>Apple Health</b>, so each session is saved to Health as Mindful Minutes. (Check Health → Browse → Mindfulness to see them.)</li>
+          <li>In the same Shortcut automation, after the workouts repeat, add another <b>Find Health Samples</b>: Type <b>Mindful Minutes</b>, Start Date <b>is in the last 2 days</b>.</li>
+          <li>Add another <b>Repeat with Each</b> with the same two <b>Format Date</b> actions and the same <b>Get Contents of URL</b> (address, POST, Authorization header), but set <b>type</b> to the word <b>Mindful</b>.</li>
+        </ol>
+        <p className="tiny muted">Each session becomes Meditation with its minutes, and puts a ★ on that day in Calendar → Movement. If Oura logs the same session, it's kept once.</p>
+      </div>
       <div className="row wrap">
         <button className={`btn${status?.set ? "" : " primary"}`} disabled={busy} onClick={make}>{status?.set ? "Make a new key" : "Make import key"}</button>
         {status?.set && (

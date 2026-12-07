@@ -44,3 +44,12 @@ describe("Apple Health workouts", () => {
     expect(addWorkout([oura], later).merged).toBe(false);
   });
 });
+
+describe("Waking Up sessions sent by the Shortcut", () => {
+  it("arrive as Meditation with their minutes", async () => {
+    const { readHealthImport } = await import("../shared/appleHealth");
+    const r = readHealthImport({ type: "Mindful", start: "2026-12-07T07:00:00-08:00", end: "2026-12-07T07:20:00-08:00" });
+    expect(r.workouts).toHaveLength(0);
+    expect(r.tags).toEqual([expect.objectContaining({ date: "2026-12-07", name: "Meditation", amount: 20, source: "health" })]);
+  });
+});
