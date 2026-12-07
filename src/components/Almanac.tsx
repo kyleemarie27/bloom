@@ -1,4 +1,5 @@
 import { useId, useMemo, useState, type ReactNode } from "react";
+import { tempDeltaF } from "../../shared/units";
 import { phaseFor, type Today } from "../../shared/cycle";
 import { addDays, diffDays, localToday } from "../../shared/dates";
 import { dayItems, fiberTargetG, intakeByDay, totals } from "../../shared/food";
@@ -246,7 +247,7 @@ export function Vitals() {
   }
   if (last.tempDev != null) {
     const t = last.tempDev;
-    cells.push({ label: "Temp", value: `${t > 0 ? "+" : t < 0 ? "−" : ""}${Math.abs(t).toFixed(1)}°`, sub: t >= 0.25 ? "running warm" : t <= -0.15 ? "running cool" : "near your baseline", series: col("tempDev").slice(-7), good: false });
+    cells.push({ label: "Temp", value: tempDeltaF(t), sub: t >= 0.25 ? "running warm" : t <= -0.15 ? "running cool" : "near your baseline", series: col("tempDev").slice(-7), good: false });
   }
   const balanceSeries = !balance ? [] : balance.source === "food"
     ? balance.series

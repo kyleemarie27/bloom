@@ -16,6 +16,8 @@ Write:
 
 Rules:
 - Accurate and evidence-based (ACOG, ASRM, CDC, AAP). If a fact is debated, don't use it. Options short (under 45 characters), questions under 110 characters.
+- "now" is the truth about their cycle today. Never contradict it: if it says the fertile window has passed, don't write as if it's coming, and use the cycle day it gives.
+- They live in the US: pounds, ounces, Fahrenheit, US terms.
 - Never repeat or lightly reword anything in "alreadyAsked". Pick a fresh angle each day.
 - Address both of them as a team; no pronouns for either person, use names or "you".
 - If "gentle" is true (a recent pregnancy loss, or test day), keep the quiz to general knowledge that isn't about miscarriage, pregnancy odds or test results, and keep the guess question warm and light.`;

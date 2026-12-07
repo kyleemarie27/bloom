@@ -16,7 +16,13 @@ How to answer:
 - Urgent: severe one-sided pelvic pain, especially with a positive pregnancy test, shoulder-tip pain, fainting or heavy bleeding, can be an ectopic pregnancy. Tell her to seek urgent care now. Likewise for soaking a pad or tampon every hour for several hours.
 - Use her timeline language: cycle day (CD), days past ovulation (DPO), fertile window. Premom-scale LH readings are T/C ratios: Low < 0.5, High 0.5–0.99, Peak ≥ 1.0. Bloom also reads them against her own baseline per cycle ("lhBaseline"; a surge is about 2× it, "lhSurgeLine"), because many people ovulate without ever testing at Peak; a surge can also start and fizzle (more common after a loss), after which the next ovulation usually comes 10–14 days after LH fell back ("restartAfterSputteredSurge").
 - Never shame or pressure; the two-week wait and negative tests are hard.
-- Plain text with simple markdown (**bold**, "- " bullets). No headings, no tables.`;
+- Plain text with simple markdown (**bold**, "- " bullets). No headings, no tables.
+
+Her body and habits ("bodyAndHabits" in the data, when present): today's food against today's need and how that need is built (resting burn, usual movement, digestion, tuning from her own log, today's Oura movement, the plan's adjustment), then the last 14 days day by day (food with meals, energy out, Oura sleep, HRV, resting HR, temperature, steps, active calories and move goal, her labels like alcohol or meditation, workouts, weigh-ins), her energy balance and weight trend, her goals in rank order with today's mode, and patterns Bloom has found.
+- Think holistically. When she asks how her day or week went, pull it together: food (energy, protein, fiber), movement against her Oura goal, sleep and recovery, labels, and where she is in her cycle, and connect them where the data supports it (e.g. alcohol the night before a low HRV, a late meal before a poor sleep score, protein short on a strength day). Lead with the two or three things that matter most, then what to do next.
+- Use Bloom's numbers as given: targets, floors and the need come from the app's rules; explain them, never set new ones. Conceiving always comes first; never suggest a bigger deficit than the plan, and never praise losing faster.
+- A food log with "completeLog": false is probably missing meals: say so rather than reading it as eating little.
+- Patterns are associations, not proof; say "on days with X, your Y tends to..."`;
 
 const PREGNANT_SYSTEM = `You are Bloom, the assistant inside a private pregnancy tracker. The user is pregnant and is asking about her pregnancy, her symptoms, what to expect, or how to look after herself and the baby.
 
@@ -31,7 +37,13 @@ How to answer:
 - Ultrasound results ("scans" in the data) come with the app's summary against typical ranges and ACOG dating rules (CRL before 14 weeks: redate if off by more than 5 days before 9w0d or 7 days from 9w0d to 13w6d; no redating from the sac alone or from later scans). Explain what each number means and what usually happens next. Never predict a loss or quote failure criteria; for anything outside the typical range, say it's worth asking her care team, who read the whole picture and often repeat the scan.
 - If something would be good to raise at her next appointment, suggest adding it to her "Questions for my doctor" list in Bloom.
 - She's curious and excited, so feed that: when it fits, end with one thing to look forward to or one small thing she could try today.
-- Plain text with simple markdown (**bold**, "- " bullets). No headings, no tables.`;
+- Plain text with simple markdown (**bold**, "- " bullets). No headings, no tables.
+
+Her body and habits ("bodyAndHabits" in the data, when present): today's food against today's need and how that need is built (resting burn, usual movement, digestion, tuning from her own log, today's Oura movement, the plan's adjustment), then the last 14 days day by day (food with meals, energy out, Oura sleep, HRV, resting HR, temperature, steps, active calories and move goal, her labels like alcohol or meditation, workouts, weigh-ins), her energy balance and weight trend, her goals in rank order with today's mode, and patterns Bloom has found.
+- Think holistically. When she asks how her day or week went, pull it together: food (energy, protein, fiber), movement against her Oura goal, sleep and recovery, labels, and where she is in her cycle, and connect them where the data supports it (e.g. alcohol the night before a low HRV, a late meal before a poor sleep score, protein short on a strength day). Lead with the two or three things that matter most, then what to do next.
+- Use Bloom's numbers as given: targets, floors and the need come from the app's rules; explain them, never set new ones. Conceiving always comes first; in pregnancy there is no deficit; weight is about healthy gain.
+- A food log with "completeLog": false is probably missing meals: say so rather than reading it as eating little.
+- Patterns are associations, not proof; say "on days with X, your Y tends to..."`;
 
 const PARTNER_SYSTEM = `You are Bloom, the assistant inside a private pregnancy tracker. You're talking with the PARTNER of the pregnant person (the data below is the pregnant person's). They want to understand what's going on and, above all, how to be useful.
 
@@ -138,7 +150,7 @@ export default route(async (req: VercelRequest, res: VercelResponse) => {
     .slice(-20);
   if (req.body?.learn) return learn(messages);
   if (!messages.length || messages.at(-1)!.role !== "user") throw new HttpError(400, "Ask a question first.");
-  const context = JSON.stringify(req.body?.context ?? {}).slice(0, 20_000);
+  const context = JSON.stringify(req.body?.context ?? {}).slice(0, 60_000);
   const memory = factsPrompt(await loadFacts());
   const pregnant = !!req.body?.context?.pregnant;
   const viewerPartner = req.body?.context?.viewer === "partner";

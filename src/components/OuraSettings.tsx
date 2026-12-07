@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { tempDeltaF } from "../../shared/units";
 import { api } from "../lib/api";
 import { useRoute, useStore } from "../lib/store";
 
@@ -54,7 +55,7 @@ export function OuraSettings() {
           <p className="small">
             Connected.{" "}
             {oura.lastSync ? `Last synced ${new Date(oura.lastSync).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.` : "Not synced yet."}
-            {last && ` Last night: ${last.tempDev! >= 0 ? "+" : "−"}${Math.abs(last.tempDev!).toFixed(2)}°C${last.rhr ? `, resting HR ${last.rhr}` : ""}${last.hrv ? `, HRV ${Math.round(last.hrv)}` : ""}.`}
+            {last && ` Last night: ${tempDeltaF(last.tempDev!, 2)}${last.rhr ? `, resting HR ${last.rhr}` : ""}${last.hrv ? `, HRV ${Math.round(last.hrv)}` : ""}.`}
           </p>
           {oura.lastError && <div className="notice warn small">Last sync didn't work: {oura.lastError}</div>}
           {(!oura.workouts || !oura.sessions) && (

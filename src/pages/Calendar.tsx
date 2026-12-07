@@ -23,9 +23,10 @@ export function CalendarPage({ view }: { view?: string }) {
     // The current cycle follows the prediction (which reads all the evidence), not the averages.
     const cur = model.cycles.at(-1);
     if (prediction && cur && !preg) {
-      const until = prediction.period?.end ?? addDays(prediction.likely.end, 18);
+      // Clear everything the averages projected from this cycle on (logged bleeding stays): one source of
+      // truth, so there's never a second "next period" from the engine next to the prediction's.
       for (const d of days) {
-        if (d < cur.start || d > until) continue;
+        if (d < cur.start) continue;
         const x = m.get(d);
         if (x) m.set(d, { period: x.period });
       }
@@ -38,6 +39,24 @@ export function CalendarPage({ view }: { view?: string }) {
         m.set(prediction.ovulationDate, { ...m.get(prediction.ovulationDate), ovulation: true, ovulationConfirmed: prediction.ovulation === "confirmed" });
       }
       if (prediction.period) span(prediction.period.start, prediction.period.end, { predictedPeriod: true });
+      // Later cycles: projected from the predicted period, at her usual length.
+      const ovDay = model.typicalOvulationDay ?? model.avgCycleLength - model.avgLutealLength + 1;
+      let start = prediction.period?.start ?? addDays(prediction.ovulationDate ?? prediction.likely.end, model.avgLutealLength);
+      for (let n = 0; n < 6 && start <= days[41]; n++) {
+        if (n > 0 || !prediction.period) {
+          for (let i = 0; i < model.avgPeriodLength; i++) {
+            const d = addDays(start, i);
+            if (d >= days[0] && d <= days[41] && !m.get(d)?.period) m.set(d, { ...m.get(d), predictedPeriod: true });
+          }
+        }
+        const ov = addDays(start, ovDay - 1);
+        for (let i = -5; i <= 1; i++) {
+          const d = addDays(ov, i);
+          if (d >= days[0] && d <= days[41]) m.set(d, { ...m.get(d), fertile: true });
+        }
+        if (ov >= days[0] && ov <= days[41]) m.set(ov, { ...m.get(ov), ovulation: true });
+        start = addDays(start, model.avgCycleLength);
+      }
     }
     return m;
   }, [model, dayLogs, days[0], prediction, preg]);

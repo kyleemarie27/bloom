@@ -1,7 +1,8 @@
 import { addDays, diffDays, prettyDate } from "../../shared/dates";
+import { tempDeltaF } from "../../shared/units";
 import { SHIFT_RISE, type ThermalShift, type WearableDay } from "../../shared/wearable";
 
-const fmt = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(2)}°C`;
+const fmt = (n: number) => tempDeltaF(n, 2);
 
 /**
  * Nightly temperature for one cycle (Oura's deviation from your own baseline), with the shift
@@ -59,7 +60,7 @@ export function TempChart({ nights, start, days, shift, lhPeak, ovulation, loveD
       {ticks.map((v) => (
         <g key={v}>
           <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--line)" />
-          <text x={pad.l - 6} y={y(v) + 3} textAnchor="end">{v > 0 ? "+" : ""}{v.toFixed(1)}°</text>
+          <text x={pad.l - 6} y={y(v) + 3} textAnchor="end">{tempDeltaF(v)}</text>
         </g>
       ))}
       {shift && (

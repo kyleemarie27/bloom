@@ -1,4 +1,5 @@
 import { VERIFY_NIGHTS, type CycleModel, type Today } from "../../shared/cycle";
+import { tempDeltaF } from "../../shared/units";
 import { lhValue, timesBaseline } from "../../shared/lhPattern";
 import { addDays, diffDays, prettyDate } from "../../shared/dates";
 import type { DayLog, LhTest, Mucus } from "../../shared/types";
@@ -165,7 +166,7 @@ function dateRange(a: string, b: string): string {
   return a.slice(0, 7) === b.slice(0, 7) ? `${prettyDate(a)}–${Number(b.slice(8))}` : `${prettyDate(a)}–${prettyDate(b)}`;
 }
 
-const signed = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(2)}°C`;
+const signed = (n: number) => tempDeltaF(n, 2);
 
 export function signalsFor(
   info: Today,

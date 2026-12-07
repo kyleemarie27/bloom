@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { kgToLb } from "../../shared/units";
 import { phaseFor } from "../../shared/cycle";
 import { addDays, localToday, prettyDate } from "../../shared/dates";
 import { dayItems, MEAL_SLOTS, nutrientRefs, phaseLean, SLOT_LABEL, totals, type NutrientRef, type Totals } from "../../shared/food";
@@ -94,7 +95,7 @@ export function FoodPage({ date: arg }: { date?: string }) {
           <button className="row between linkish" onClick={() => setHow(!how)} aria-expanded={how}><h2 style={{ margin: 0 }}>How your target is built</h2><span>{how ? "–" : "+"}</span></button>
           {how && (
             <div className="stack small" style={{ gap: 4 }}>
-              <span>Resting burn from {t.parts.leanKg} kg lean mass{t.parts.leanEstimated ? (t.mode === "pregnancy" ? " (estimated from your weight; DEXA scans pause in pregnancy)" : " (estimated until a DEXA is loaded)") : " (your DEXA)"}: <b>{fmt(t.parts.restingKcal)}</b></span>
+              <span>Resting burn from {kgToLb(t.parts.leanKg)} lb lean mass{t.parts.leanEstimated ? (t.mode === "pregnancy" ? " (estimated from your weight; DEXA scans pause in pregnancy)" : " (estimated until a DEXA is loaded)") : " (your DEXA)"}: <b>{fmt(t.parts.restingKcal)}</b></span>
               <span>Activity, last 14 days, counted at 75%: <b>{fmt(t.parts.activityKcal)}</b></span>
               <span>Burn with digestion: <b>{fmt(t.parts.formulaBurnKcal)}</b></span>
               {t.parts.learnedKcal !== null && <span>What your food logs and weight trend say you burn: <b>{fmt(t.parts.learnedKcal)}</b> (counted at {Math.round(t.parts.learnedWeight * 100)}%)</span>}
@@ -102,7 +103,7 @@ export function FoodPage({ date: arg }: { date?: string }) {
               <span>Steady burn for a typical day (moves at most 100 a week): <b>{fmt(t.parts.burnKcal)}</b></span>
               <span>Today so far, live: {fmt(t.parts.todayActivityKcal ?? 0)} kcal of movement (burned plus a typical amount for the hours left), so <b>{(t.parts.todayAdjustKcal ?? 0) >= 0 ? "+" : ""}{fmt(t.parts.todayAdjustKcal ?? 0)}</b></span>
               {t.parts.modeAdjustKcal !== 0 && <span>{t.mode === "deficit" ? "Small deficit" : `Pregnancy${t.parts.gainNudgeKcal ? ` (including ${t.parts.gainNudgeKcal > 0 ? "+" : ""}${t.parts.gainNudgeKcal} for weight gain)` : ""}`}: <b>{t.parts.modeAdjustKcal > 0 ? "+" : ""}{t.parts.modeAdjustKcal}</b></span>}
-              <span>Floor (35 kcal per kg lean, plus today's workouts): <b>{fmt(t.parts.floorKcal)}</b>. Never below this.</span>
+              <span>Floor (about 16 kcal per lb of lean mass, plus today's workouts): <b>{fmt(t.parts.floorKcal)}</b>. Never below this.</span>
               <span className="tiny muted">{row?.reason}</span>
               <TargetHistory />
             </div>

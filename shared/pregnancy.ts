@@ -138,7 +138,7 @@ export function formatWeight(g: number): string | null {
   }
   const lb = Math.floor(g / 453.6);
   const oz = Math.round((g - lb * 453.6) / 28.35);
-  return `${(g / 1000).toFixed(2)} kg · ${lb} lb ${oz} oz`;
+  return `${lb} lb ${oz} oz`;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -4,7 +4,8 @@ import { activePregnancy } from "../../shared/pregnancy";
 import { api, askBloom, type ChatMsg } from "../lib/api";
 import { actionLabel, mergeLog, parseAnswer, type ChatAction } from "../lib/chatActions";
 import { newId, usePregnancy, useSavePregnancy } from "../lib/pregnancy";
-import { buildAskContext } from "../lib/askContext";
+import { buildAskContext, buildBodyContext } from "../lib/askContext";
+import { usePatterns } from "./Patterns";
 import { useStore } from "../lib/store";
 import { namesOf } from "../../shared/types";
 import { useViewer } from "../lib/viewer";
@@ -56,7 +57,7 @@ export function AskBloomCard({ suggestions }: { suggestions: string[] }) {
   );
 }
 
-const CYCLE_SUGGESTIONS = ["Is my cycle normal?", "When am I most fertile this month?", "What does my luteal phase tell me?"];
+const CYCLE_SUGGESTIONS = ["How did my day go?", "How was my week, all in?", "Is my cycle normal?", "When am I most fertile this month?"];
 
 export function pregnancySuggestions(weeks: number): string[] {
   if (weeks < 9) return ["Is this cramping normal?", "What can't I eat now?", "What happens at my first appointment?", "I feel queasy and exhausted today"];
@@ -89,7 +90,8 @@ function useAskIdeas(p: ReturnType<typeof usePregnancy>, partner: boolean): stri
 
 /** The Ask tab: a full-page chat. `first` (from #/ask/<question>) is sent straight away in a new chat. */
 export function AskPage({ first }: { first: string | null }) {
-  const { model, dayLogs, lhTests, settings, aiEnabled, prediction, evidence, labs } = useStore();
+  const { model, dayLogs, lhTests, settings, aiEnabled, prediction, evidence, labs, meals, tags, workouts, weights, wearable, targets, goalInfo, scans, role } = useStore();
+  const patterns = usePatterns();
   const pregnant = !!activePregnancy(settings);
   const p = usePregnancy();
   const partner = useViewer() === "partner";
@@ -126,7 +128,13 @@ export function AskPage({ first }: { first: string | null }) {
         labs: labs.filter((l) => l.date >= addDays(localToday(), -365)).map((l) => ({ date: l.date, test: l.test, value: l.valueText ?? l.valueNum, unit: l.unit, range: [l.refLow, l.refHigh], flag: l.flag, status: l.status })),
       };
       const names = namesOf(settings);
-      const context = partner ? { ...base, viewer: "partner", momName: names.me || null, partnerName: names.partner || null } : base;
+      // Food, energy, labels, workouts, weight and goals are hers alone: never in the partner's context.
+      const mine = !partner && role !== "partner";
+      const body = mine ? buildBodyContext({
+        today: localToday(), meals, tags, workouts, weights, wearable, targets, goalInfo, scans,
+        patterns: patterns.patterns, pregnant: !!activePregnancy(settings),
+      }) : null;
+      const context = partner ? { ...base, viewer: "partner", momName: names.me || null, partnerName: names.partner || null } : { ...base, bodyAndHabits: body };
       const plain = next.map(({ role, content }) => ({ role, content }));
       const answer = await askBloom(plain, context, (text) => setMsgs([...next, { role: "assistant", content: text }]), abortRef.current.signal);
       const done: Msg[] = [...next, { role: "assistant", content: answer }];

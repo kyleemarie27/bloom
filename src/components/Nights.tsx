@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { tempDeltaF } from "../../shared/units";
 import { phaseFor } from "../../shared/cycle";
 import { addDays, localToday } from "../../shared/dates";
 import { useStore } from "../lib/store";
@@ -8,7 +9,7 @@ const METRICS: { key: Key; label: string; fmt: (v: number) => string; unit: stri
   { key: "sleepScore", label: "Sleep", fmt: (v) => String(Math.round(v)), unit: "" },
   { key: "hrv", label: "HRV", fmt: (v) => String(Math.round(v)), unit: "ms" },
   { key: "rhr", label: "Resting HR", fmt: (v) => String(Math.round(v)), unit: "bpm" },
-  { key: "tempDev", label: "Temp", fmt: (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}°`, unit: "" },
+  { key: "tempDev", label: "Temp", fmt: (v) => tempDeltaF(v), unit: "" },
 ];
 const PHASE_COLOR: Record<string, string> = {
   menstrual: "var(--period)", follicular: "color-mix(in srgb, var(--bone) 22%, transparent)", fertile: "var(--fertile)",

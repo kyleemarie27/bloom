@@ -1,3 +1,14 @@
+import { dayItems, fiberTargetG, intakeByDay, totals, type Meal } from "../../shared/food";
+import { tagAmount, type Tag } from "../../shared/tags";
+import type { Workout } from "../../shared/workouts";
+import { weightSummary, type BodyScan, type WeightEntry } from "../../shared/body";
+import type { WearableDay } from "../../shared/wearable";
+import { TARGET_RULES } from "../../shared/targets";
+import type { GoalState } from "../../shared/goals";
+import { patternLine, type Pattern } from "../../shared/insights";
+import { energyBalance } from "../../shared/balance";
+import { kgToLb } from "../../shared/units";
+import type { TargetsView } from "./api";
 import { PHASE_NAME, phaseFor, type CycleModel } from "../../shared/cycle";
 import { addDays, diffDays } from "../../shared/dates";
 import { healthChecks } from "../../shared/health";
@@ -85,5 +96,90 @@ export function buildAskContext(model: CycleModel, logs: DayLog[], lhTests: LhTe
     firstCycleAfterPregnancyLoss: model.afterLoss && model.afterLoss.start === info.cycle?.start
       ? { day1: model.afterLoss.start, negativePregnancyTestSince: model.afterLoss.negativeTest, lhPeaksSetAsideBeforeNegativeTest: model.afterLoss.ignoredPeaks }
       : null,
+  };
+}
+
+/**
+ * Her body and habits, for Ask (main account only; the partner's Ask never gets this): today's food
+ * against today's need and how the need is built, the last 14 days day by day (food, energy out,
+ * Oura, labels, workouts, weigh-ins), her goals and modes, and the patterns Bloom has found. The
+ * numbers are the app's own (shared/ engines and the server's targets), so Ask explains them rather
+ * than inventing new ones.
+ */
+export function buildBodyContext(x: {
+  today: string;
+  meals: Meal[];
+  tags: Tag[];
+  workouts: Workout[];
+  weights: WeightEntry[];
+  wearable: WearableDay[];
+  targets: TargetsView | null;
+  goalInfo: GoalState | null;
+  scans: BodyScan[];
+  patterns: Pattern[];
+  pregnant: boolean;
+}) {
+  const { today } = x;
+  const t = x.targets?.today?.inputs ?? null;
+  const outByDay = new Map((x.targets?.history ?? []).map((h) => [h.date, h.outKcal]));
+  if (t) outByDay.set(today, t.parts.burnKcal + t.parts.todayAdjustKcal);
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13)).map((d) => {
+    const meals = x.meals.filter((m) => m.date === d);
+    const tot = totals(meals.flatMap((m) => m.items));
+    const w = x.wearable.find((n) => n.date === d);
+    const day: Record<string, unknown> = { date: d };
+    if (meals.length) {
+      day.food = {
+        kcal: tot.kcal, proteinG: tot.proteinG, carbsG: tot.carbsG, fatG: tot.fatG, fiberG: tot.fiberG,
+        ...(tot.known.includes("alcoholG") && tot.micros.alcoholG ? { alcoholG: tot.micros.alcoholG } : {}),
+        ...(tot.known.includes("caffeineMg") && tot.micros.caffeineMg ? { caffeineMg: tot.micros.caffeineMg } : {}),
+        meals: meals.map((m) => `${m.slot}: ${m.items.map((i) => `${i.name}${i.amount ? ` (${i.amount})` : ""} ${Math.round(i.kcal)} kcal`).join(", ")}`),
+        completeLog: tot.kcal >= TARGET_RULES.completeDayKcal,
+      };
+    }
+    if (outByDay.has(d)) day.energyOutKcal = outByDay.get(d);
+    if (w) {
+      day.oura = Object.fromEntries(Object.entries({
+        sleepScore: w.sleepScore, hrvMs: w.hrv, restingHr: w.rhr,
+        tempVsBaselineF: w.tempDev != null ? r1(w.tempDev * 1.8) : null,
+        steps: w.steps, activeKcal: w.activeKcal, moveGoalKcal: w.activeTargetKcal,
+      }).filter(([, v]) => v != null));
+    }
+    const labels = x.tags.filter((g) => g.date === d).map((g) => (g.amount != null ? `${g.name} ${tagAmount(g)}` : g.name));
+    if (labels.length) day.labels = labels;
+    const wo = x.workouts.filter((g) => g.date === d).map((g) => ({ type: g.type, minutes: g.minutes, kcal: g.kcal }));
+    if (wo.length) day.workouts = wo;
+    const wt = x.weights.filter((g) => g.date === d);
+    if (wt.length && !x.pregnant) day.weightLb = wt[wt.length - 1].lb;
+    return day;
+  });
+  const eaten = totals(dayItems(x.meals, today));
+  const scan = x.scans.at(-1);
+  const ws = weightSummary(x.weights, today);
+  return {
+    units: "US: lb, °F, kcal. Grams for nutrients.",
+    today: t ? {
+      mode: t.mode,
+      eatenSoFar: { kcal: eaten.kcal, proteinG: eaten.proteinG, fiberG: eaten.fiberG, carbsG: eaten.carbsG, fatG: eaten.fatG },
+      targets: { kcal: t.kcal, rangeLow: t.rangeLow, rangeHigh: t.rangeHigh, proteinG: t.proteinG, proteinFloorG: t.proteinFloorG, fiberG: fiberTargetG(x.pregnant), carbsG: t.carbsG, fatG: t.fatG },
+      howTodaysNeedIsBuilt: {
+        restingKcal: t.parts.restingKcal, leanMassLb: kgToLb(t.parts.leanKg), leanEstimated: t.parts.leanEstimated,
+        usualMovementKcal: t.parts.activityKcal, digestionKcal: t.parts.formulaBurnKcal - t.parts.restingKcal - t.parts.activityKcal,
+        tunedFromHerLogAndWeightKcal: t.parts.burnKcal - t.parts.formulaBurnKcal,
+        todaysMovementVsUsualKcal: t.parts.todayAdjustKcal, planAdjustKcal: t.parts.modeAdjustKcal, floorKcal: t.parts.floorKcal,
+        note: "Wearable movement is counted at 75% because devices overestimate burn.",
+      },
+      targetReason: x.targets?.today?.reason ?? null,
+    } : null,
+    last14Days: days,
+    energyBalance: energyBalance({ intake: intakeByDay(x.meals), burnKcal: x.targets?.today?.burnEstimate ?? null, weights: x.weights, today }),
+    weightTrend: x.pregnant ? null : { sevenDayAvgLb: ws.avg, lbPerWeekDown: ws.rate },
+    latestDexa: scan && !x.pregnant ? { date: scan.date, bodyFatPct: scan.bodyFatPct, leanLb: scan.leanLb, fatLb: scan.fatLb, visceralLb: scan.visceralLb } : null,
+    goals: x.goalInfo ? {
+      headline: x.goalInfo.headline, line: x.goalInfo.line,
+      ranked: x.goalInfo.goals.filter((g) => g.mode !== "inactive").map((g) => ({ goal: g.label, mode: g.mode, why: g.reason })),
+    } : null,
+    patternsFound: x.patterns.slice(0, 8).map((p) => patternLine(p)),
   };
 }

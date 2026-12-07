@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { PHASE_NAME, phaseFor, type Phase } from "../../shared/cycle";
+import { phaseFor, type Phase } from "../../shared/cycle";
 import { diffDays, localToday } from "../../shared/dates";
 import { other, type Author, type DuelPicks, type Stage } from "../../shared/duel";
 import { gaLong } from "../../shared/pregnancy";
 import { namesOf } from "../../shared/types";
 import { api, type DuelState } from "../lib/api";
 import { usePregnancy } from "../lib/pregnancy";
+import { duelNow } from "../../shared/duelNow";
 import { useStore } from "../lib/store";
 import { displayPhase } from "./Prediction";
 
@@ -39,9 +40,7 @@ function useDuelContext() {
     const loss = model.afterLoss && info.cycle?.start === model.afterLoss.start ? diffDays(today, model.afterLoss.start) : null;
     // The level follows the prediction (which reads all the evidence), not the averages; so does the line.
     const phase = displayPhase(info, prediction);
-    const now = info.cycleDay
-      ? `Cycle day ${info.cycleDay}, ${PHASE_NAME[phase].toLowerCase()}${info.fertileStart ? `, fertile window ${info.fertileStart} to ${info.fertileEnd}` : ""}${info.ovulationConfirmed ? ", ovulation confirmed" : ""}`
-      : "Just getting started with tracking";
+    const now = duelNow(info, prediction);
     return { stage: "ttc" as Stage, level: LEVEL[phase], now, gentle: phase === "late" || (loss !== null && loss < 14), names };
   }, [model, settings, p, today, prediction]);
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { kgToLb } from "../../shared/units";
 import { cleanBodyScan, fatFreeLb, nextScanDue, scanDelta, type BodyScan, type ScanDelta } from "../../shared/body";
 import { localToday, prettyDate } from "../../shared/dates";
 import { LIMITS } from "../../shared/goals";
@@ -63,16 +64,16 @@ export function DexaCard() {
           <b>What your lean mass sets</b>
           <span>
             {ffm !== null && !pregnant
-              ? <>Fat-free mass {ffm} lb ({(ffm / LB_PER_KG).toFixed(1)} kg, lean plus bone) from your {prettyDate(latest!.date)} scan.</>
-              : <>No DEXA yet, so lean mass is estimated at {Math.round(LIMITS.assumedBodyFat * 100)}% body fat: {l.leanKg} kg.</>}
+              ? <>Fat-free mass {ffm} lb (lean plus bone) from your {prettyDate(latest!.date)} scan.</>
+              : <>No DEXA yet, so lean mass is estimated at {Math.round(LIMITS.assumedBodyFat * 100)}% body fat: {kgToLb(l.leanKg ?? 0)} lb.</>}
           </span>
           {l.leanKg !== null && (
             <span>
-              Calorie floor: {LIMITS.floorKcalPerKgLean} kcal × {l.leanKg} kg = about {l.calorieFloorKcal?.toLocaleString()} kcal, plus the day's workouts.
-              Maintenance days aim near {LIMITS.maintenanceKcalPerKgLean} × {l.leanKg} = {l.maintenanceAimKcal?.toLocaleString()}.
+              Calorie floor: about {Math.round(LIMITS.floorKcalPerKgLean / 2.20462)} kcal × {kgToLb(l.leanKg)} lb lean = about {l.calorieFloorKcal?.toLocaleString()} kcal, plus the day's workouts.
+              Maintenance days aim near {Math.round(LIMITS.maintenanceKcalPerKgLean / 2.20462)} × {kgToLb(l.leanKg)} = {l.maintenanceAimKcal?.toLocaleString()}.
             </span>
           )}
-          <span>Protein: at least {l.proteinFloorG} g, aiming for {l.proteinTargetG} g ({LIMITS.proteinFloorGPerKg} and {LIMITS.proteinTargetGPerKg} g per kg of your goal weight).</span>
+          <span>Protein: at least {l.proteinFloorG} g, aiming for {l.proteinTargetG} g ({(LIMITS.proteinFloorGPerKg / 2.20462).toFixed(2)} and {(LIMITS.proteinTargetGPerKg / 2.20462).toFixed(2)} g per lb of your goal weight).</span>
         </div>
       )}
 

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { tempDeltaF } from "../../shared/units";
 import { addDays, diffDays, localToday, prettyDate } from "../../shared/dates";
 import { HealthChecks } from "../components/HealthChecks";
 import { PatternsCard } from "../components/Patterns";
@@ -211,7 +212,7 @@ function TempPatternNote() {
       ? `So far, your temperature rose ${d} after your LH peak. Bloom will learn your usual gap over the next cycles.`
       : `Your temperature usually rises ${d} after your LH peak (${p.peakToRise.length} cycles).`);
   }
-  if (p.rises.length) lines.push(`Your rise is about ${avg(p.rises).toFixed(2)}°C.`);
+  if (p.rises.length) lines.push(`Your rise is about ${tempDeltaF(avg(p.rises), 1).slice(1)}.`);
   if (p.rhrLift.length) {
     const lift = avg(p.rhrLift);
     lines.push(
