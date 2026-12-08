@@ -54,11 +54,6 @@ createServer(async (req, res) => {
     url.pathname = "/api/logs";
     url.searchParams.set("oura", ouraStep[1]);
   }
-  const stravaStep = url.pathname.match(/^\/api\/strava\/([a-z]+)$/);
-  if (stravaStep) {
-    url.pathname = "/api/logs";
-    url.searchParams.set("strava", stravaStep[1]);
-  }
   // /api/body/<kind> → /api/logs?body=<kind>, and /api/goals → /api/settings?goals=1.
   const bodyKind = url.pathname.match(/^\/api\/body\/([a-z-]+)$/);
   if (bodyKind) {

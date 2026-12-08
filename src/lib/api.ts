@@ -82,17 +82,6 @@ export interface DuelState {
   scores: DuelScores;
 }
 
-export interface StravaStatus {
-  configured: boolean;
-  connected: boolean;
-  lastSync: string | null;
-  lastError: string | null;
-  /** What the last sync got back from Strava. */
-  counts: { activities: number; workouts: number } | null;
-  /** What to enter as Strava's Authorization Callback Domain. */
-  callbackDomain: string;
-}
-
 export interface OuraStatus {
   configured: boolean;
   connected: boolean;
@@ -138,7 +127,7 @@ export const api = {
   endSession: (id: string) => call(`auth?session=${encodeURIComponent(id)}`, { method: "DELETE" }),
   logoutOthers: () => call("auth?others=1", { method: "DELETE" }),
   data: () => call<{
-    dayLogs: DayLog[]; lhTests: LhTest[]; wearable?: WearableDay[]; oura?: OuraStatus; strava?: StravaStatus; evidence?: Evidence[]; labs?: LabResult[];
+    dayLogs: DayLog[]; lhTests: LhTest[]; wearable?: WearableDay[]; oura?: OuraStatus; evidence?: Evidence[]; labs?: LabResult[];
     weights?: WeightEntry[]; scans?: BodyScan[]; workouts?: Workout[]; activityGoals?: ActivityGoal[];
     meals?: Meal[]; foods?: Food[]; combos?: Combo[]; tags?: Tag[];
   }>("logs"),
@@ -182,8 +171,6 @@ export const api = {
   removeHealthKey: () => call<{ status: HealthKeyStatus }>("body/health-token", { method: "DELETE" }),
   ouraSync: () => call<{ saved: number | null; oura: OuraStatus }>("oura/sync", { method: "POST" }),
   ouraDisconnect: () => call<{ oura: OuraStatus }>("oura/disconnect", { method: "DELETE" }),
-  stravaSync: () => call<{ saved: number | null; strava: StravaStatus }>("strava/sync", { method: "POST" }),
-  stravaDisconnect: () => call<{ strava: StravaStatus }>("strava/disconnect", { method: "DELETE" }),
   saveDay: (log: DayLog) => call<{ log: DayLog }>("logs", { method: "PUT", json: { log } }),
   settings: () => call<{ settings: Settings }>("settings"),
   saveSettings: (settings: Settings) => call<{ settings: Settings }>("settings", { method: "PUT", json: { settings } }),

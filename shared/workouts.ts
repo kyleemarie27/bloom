@@ -80,7 +80,7 @@ export function mergeSessions(kept: Workout, incoming: Workout): Workout {
     startAt: device.startAt ?? kept.startAt ?? incoming.startAt ?? null,
     label: device.label ?? kept.label ?? incoming.label ?? null,
     externalId: device.externalId ?? kept.externalId ?? null,
-    source: ["manual", "oura", "health", "strava"].filter((s) => sources.has(s)).join("+") || incoming.source,
+    source: ["manual", "oura", "health"].filter((s) => sources.has(s)).join("+") || incoming.source,
   };
 }
 

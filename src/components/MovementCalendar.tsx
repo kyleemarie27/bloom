@@ -98,7 +98,7 @@ export function MovementCalendar({ cursor }: { cursor: string }) {
               <span>
                 <i className="type-dot" style={{ background: KIND_OF(w.type) ? KIND_COLOR[KIND_OF(w.type)!] : "var(--line)" }} /> <b>{w.label || WORKOUT_LABEL[w.type]}</b>
                 {w.minutes ? ` · ${w.minutes} min` : ""}
-                <span className="muted"> · {w.source.split("+").map((s) => (s === "manual" ? "logged" : s === "oura" ? "Oura" : s === "health" ? "Apple Health" : s === "strava" ? "Strava" : s)).join(" + ")}</span>
+                <span className="muted"> · {w.source.split("+").map((s) => (s === "manual" ? "logged" : s === "oura" ? "Oura" : s === "health" ? "Apple Health" : s)).join(" + ")}</span>
               </span>
               <button className="btn ghost danger" onClick={async () => {
                 if (!confirm("Remove this workout?")) return;

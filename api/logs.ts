@@ -3,7 +3,6 @@ import { getSession, method, requireRole, route } from "./_lib/auth.js";
 import { HttpError, q } from "./_lib/db.js";
 import { isISODate } from "../shared/dates.js";
 import { authorizeUrl, disconnectOura, finishConnect, ouraStatus, syncOura } from "./_lib/oura.js";
-import { disconnectStrava, finishStravaConnect, stravaAuthorizeUrl, stravaStatus, syncStrava } from "./_lib/strava.js";
 import { cleanDayLog, DAY_COLS, LH_COLS } from "./_lib/rows.js";
 import { loadCombos, loadFoods } from "./_lib/food.js";
 import { loadTags } from "./_lib/tags.js";
@@ -21,14 +20,11 @@ import { bodyRoute, healthImport, loadActivityGoals, loadScans, loadWeights, loa
  *   DELETE disconnect
  *   GET    cron      → the daily Vercel cron job (needs CRON_SECRET)
  *
- * Strava the same way (/api/strava/<step> → /api/logs?strava=<step>): connect, callback, sync, disconnect.
- *
  *   POST   /api/body/health-import → Apple Health workouts from the iPhone Shortcut (its own key, no login)
  * Weight, DEXA, workouts and movement goals too (/api/body/<kind> → /api/logs?body=<kind>, see _lib/body.ts).
  */
 const main = route(async (req: VercelRequest, res: VercelResponse) => {
   if (req.query.oura) return oura(req, res, String(req.query.oura));
-  if (req.query.strava) return strava(req, res, String(req.query.strava));
   if (req.query.body) return bodyRoute(req, res, String(req.query.body));
   if (req.query.evidence) return evidence(req);
   if (req.query.labs) return labs(req);
@@ -56,8 +52,7 @@ const main = route(async (req: VercelRequest, res: VercelResponse) => {
       mine(loadCombos),
       mine(() => loadTags()),
     ]);
-    const stravaInfo = partner ? undefined : await stravaStatus(req);
-    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, strava: stravaInfo, evidence: ev.rows, labs: lab, weights, scans, workouts, activityGoals, meals, foods, combos, tags };
+    return { dayLogs: days.rows, lhTests: lh.rows, wearable: nights.rows, oura: status, evidence: ev.rows, labs: lab, weights, scans, workouts, activityGoals, meals, foods, combos, tags };
   }
   await requireRole(req, "me");
   const log = cleanDayLog(req.body?.log);
@@ -100,8 +95,6 @@ async function oura(req: VercelRequest, res: VercelResponse, step: string) {
   if (step === "sync") {
     method(req, "POST");
     const saved = await syncOura(10);
-    // Strava rides along (Ladder's sessions), on its own: a Strava problem never stops the nights.
-    await syncStrava().catch((e) => console.error(`Strava sync skipped: ${(e as Error).message}`));
     if (saved) await recomputeQuietly(requestToday(req)); // new activity can move the targets
     return { saved, oura: await ouraStatus(req) };
   }
@@ -113,44 +106,12 @@ async function oura(req: VercelRequest, res: VercelResponse, step: string) {
   throw new HttpError(404, "Not found");
 }
 
-async function strava(req: VercelRequest, res: VercelResponse, step: string) {
-  await requireRole(req, "me");
-  if (step === "connect") {
-    method(req, "GET");
-    return redirect(res, await stravaAuthorizeUrl(req));
-  }
-  if (step === "callback") {
-    method(req, "GET");
-    try {
-      if (req.query.error) throw new HttpError(400, req.query.error === "access_denied" ? "You cancelled the Strava sign-in." : `Strava said: ${req.query.error}`);
-      await finishStravaConnect(req.query.code, req.query.state, req.query.scope);
-      return redirect(res, "/#/settings/strava-connected");
-    } catch (e) {
-      return redirect(res, `/#/settings/strava-failed/${encodeURIComponent((e as Error).message.slice(0, 160))}`);
-    }
-  }
-  if (step === "sync") {
-    method(req, "POST");
-    const saved = await syncStrava();
-    if (saved) await recomputeQuietly(requestToday(req));
-    return { saved, strava: await stravaStatus(req) };
-  }
-  if (step === "disconnect") {
-    method(req, "DELETE");
-    await disconnectStrava();
-    return { strava: await stravaStatus(req) };
-  }
-  throw new HttpError(404, "Not found");
-}
-
 /** Vercel's cron job sends "Authorization: Bearer $CRON_SECRET". Without the secret set, the cron does nothing. */
 const cron = route(
   async (req: VercelRequest) => {
     const secret = process.env.CRON_SECRET;
     if (!secret || req.headers.authorization !== `Bearer ${secret}`) throw new HttpError(401, "Not allowed.");
     const saved = await syncOura(10);
-    // Strava on its own: a Strava problem never stops the Oura nights.
-    await syncStrava().catch((e) => console.error(`Strava sync skipped: ${(e as Error).message}`));
     await recomputeQuietly(await localTodayForCron());
     return { saved };
   },
