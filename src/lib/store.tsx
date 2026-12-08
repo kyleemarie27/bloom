@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { buildModel, type CycleModel } from "../../shared/cycle";
 import { DEFAULT_SETTINGS, type DayLog, type LhTest, type Settings } from "../../shared/types";
 import type { WearableDay } from "../../shared/wearable";
-import { api, AuthError, type AuthStatus, type Evidence, type LabResult, type OuraStatus, type Role, type TargetsView } from "./api";
+import { api, AuthError, type AuthStatus, type Evidence, type LabResult, type OuraStatus, type Role, type StravaStatus, type TargetsView } from "./api";
 import type { Combo, Food, Meal } from "../../shared/food";
 import type { Tag } from "../../shared/tags";
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
@@ -25,6 +25,9 @@ interface Store {
   /** Nightly Oura numbers (empty until Oura is connected). */
   wearable: WearableDay[];
   oura: OuraStatus | null;
+  /** Strava (Ladder and other Apple Health workouts), main account only. */
+  strava: StravaStatus | null;
+  setStrava: (s: StravaStatus | null) => void;
   evidence: Evidence[];
   labs: LabResult[];
   /** Today's prediction (null while loading) and its history, newest first. */
@@ -77,6 +80,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [lhTests, setLhTests] = useState<LhTest[]>([]);
   const [wearable, setWearable] = useState<WearableDay[]>([]);
   const [oura, setOura] = useState<OuraStatus | null>(null);
+  const [strava, setStrava] = useState<StravaStatus | null>(null);
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [labs, setLabs] = useState<LabResult[]>([]);
   const [prediction, setPrediction] = useState<Prediction | null>(null);
@@ -106,6 +110,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLhTests(d.lhTests);
       setWearable(d.wearable ?? []);
       setOura(d.oura ?? null);
+      setStrava(d.strava ?? null);
       setEvidence(d.evidence ?? []);
       setLabs(d.labs ?? []);
       setWeights(d.weights ?? []);
@@ -253,6 +258,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     lhTests,
     wearable,
     oura,
+    strava,
+    setStrava,
     syncOura,
     evidence,
     labs,

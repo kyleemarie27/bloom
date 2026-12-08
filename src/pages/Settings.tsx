@@ -7,6 +7,7 @@ import { GoalsSettings } from "../components/Goals";
 import { ActivityGoalsSettings } from "../components/Body";
 import { OuraSettings } from "../components/OuraSettings";
 import { HealthSettings } from "../components/HealthSettings";
+import { StravaSettings } from "../components/StravaSettings";
 import { ReferenceSettings } from "../components/LhUpload";
 import { DEFAULT_WAIT_LIST, namesOf } from "../../shared/types";
 import { PregnancySettings } from "../components/PregnancySettings";
@@ -24,7 +25,8 @@ export function SettingsPage({ focus }: { focus?: string }) {
   useEffect(() => setForm(settings), [settings]);
   // #/settings/goals (from Today's goal line) opens that section and scrolls to it.
   useEffect(() => {
-    const el = focus ? document.getElementById(focus) : null;
+    // #/settings/oura-connected and #/settings/strava-failed/… open their own section.
+    const el = focus ? document.getElementById(focus.replace(/-(connected|failed)$/, "")) : null;
     if (!el) return;
     if (el instanceof HTMLDetailsElement) el.open = true;
     el.scrollIntoView({ block: "start" });
@@ -107,6 +109,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
 
       {!activePregnancy(settings) && <OuraSettings />}
       <HealthSettings />
+      <StravaSettings />
 
       {!activePregnancy(settings) && <Fold title="Premom reference chart" id="premom"><ReferenceSettings /></Fold>}
 
