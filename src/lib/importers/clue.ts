@@ -205,6 +205,17 @@ export async function readClueFile(file: File, password?: string): Promise<Impor
   return parseClueJson(JSON.parse(text));
 }
 
+/**
+ * Only the cycle: periods, spotting, sex, discharge, temperature and tests. Clue's symptoms, moods and
+ * notes are left behind (she logs those in Bloom her own way), and days with nothing left are dropped.
+ */
+export function cycleOnly(b: ImportBundle): ImportBundle {
+  const dayLogs = b.dayLogs
+    .map(({ symptoms: _s, mood: _m, notes: _n, ...d }) => d)
+    .filter((d) => d.flow || d.intercourse || d.cervical_mucus || d.bbt || d.pregnancy_test || d.ovulation);
+  return { ...b, dayLogs };
+}
+
 export class PasswordNeeded extends Error {
   constructor(public wrong = false) {
     super(wrong ? "That password didn't work." : "This zip is password-protected.");

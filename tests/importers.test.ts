@@ -143,3 +143,19 @@ describe("merging Clue + Premom", () => {
     expect(model.typicalOvulationDay).toBe(15);
   });
 });
+
+describe("Clue, cycle only", () => {
+  it("keeps periods, spotting, sex and discharge, and leaves symptoms and moods behind", async () => {
+    const { parseClueJson, cycleOnly } = await import("../src/lib/importers/clue");
+    const b = cycleOnly(parseClueJson([
+      { type: "period", date: "2026-09-13", value: { option: "heavy" } },
+      { type: "spotting", date: "2026-09-20", value: [{ option: "red" }] },
+      { type: "sex_life", date: "2026-09-25", value: [{ option: "unprotected" }] },
+      { type: "energy", date: "2026-09-13", value: [{ option: "tired" }] },
+      { type: "feelings", date: "2026-09-30", value: [{ option: "irritable" }] },
+    ]));
+    expect(b.dayLogs.map((d) => d.date)).toEqual(["2026-09-13", "2026-09-20", "2026-09-25"]);
+    expect(b.dayLogs.every((d) => !d.symptoms?.length && !d.mood)).toBe(true);
+    expect(b.dayLogs[0].flow).toBe("heavy");
+  });
+});

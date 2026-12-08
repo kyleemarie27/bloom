@@ -3,7 +3,7 @@ import { buildModel, findPeriodStarts } from "../../shared/cycle";
 import { prettyDate, prettyMonthYear } from "../../shared/dates";
 import type { ImportBundle } from "../../shared/types";
 import { api, fileToBase64 } from "../lib/api";
-import { PasswordNeeded, parseClueJson, readClueFile } from "../lib/importers/clue";
+import { cycleOnly, PasswordNeeded, parseClueJson, readClueFile } from "../lib/importers/clue";
 import { mergeWithReport, summarize } from "../lib/importers/merge";
 import { parseTableFile } from "../lib/importers/table";
 import { useStore } from "../lib/store";
@@ -12,7 +12,7 @@ type Source = "clue" | "premom" | "other";
 type Step = "choose" | "how" | "upload" | "preview" | "done";
 
 const APPS: Record<Source, { name: string; emoji: string; blurb: string; accept: string }> = {
-  clue: { name: "Clue", emoji: "🔴", blurb: "Periods, symptoms, sex, moods", accept: ".zip,.json,.cluedata,.csv" },
+  clue: { name: "Clue", emoji: "🔴", blurb: "Periods, spotting, sex and tests", accept: ".zip,.json,.cluedata,.csv" },
   premom: { name: "Premom", emoji: "🧪", blurb: "LH tests, BBT, periods, intercourse", accept: ".csv,.xls,.xlsx,.pdf,image/*" },
   other: { name: "Something else", emoji: "📄", blurb: "Another app, a spreadsheet, a PDF or screenshots", accept: ".csv,.xls,.xlsx,.json,.pdf,image/*,.txt" },
 };
@@ -237,11 +237,11 @@ function UploadStep(props: {
     try {
       let bundle: ImportBundle | null = null;
       if (name.endsWith(".zip") || name.endsWith(".cluedata") || (name.endsWith(".json") && source !== "premom")) {
-        bundle = await readClueFile(file, password);
+        bundle = cycleOnly(await readClueFile(file, password));
         setPwFile(null);
         setPw("");
       } else if (name.endsWith(".json")) {
-        bundle = parseClueJson(JSON.parse(await file.text()));
+        bundle = cycleOnly(parseClueJson(JSON.parse(await file.text())));
       } else if (/\.(csv|xlsx?|tsv)$/.test(name)) {
         bundle = await parseTableFile(file, source === "other" ? "import" : source);
       }
