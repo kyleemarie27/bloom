@@ -4,7 +4,7 @@ import { cleanDayEntry, type DayEntry, type DayFields } from "../../shared/dayEn
 import { MEAL_SLOTS, SLOT_LABEL, totals, type MealItem } from "../../shared/food";
 import { normTag, tagAmount, tagChoices, tagDef, type Tag } from "../../shared/tags";
 import { WORKOUT_TYPES } from "../../shared/workouts";
-import { api } from "../lib/api";
+import { api, dictationError } from "../lib/api";
 import { useStore } from "../lib/store";
 import { FoodSheet, MealReview } from "./Food";
 import { QuickLog } from "./QuickLog";
@@ -13,7 +13,7 @@ const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
 const timeOf = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 
 /** The phone's own speech-to-text, kept running until she taps stop. Null where the browser has none. */
-function useDictation(onText: (t: string) => void) {
+function useDictation(onText: (t: string) => void, onError: (msg: string) => void) {
   const Speech = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
   const [on, setOn] = useState(false);
   const rec = useRef<any>(null);
@@ -31,10 +31,19 @@ function useDictation(onText: (t: string) => void) {
       base.current = current ? `${current.trim()} ` : "";
       r.onresult = (e: any) => onText(base.current + Array.from(e.results).map((x: any) => x[0].transcript).join(" "));
       r.onend = () => setOn(false);
-      r.onerror = () => setOn(false);
+      r.onerror = (e: any) => {
+        setOn(false);
+        const msg = dictationError(e.error);
+        if (msg) onError(msg);
+      };
       rec.current = r;
       setOn(true);
-      r.start();
+      try {
+        r.start();
+      } catch {
+        setOn(false);
+        onError(dictationError("start"));
+      }
     },
   };
 }
@@ -50,7 +59,10 @@ export function DayStory({ date }: { date: string }) {
   const [err, setErr] = useState("");
   const [entry, setEntry] = useState<DayEntry | null>(null);
   const [done, setDone] = useState("");
-  const mic = useDictation(setText);
+  const mic = useDictation(setText, (msg) => {
+    setErr(msg);
+    setWriting(true);
+  });
 
   const read = async () => {
     setBusy(true);
@@ -68,6 +80,7 @@ export function DayStory({ date }: { date: string }) {
 
   const [writing, setWriting] = useState(false);
   const talk = () => {
+    setErr("");
     if (mic) return mic.toggle(text);
     setWriting(true);
   };

@@ -4,7 +4,7 @@ import {
   cleanMealItem, dayItems, itemFromFood, LOW_CONFIDENCE, MEAL_SLOTS, scaleItem, slotFor, SLOT_LABEL, topFoods, totals,
   type MealItem, type MealSlot,
 } from "../../shared/food";
-import { api, resizeImage, type TargetsView } from "../lib/api";
+import { api, dictationError, resizeImage, type TargetsView } from "../lib/api";
 import { useStore } from "../lib/store";
 
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
@@ -168,8 +168,19 @@ export function FoodSheet({ date: initialDate, onClose }: { date: string; onClos
     rec.interimResults = true;
     rec.onresult = (e: any) => setText(Array.from(e.results).map((r: any) => r[0].transcript).join(" "));
     rec.onend = () => setListening(false);
+    rec.onerror = (e: any) => {
+      setListening(false);
+      const msg = dictationError(e.error);
+      if (msg) setErr(msg);
+    };
+    setErr("");
     setListening(true);
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      setListening(false);
+      setErr(dictationError("start"));
+    }
   };
 
   const save = () => run(async () => {
@@ -205,10 +216,13 @@ export function FoodSheet({ date: initialDate, onClose }: { date: string; onClos
             {tab === "snap" && (
               <div className="stack">
                 <p className="small muted">A photo of the plate. Bloom estimates each item and its portion, and asks if it's unsure. The photo isn't kept.</p>
-                <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
+                <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) resizeImage(f, 1280, 0.8).then((url) => read({ mediaType: "image/jpeg", data: url.split(",")[1] }, "snap"));
                   e.target.value = "";
+                  if (f) run(async () => {
+                    const url = await resizeImage(f, 1280, 0.8);
+                    await read({ mediaType: "image/jpeg", data: url.split(",")[1] }, "snap");
+                  });
                 }} />
                 <button className="btn primary" disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? "Reading…" : "Take or choose a photo"}</button>
               </div>

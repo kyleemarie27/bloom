@@ -270,13 +270,41 @@ export async function askBloom(messages: ChatMsg[], context: unknown, onText: (t
 
 /** Resize a photo in the browser to a JPEG data URL (keeps uploads small and fast). */
 export async function resizeImage(file: File, maxSide = 1280, quality = 0.82): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const img = await decodeImage(file);
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext("2d")!.drawImage(img.source, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", quality);
+}
+
+/** createImageBitmap where it works, else an <img> (older iPhones, some HEIC photos). */
+async function decodeImage(file: File): Promise<{ source: CanvasImageSource; width: number; height: number }> {
+  try {
+    const b = await createImageBitmap(file);
+    return { source: b, width: b.width, height: b.height };
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const el = new Image();
+      el.src = url;
+      await el.decode();
+      return { source: el, width: el.naturalWidth, height: el.naturalHeight };
+    } catch {
+      throw new Error("Bloom couldn't open that photo. Try another, or take a screenshot of it and use that.");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
+/** Why the phone's speech-to-text stopped, in plain words, or "" when it just ended normally. */
+export function dictationError(code: string): string {
+  if (code === "no-speech" || code === "aborted") return "";
+  if (code === "not-allowed" || code === "service-not-allowed")
+    return "Your phone didn't let Bloom use the mic. Type it instead, or tap the mic on your keyboard to talk.";
+  return "The mic stopped. Type it instead, or tap the mic on your keyboard to talk.";
 }
 
 export function fileToBase64(file: File): Promise<string> {
