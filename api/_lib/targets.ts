@@ -128,7 +128,14 @@ export async function recomputeTargets(today: string): Promise<TargetRow | null>
   const { input, gain } = await inputsFor(today);
   const { rows: own } = await q<TargetRow>(`SELECT ${TARGET_COLS} FROM targets WHERE date=$1`, [today]);
   const dayStart = own[0]?.inputs?.parts?.dayStartBurnKcal ?? own[0]?.burnEstimate ?? null;
-  const t = computeTargets({ ...input, recentBurns: dayStart !== null ? [...input.recentBurns, dayStart] : input.recentBurns });
+  // Hold any raise already shown today, unless a logged workout has since been taken off.
+  const ownParts = own[0]?.inputs?.parts;
+  const held = ownParts && (ownParts.todayWorkoutKcal ?? 0) <= Math.round(input.todayWorkoutKcal) ? ownParts.todayAdjustKcal : 0;
+  const t = computeTargets({
+    ...input,
+    todayAdjustHeldKcal: held,
+    recentBurns: dayStart !== null ? [...input.recentBurns, dayStart] : input.recentBurns,
+  });
   if (!t) return null;
   t.parts.dayStartBurnKcal = dayStart ?? t.parts.burnKcal;
   t.gain = gain;

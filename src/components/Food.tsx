@@ -112,10 +112,9 @@ export function FoodCard() {
 export function TodayLine({ t, at }: { t: NonNullable<TargetsView["today"]>["inputs"]; at?: string }) {
   const adj = t.parts.todayAdjustKcal ?? 0;
   const when = at ? new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
-  const line = Math.abs(adj) < 20 ? "A typical day of movement so far."
-    : adj > 0 ? `You've moved more than usual today: +${fmt(adj)} kcal.`
-    : `A quieter day than usual so far: ${fmt(adj)} kcal.`;
-  return <p className="tiny muted">{line} Updates through the day as Oura syncs{when ? ` · last change ${when}` : ""}.</p>;
+  const line = adj < 20 ? "A typical day of movement so far."
+    : `You've moved more than usual today: +${fmt(adj)} kcal.`;
+  return <p className="tiny muted">{line} Goes up through the day as Oura syncs, never down{when ? ` · last change ${when}` : ""}.</p>;
 }
 
 type Tab = "say" | "snap" | "tap";

@@ -37,7 +37,7 @@ export function Energy({ t }: { t: Targets }) {
     { label: "Usual movement", sub: "your 14-day Oura average, less 25%", v: p.activityKcal, show: true, sign: true },
     { label: "Digestion", v: digestion, show: true, sign: true },
     { label: "Tuned to you", sub: "from your food log and weight trend", v: tuned, show: Math.abs(tuned) >= 10, sign: true },
-    { label: "Today's movement", sub: activeSoFar != null ? `Oura ${n(activeSoFar)} active so far · usual by now ${n(usualByNow)}` : "waiting on Oura", v: p.todayAdjustKcal, show: true, sign: true },
+    { label: "Today's movement", sub: activeSoFar != null ? `Oura ${n(activeSoFar)} active so far · usual by now ${n(usualByNow)} · only adds, never takes away` : "waiting on Oura", v: p.todayAdjustKcal, show: true, sign: true },
     { label: t.mode === "pregnancy" ? "Pregnancy" : "Gentle deficit", v: p.modeAdjustKcal, show: p.modeAdjustKcal !== 0, sign: true },
     { label: "Held at your floor", v: floorHold, show: floorHold >= 10, sign: true },
   ];
@@ -59,8 +59,7 @@ export function Energy({ t }: { t: Targets }) {
   const line = activeSoFar == null
     ? "Today's movement fills in as Oura syncs."
     : p.todayAdjustKcal >= 10 ? `You've moved more than usual by now, so today's need is up ${n(p.todayAdjustKcal)}.`
-    : p.todayAdjustKcal <= -10 ? `A quieter day than usual so far; today's need is ${n(-p.todayAdjustKcal)} lower. It rises as you move.`
-    : "About your usual movement by now, so today's need is where it usually is.";
+    : "Today's need is your usual day. It only goes up from here as you move.";
 
   const refresh = async () => {
     setBusy(true);

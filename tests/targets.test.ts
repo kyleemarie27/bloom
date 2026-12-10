@@ -225,16 +225,38 @@ describe("today, live: the target follows the day's movement", () => {
     expect(after.parts.todayAdjustKcal - before.parts.todayAdjustKcal).toBe(83);
   });
 
-  it("raises the target hour by hour on a big day, and lowers it on a quiet one, never below the floor", () => {
+  it("raises the target hour by hour on a big day, never below the floor", () => {
     const at = (hour: number, soFar: number) => computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: soFar, localHour: hour }))!;
     const morning = at(8, 30), noon = at(12, 500), evening = at(20, 1000);
     expect(noon.kcal).toBeGreaterThan(morning.kcal);
     expect(evening.kcal).toBeGreaterThan(noon.kcal);
-    const quiet = at(21, 80);
-    expect(quiet.kcal).toBeLessThan(morning.kcal);
-    expect(quiet.kcal).toBeGreaterThanOrEqual(quiet.parts.floorKcal);
+    expect(evening.kcal).toBeGreaterThanOrEqual(evening.parts.floorKcal);
     // The steady part doesn't move with the day; only today's adjustment does.
     expect(evening.parts.burnKcal).toBe(morning.parts.burnKcal);
+  });
+
+  it("never lowers a live day: a quiet or not-yet-synced day stays at a typical day", () => {
+    const at = (hour: number, soFar: number) => computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: soFar, localHour: hour }))!;
+    const morning = at(8, 30);
+    // Oura still says 80 at 9pm (the ring hasn't synced since lunch): no cut.
+    const stale = at(21, 80);
+    expect(stale.parts.todayAdjustKcal).toBe(0);
+    expect(stale.kcal).toBe(morning.kcal);
+    for (let h = 7; h <= 23; h++) expect(at(h, 100).parts.todayAdjustKcal).toBeGreaterThanOrEqual(0);
+  });
+
+  it("holds a raise already shown today, even as the hours left shrink", () => {
+    const at = (hour: number, soFar: number, held?: number) =>
+      computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: soFar, localHour: hour, todayAdjustHeldKcal: held }))!;
+    const afterWalk = at(11, 500);
+    expect(afterWalk.parts.todayAdjustKcal).toBeGreaterThan(0);
+    // Same Oura count four hours later: on its own the raise would shrink; held, it stays.
+    expect(at(15, 500).parts.todayAdjustKcal).toBeLessThan(afterWalk.parts.todayAdjustKcal);
+    const held = at(15, 500, afterWalk.parts.todayAdjustKcal);
+    expect(held.parts.todayAdjustKcal).toBe(afterWalk.parts.todayAdjustKcal);
+    expect(held.kcal).toBe(afterWalk.kcal);
+    // A bigger day still goes above what was held.
+    expect(at(18, 1400, afterWalk.parts.todayAdjustKcal).parts.todayAdjustKcal).toBeGreaterThan(afterWalk.parts.todayAdjustKcal);
   });
 
   it("explains a move that came from today's movement", () => {

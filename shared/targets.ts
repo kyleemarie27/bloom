@@ -16,8 +16,10 @@ import type { GainStatus } from "./pregnancyGain.js";
  *   3. Smoothed: the burn estimate moves at most 100 kcal in any 7 days.
  *   4. Today, live: the steady estimate assumes a typical day of movement. As the day goes on it's
  *      replaced by what she has actually burned so far (Oura's active calories, workouts) plus a typical
- *      amount for the waking hours left, so a big day raises the target hour by hour and a quiet one
- *      lowers it by evening. This part isn't smoothed: it's meant to follow the day.
+ *      amount for the waking hours left, so a big day raises the target hour by hour. While the day is
+ *      live it only ever goes up: a quiet day stays at a typical day, and a raise holds until midnight,
+ *      because Oura's count runs hours behind the clock and a target that sinks on stale data would
+ *      cut food on a guess (goal 1 first). Only a deleted workout can take a raise back.
  *   5. The day's mode on top: minus up to 250 on a small-deficit day; in pregnancy, the trimester extra
  *      plus a gentle nudge from the weight-gain range (shared/pregnancyGain.ts), never below burn.
  *      Mode changes apply at once, because they come from goal 1.
@@ -115,6 +117,8 @@ export interface TargetInputs {
   todayActiveSoFarKcal?: number | null;
   /** Her local time of day, in hours (e.g. 14.5). Null = treat as a typical whole day. */
   localHour?: number | null;
+  /** The highest today's-movement raise already shown today; a live day never goes below it. */
+  todayAdjustHeldKcal?: number | null;
   /** Pregnancy only: the weight-gain nudge (shared/pregnancyGain.ts). */
   gainNudgeKcal?: number | null;
 }
@@ -130,8 +134,10 @@ export interface TargetParts {
   burnKcal: number;
   /** Today's movement: burned so far plus a typical amount for the hours left (raw, before the discount). */
   todayActivityKcal: number;
-  /** How far today's movement moves the target from a typical day. */
+  /** How far today's movement moves the target from a typical day (never below 0 while the day is live). */
   todayAdjustKcal: number;
+  /** Logged workout calories today, so a later recompute can tell a deleted workout from a stale Oura count. */
+  todayWorkoutKcal?: number;
   /** Pregnancy weight-gain nudge included in modeAdjustKcal. */
   gainNudgeKcal: number;
   modeAdjustKcal: number;
@@ -216,8 +222,11 @@ export function computeTargets(input: TargetInputs): Targets | null {
   const ai = clamp(input.aiAdjustKcal ?? 0, -TARGET_RULES.maxAiAdjustKcal, TARGET_RULES.maxAiAdjustKcal);
   const burn = smoothBurn(Math.round(formula + correction + ai), input.recentBurns);
   const live = todayActivity(input);
-  const todayAdjust = clamp(Math.round(((live - (input.activityKcal ?? 300)) * TARGET_RULES.activityDiscount) / TARGET_RULES.digestion),
+  const rawAdjust = clamp(Math.round(((live - (input.activityKcal ?? 300)) * TARGET_RULES.activityDiscount) / TARGET_RULES.digestion),
     -TARGET_RULES.maxTodayDownKcal, TARGET_RULES.maxTodayUpKcal);
+  // A live day only goes up: never below a typical day, never below a raise already shown today.
+  const todayAdjust = input.localHour == null ? rawAdjust
+    : Math.max(rawAdjust, 0, Math.min(TARGET_RULES.maxTodayUpKcal, Math.round(input.todayAdjustHeldKcal ?? 0)));
   const nudge = weightMode === "pregnancy" ? Math.round(input.gainNudgeKcal ?? 0) : 0;
   // In pregnancy the nudge can trim the trimester extra but never take the day below burn.
   const modeAdjust = weightMode === "deficit" ? -limits.maxDeficitKcal
@@ -239,7 +248,8 @@ export function computeTargets(input: TargetInputs): Targets | null {
     parts: {
       restingKcal: resting, activityKcal: activity, formulaBurnKcal: formula,
       learnedKcal: learned?.kcal ?? null, learnedWeight: learned?.weight ?? 0, aiAdjustKcal: Math.round(ai),
-      burnKcal: burn, todayActivityKcal: live, todayAdjustKcal: todayAdjust, gainNudgeKcal: nudge,
+      burnKcal: burn, todayActivityKcal: live, todayAdjustKcal: todayAdjust,
+      todayWorkoutKcal: Math.round(input.todayWorkoutKcal), gainNudgeKcal: nudge,
       modeAdjustKcal: modeAdjust, floorKcal: floor, leanKg, leanEstimated: limits.leanEstimated,
     },
   };
@@ -278,7 +288,7 @@ export function explainChange(prev: Targets | null, next: Targets): string | nul
       : !b.leanEstimated ? "your new DEXA shows less lean mass" : "your weight trend moved"],
     [b.activityKcal - a.activityKcal, b.activityKcal > a.activityKcal ? "you've been more active lately" : "you've been less active lately"],
     [(b.todayAdjustKcal ?? 0) - (a.todayAdjustKcal ?? 0), (b.todayAdjustKcal ?? 0) > (a.todayAdjustKcal ?? 0) ? "you've moved more today"
-      : (b.todayAdjustKcal ?? 0) >= 0 ? "less of the day is left for moving, so Bloom counts what you've actually done" : "today has been quieter than usual so far"],
+      : "a workout was taken off today"],
     [(b.gainNudgeKcal ?? 0) - (a.gainNudgeKcal ?? 0), (b.gainNudgeKcal ?? 0) > (a.gainNudgeKcal ?? 0) ? "your weight gain is under the typical range" : "your weight gain is over the typical range"],
     [(b.learnedKcal === null ? 0 : (b.learnedKcal - b.formulaBurnKcal) * b.learnedWeight) - (a.learnedKcal === null ? 0 : (a.learnedKcal - a.formulaBurnKcal) * a.learnedWeight),
       "your food logs and weight trend show you burn more than the formula guessed"],
