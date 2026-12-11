@@ -353,8 +353,8 @@ Screenshots 168–171.
 
 ### Open questions
 
-- [ ] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
-- [ ] Smart scale: none for now. Weight is logged by hand (plus an Apple Health body-mass import if that turns out to be easy); revisit if a scale is added.
+- [x] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
+- [x] Smart scale: none for now. Weight is logged by hand (plus an Apple Health body-mass import if that turns out to be easy); revisit if a scale is added.
 - [x] Food photos are read and then dropped, never stored (Phase 2 default). Revisit if you want a photo diary.
 - [ ] Repo name: keep style-skill, or rename to bloom before this grows?
 - [ ] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
