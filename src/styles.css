@@ -1139,16 +1139,29 @@ details.sub-fold[open] > summary { color: var(--ink); }
 .weeks-tabs { align-self: flex-start; }
 .coming-page .display em { color: var(--clay, var(--brand)); font-style: normal; }
 .coming-track { display: block; overflow: visible; }
-.ct-line { stroke: var(--line); stroke-width: 2; }
-.ct-done { stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; }
-.ct-turn { stroke: var(--muted); stroke-width: 1; opacity: 0.5; }
-.ct-tri { fill: var(--muted); font-size: 9px; letter-spacing: 2px; }
-.ct-label { fill: var(--muted); font-size: 9px; }
-.ct-mark circle, .ct-mark rect { fill: var(--bg); stroke: var(--ink); stroke-width: 1.4; }
-.ct-mark.booked circle { fill: var(--brand); stroke: var(--brand); }
-.ct-mark.milestone rect { fill: var(--bg); stroke: var(--clay, var(--brand)); }
-.ct-mark.past circle, .ct-mark.past rect { opacity: 0.45; }
-.ct-now { fill: #fbf6fc; stroke: var(--brand); stroke-width: 3; }
+/* What's coming: the 40 weeks as three trimester segments, with the big moments labeled. */
+.ctl { position: relative; padding: 0 2px; }
+.ctl-row { position: relative; height: 38px; }
+.ctl-tag { position: absolute; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; line-height: 1.15; white-space: nowrap; font-size: 12px; }
+.ctl-tag.start { transform: translateX(-6px); align-items: flex-start; }
+.ctl-tag.end { transform: translateX(calc(-100% + 6px)); align-items: flex-end; }
+.ctl-tag b { font-weight: 600; color: var(--ink); font-size: 12.5px; }
+.ctl-tag span { color: var(--muted); }
+.ctl-tag.booked span { color: var(--brand); font-weight: 600; }
+.ctl-tag.past { opacity: .45; }
+.ctl-row.above .ctl-tag { bottom: 6px; }
+.ctl-row.below .ctl-tag { top: 6px; }
+.ctl-bar { position: relative; height: 12px; }
+.ctl-seg { position: absolute; top: 0; height: 12px; border-radius: 999px; background: rgba(255,255,255,.09); overflow: hidden; box-shadow: inset 0 0 0 2px var(--bg); }
+.ctl-seg i { display: block; height: 100%; background: var(--brand); }
+.ctl-pin { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink); }
+.ctl-pin.booked { background: var(--brand); border-color: var(--brand); }
+.ctl-pin.past { opacity: .45; }
+.ctl-now { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fbf6fc; border: 3px solid var(--brand); box-shadow: 0 0 0 3px var(--bg); }
+.ctl-tris { display: flex; margin-top: 10px; font-size: 11.5px; color: var(--ink); }
+.ctl-tris span { padding-right: 6px; border-left: 1px solid var(--line); padding-left: 6px; }
+.ctl-tris span:first-child { border-left: 0; padding-left: 0; }
+.ctl-tris em { font-style: normal; color: var(--muted); }
 .coming-list { list-style: none; margin: 0; padding: 0; position: relative; }
 .coming-list::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 1px; background: var(--line); }
 .coming-row { display: grid; grid-template-columns: 14px 1fr; gap: 14px; padding: 4px 0; }
@@ -1191,3 +1204,7 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 .care-acts { display: flex; gap: 4px; align-items: center; }
 .care-acts .icon-btn { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.06); border: 0; color: inherit; text-decoration: none; font-size: 16px; cursor: pointer; }
 .care-form select, .care-form input { width: 100%; }
+.btn.prenatal-add { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; margin-top: 10px; }
+.btn.prenatal-add small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.ctl-you { margin: 0 0 8px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.ctl-you i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #fbf6fc; border: 3px solid var(--brand); }

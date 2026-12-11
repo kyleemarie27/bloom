@@ -7,8 +7,10 @@ import { useStore } from "../lib/store";
 import { LhUploadButton } from "./LhUpload";
 import { WeightSheet, WorkoutSheet } from "./Body";
 import { FoodSheet } from "./Food";
+import { PrenatalSetupToday } from "./PrenatalSetup";
+import { activePregnancy } from "../../shared/pregnancy";
 
-type Mode = "menu" | "note" | "labs" | "food" | "weight" | "workout";
+type Mode = "menu" | "note" | "labs" | "food" | "weight" | "workout" | "prenatal";
 
 /** One way in for everything that isn't a one-tap check-in. */
 export function AddButton() {
@@ -23,7 +25,9 @@ export function AddButton() {
 
 function AddSheet({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<Mode>("menu");
-  const { goals } = useStore();
+  const { goals, settings } = useStore();
+  const pregnant = !!activePregnancy(settings);
+  if (mode === "prenatal") return <PrenatalSetupToday onClose={onClose} />;
   // These have sheets of their own: open them in place of this one rather than one inside the other.
   if (mode === "food") return <FoodSheet date={localToday()} onClose={onClose} />;
   if (mode === "weight") return <WeightSheet onClose={onClose} />;
@@ -43,6 +47,7 @@ function AddSheet({ onClose }: { onClose: () => void }) {
               <button className="add-opt" onClick={() => setMode("workout")}><span>🏃‍♀️</span>Workout<small>if Oura or Apple Health missed it</small></button>
             </>}
             <button className="add-opt" onClick={() => setMode("note")}><span>✍️</span>Note<small>mucus, a strip you read by eye, alcohol, how you feel</small></button>
+            {goals && pregnant && <button className="add-opt" onClick={() => setMode("prenatal")}><span>💊</span>Your prenatal<small>snap the label so it counts toward Nourish</small></button>}
             <button className="add-opt" onClick={() => setMode("labs")}><span>🧪</span>Lab results<small>PDF, photo, JSON, CSV or pasted text</small></button>
             <div className="add-opt as-div"><span>🌡️</span>LH strip<LhUploadButton date={localToday()} onSaved={onClose} /></div>
           </div>
@@ -82,6 +87,21 @@ function NoteForm({ onDone }: { onDone: () => void }) {
 }
 
 /** Lab results: read the file, show every row for review, save only what's checked. */
+/** Lab results on their own sheet, for the Doctor page's "Add results". */
+export function LabSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="backdrop" onClick={onClose}>
+      <div className="sheet stack" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Add lab results">
+        <div className="row between">
+          <h2>Add lab results</h2>
+          <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
+        </div>
+        <LabForm onDone={onClose} />
+      </div>
+    </div>
+  );
+}
+
 function LabForm({ onDone }: { onDone: () => void }) {
   const { reload, refreshPrediction, settings, setSettings, byDate, saveDay } = useStore();
   const [paste, setPaste] = useState("");

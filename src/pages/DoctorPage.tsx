@@ -29,7 +29,7 @@ export function DoctorPage() {
       <Appointments preg={preg} />
       <CareTeam />
       <ScansSection preg={preg} />
-      <LabsCard />
+      <LabsCard uploadable />
       <Questions preg={preg} />
       <VisitSummary preg={preg} />
       {p.g.weeks < 13 && (

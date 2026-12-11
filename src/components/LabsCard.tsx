@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { prettyDate } from "../../shared/dates";
 import type { LabResult } from "../lib/api";
 import { useStore } from "../lib/store";
+import { LabSheet } from "./AddSheet";
 
 /** Personal targets that override a lab's own range for display. */
 const TARGETS: Record<string, [number, number]> = { "vitamin d": [60, 80] };
@@ -23,7 +24,7 @@ function dotFor(r: LabResult): Dot {
 }
 
 /** Labs as dots and trend lines; tap a panel to open it, tap a test to ask about it. */
-export function LabsCard() {
+export function LabsCard({ uploadable = false }: { uploadable?: boolean }) {
   const { labs, role, settings } = useStore();
   const momName = settings.names?.me?.trim();
   const whose = role !== "partner" ? "my" : momName ? `${momName}'s` : "her";
@@ -41,7 +42,23 @@ export function LabsCard() {
     const order = ["Reproductive", "Thyroid", "Nutrients", "Metabolic", "Lipids", "CBC", "CMP", "Infectious/Immunity", "Other"];
     return [...byPanel.entries()].sort((a, b) => (order.indexOf(a[0]) + 99) % 99 - (order.indexOf(b[0]) + 99) % 99);
   }, [labs, latestDate]);
-  if (!latestDate) return null;
+  const [adding, setAdding] = useState(false);
+  const canAdd = uploadable && role !== "partner";
+  const sheet = adding && <LabSheet onClose={() => setAdding(false)} />;
+  if (!latestDate) {
+    if (!uploadable) return null;
+    return (
+      <section className="card stack" aria-label="Labs">
+        <div className="section-title"><span className="ico" aria-hidden>🧪</span>Labs and results</div>
+        <p className="small muted" style={{ margin: 0 }}>
+          {canAdd ? "Upload your prenatal blood work (a portal screenshot, PDF or photo). You check every row before it saves, and Bloom explains each one."
+            : `Results ${momName || "she"} adds show up here.`}
+        </p>
+        {canAdd && <button className="btn primary" style={{ alignSelf: "flex-start" }} onClick={() => setAdding(true)}>Add results</button>}
+        {sheet}
+      </section>
+    );
+  }
   const history = (r: LabResult) => labs.filter((x) => base(x.test) === base(r.test) && x.valueNum !== null).sort((a, b) => a.date.localeCompare(b.date));
 
   return (
@@ -49,6 +66,7 @@ export function LabsCard() {
       <div className="row between" style={{ alignItems: "baseline" }}>
         <h2>Labs</h2>
         <span className="tiny muted">{prettyDate(latestDate)}, {latestDate.slice(0, 4)}</span>
+        {canAdd && <button className="btn ghost small" onClick={() => setAdding(true)}>+ Add</button>}
       </div>
       {panels.map(([panel, rows]) => {
         const dots = rows.map(dotFor);
@@ -77,6 +95,7 @@ export function LabsCard() {
           </div>
         );
       })}
+      {sheet}
       <div className="legend tiny"><span><i className="ld-ok" />In range</span><span><i className="ld-watch" />Outside range</span><span><i className="ld-none" />No range</span><span><i className="ld-pending" />Pending</span></div>
     </div>
   );
