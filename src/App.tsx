@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { localToday } from "../shared/dates";
 import { activePregnancy } from "../shared/pregnancy";
 import { useRoute, useStore } from "./lib/store";
@@ -11,6 +11,12 @@ import { shouldAskViewer } from "./lib/viewer";
 
 // Today ships with the app; every other page loads the first time it's opened (and is cached after),
 // so the first screen isn't waiting on code for screens she hasn't opened.
+const PAGES = [
+  () => import("./components/AskBloom"), () => import("./pages/Calendar"), () => import("./pages/DayPage"),
+  () => import("./pages/DoctorPage"), () => import("./pages/FoodPage"), () => import("./pages/Import"),
+  () => import("./pages/Insights"), () => import("./pages/MemoriesPage"), () => import("./pages/Settings"),
+  () => import("./pages/WeeksPage"),
+];
 const lazyPage = <K extends string>(load: () => Promise<Record<K, React.ComponentType<any>>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
 const AskPage = lazyPage(() => import("./components/AskBloom"), "AskPage");
@@ -28,6 +34,12 @@ const WeeksPage = lazyPage(() => import("./pages/WeeksPage"), "WeeksPage");
 export function App() {
   const { loading, authed, settings, role, auth } = useStore();
   const [route] = useRoute();
+  // Once Today is up, fetch the other pages' code quietly, so the first tap into any of them is instant.
+  useEffect(() => {
+    if (!authed) return;
+    const t = setTimeout(() => PAGES.forEach((load) => load().catch(() => {})), 1200);
+    return () => clearTimeout(t);
+  }, [authed]);
 
   if (loading || authed === null) {
     return <div className="main center muted" style={{ paddingTop: "30vh" }}><span className="spin" /></div>;

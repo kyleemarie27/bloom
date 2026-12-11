@@ -93,6 +93,8 @@ export function AskPage({ first }: { first: string | null }) {
   const { model, dayLogs, lhTests, settings, aiEnabled, prediction, evidence, labs, meals, tags, workouts, weights, wearable, targets, goalInfo, scans, role } = useStore();
   const patterns = usePatterns();
   const pregnant = !!activePregnancy(settings);
+  // Leaving Ask mid-typing must bring the tab bar back.
+  useEffect(() => () => document.body.classList.remove("typing"), []);
   const p = usePregnancy();
   const partner = useViewer() === "partner";
   const ideas = useAskIdeas(p, partner);
@@ -230,14 +232,16 @@ export function AskPage({ first }: { first: string | null }) {
           <a className="remembered" href="#/settings">💾 Bloom will remember: {learned.join(" · ")}</a>
         )}
         {error && <div className="notice err small">{error}</div>}
+        <p className="tiny muted center">General information, not medical advice.</p>
         <div ref={endRef} />
       </div>
 
+      {/* Docked above the tab bar; while she types, the tab bar steps aside (body.typing). */}
       <form className="row ask-input" onSubmit={(e) => { e.preventDefault(); const q = draft; setDraft(""); send(q, msgs); }}>
-        <input type="text" placeholder={msgs.length ? "Ask a follow-up…" : "Ask, or tell Bloom how you feel…"} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your message" />
-        <button className="btn primary" disabled={busy || !draft.trim()}>{busy ? <span className="spin" /> : "Send"}</button>
+        <input type="text" placeholder={msgs.length ? "Ask a follow-up…" : "Ask, or tell Bloom how you feel…"} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your message"
+          onFocus={() => document.body.classList.add("typing")} onBlur={() => document.body.classList.remove("typing")} />
+        <button className="btn primary" disabled={busy || !draft.trim()} onMouseDown={(e) => e.preventDefault()}>{busy ? <span className="spin" /> : "Send"}</button>
       </form>
-      <p className="tiny muted center">General information, not medical advice.</p>
     </div>
   );
 }

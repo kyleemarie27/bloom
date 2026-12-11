@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildModel, type CycleModel } from "../../shared/cycle";
 import { DEFAULT_SETTINGS, type DayLog, type LhTest, type Settings } from "../../shared/types";
 import type { WearableDay } from "../../shared/wearable";
@@ -368,8 +368,10 @@ export function useRoute(): [string[], (path: string) => void] {
   const read = () => (window.location.hash.replace(/^#\/?/, "") || "today").split("/");
   const [parts, setParts] = useState(read);
   useEffect(() => {
+    // A transition: the current page stays up until the next one (and its code) is ready, instead of
+    // flashing a spinner in between.
     const on = () => {
-      setParts(read());
+      startTransition(() => setParts(read()));
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", on);

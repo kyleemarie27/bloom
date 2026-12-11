@@ -1,6 +1,6 @@
 import type { VercelRequest } from "@vercel/node";
 import { cleanDayEntry, entryEmpty, mergeDay, atOn } from "../../shared/dayEntry.js";
-import { cleanTag, sameSession, type Tag } from "../../shared/tags.js";
+import { cleanTag, normTag, sameSession, type Tag } from "../../shared/tags.js";
 import type { DayLog } from "../../shared/types.js";
 import { method } from "./auth.js";
 import { HttpError, q } from "./db.js";
@@ -17,7 +17,14 @@ import { recomputeQuietly, requestToday } from "./targets.js";
 export const TAG_COLS = `id, date::text AS date, at, name, amount::float AS amount, source, external_id AS "externalId"`;
 
 export async function loadTags(days = 400): Promise<Tag[]> {
-  return (await q<Tag>(`SELECT ${TAG_COLS} FROM tags WHERE date > now() - ($1 || ' days')::interval ORDER BY date, at NULLS FIRST, id`, [String(days)])).rows;
+  const rows = (await q<Tag>(`SELECT ${TAG_COLS} FROM tags WHERE date > now() - ($1 || ' days')::interval ORDER BY date, at NULLS FIRST, id`, [String(days)])).rows;
+  // Names saved before Bloom read run-together Oura codes ("Socialgathering") are put right once, here.
+  const fixes = rows.filter((t) => t.id != null && normTag(t.name) && normTag(t.name) !== t.name);
+  for (const t of fixes) {
+    t.name = normTag(t.name);
+    await q("UPDATE tags SET name=$1 WHERE id=$2", [t.name, t.id]);
+  }
+  return rows;
 }
 
 /**

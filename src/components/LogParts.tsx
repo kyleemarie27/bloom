@@ -12,25 +12,44 @@ import { QuickLog } from "./QuickLog";
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
 const timeOf = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 
-/** The phone's own speech-to-text, kept running until she taps stop. Null where the browser has none. */
-function useDictation(onText: (t: string) => void, onError: (msg: string) => void) {
+/**
+ * The phone's own speech-to-text, kept running until she taps stop. Null where the browser has none.
+ * Each tap starts a fresh recognizer and drops the last one: on iPhone a finished recognizer can't be
+ * restarted, and one that never reported its end would otherwise leave the button stuck.
+ */
+function useDictation(onText: (t: string) => void, onError: (msg: string) => void, onQuiet: () => void) {
   const Speech = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
   const [on, setOn] = useState(false);
   const rec = useRef<any>(null);
   const base = useRef("");
-  useEffect(() => () => rec.current?.stop(), []);
+  const heard = useRef(false);
+  useEffect(() => () => rec.current?.abort?.(), []);
   if (!Speech) return null;
   return {
     on,
     toggle: (current: string) => {
-      if (on) return rec.current?.stop();
+      if (on && rec.current) return rec.current.stop();
+      if (rec.current) {
+        const old = rec.current;
+        old.onresult = old.onend = old.onerror = null;
+        try { old.abort(); } catch { /* already finished */ }
+        rec.current = null;
+      }
       const r = new Speech();
       r.lang = "en-US";
       r.continuous = true;
       r.interimResults = true;
       base.current = current ? `${current.trim()} ` : "";
-      r.onresult = (e: any) => onText(base.current + Array.from(e.results).map((x: any) => x[0].transcript).join(" "));
-      r.onend = () => setOn(false);
+      heard.current = false;
+      r.onresult = (e: any) => {
+        heard.current = true;
+        onText(base.current + Array.from(e.results).map((x: any) => x[0].transcript).join(" "));
+      };
+      r.onend = () => {
+        if (rec.current === r) rec.current = null;
+        setOn(false);
+        if (!heard.current) onQuiet();
+      };
       r.onerror = (e: any) => {
         setOn(false);
         const msg = dictationError(e.error);
@@ -41,6 +60,7 @@ function useDictation(onText: (t: string) => void, onError: (msg: string) => voi
       try {
         r.start();
       } catch {
+        rec.current = null;
         setOn(false);
         onError(dictationError("start"));
       }
@@ -62,7 +82,8 @@ export function DayStory({ date }: { date: string }) {
   const mic = useDictation(setText, (msg) => {
     setErr(msg);
     setWriting(true);
-  });
+  }, () => setHint("Didn't catch anything. Tap the mic to try again, or type."));
+  const [hint, setHint] = useState("");
 
   const read = async () => {
     setBusy(true);
@@ -79,10 +100,14 @@ export function DayStory({ date }: { date: string }) {
   };
 
   const [writing, setWriting] = useState(false);
+  // The box and its button show from the first tap, so there's always somewhere for the words to
+  // land and a way to send them, even if the phone's recognizer comes back empty.
   const talk = () => {
     setErr("");
-    if (mic) return mic.toggle(text);
+    setHint("");
+    setDone("");
     setWriting(true);
+    if (mic) mic.toggle(text);
   };
 
   return (
@@ -108,6 +133,7 @@ export function DayStory({ date }: { date: string }) {
         </div>
       )}
       {err && <div className="notice warn small">{err}</div>}
+      {hint && !text && <p className="tiny muted center">{hint}</p>}
       {done && <div className="notice small">{done}</div>}
       {entry && (
         <StoryReview entry={entry} onChange={setEntry} onClose={() => setEntry(null)} onSaved={async (msg) => {

@@ -559,8 +559,14 @@ details.ref .tip-grid { margin-top: 0; }
 .ask-page .ask-msgs { overflow: visible; flex: 1; gap: 12px; }
 .ask-empty { padding: 8px 0; }
 .ask-page .ask-input {
-  position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 5;
-  background: var(--bg); padding: 8px 0;
+  /* Clear of the floating tab bar (14 px off the bottom, 64 px tall) and the Log seal that rises above it. */
+  position: sticky; bottom: calc(112px + env(safe-area-inset-bottom)); z-index: 5;
+  background: var(--bg); padding: 8px 0; box-shadow: 0 -12px 16px -8px var(--bg);
+}
+/* While typing, the tab bar hides so the box sits right on the keyboard. */
+@media (max-width: 899px) {
+  body.typing .app .nav { display: none; }
+  body.typing .ask-page .ask-input { bottom: 0; padding-bottom: 8px; }
 }
 @media (min-width: 900px) { .ask-page .ask-input { bottom: 0; } }
 .msg-user { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
@@ -626,6 +632,10 @@ details.ref .tip-grid { margin-top: 0; }
 
 /* this week */
 .week-teaser { font-family: var(--serif); font-size: 18px; line-height: 1.4; }
+.read-card { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; row-gap: 6px; align-items: center; text-decoration: none; color: var(--ink); }
+.read-card .cap, .read-card b { grid-column: 1; }
+.read-card b { font-weight: 400; font-size: 18px; line-height: 1.3; }
+.read-card .read-go { grid-column: 2; grid-row: 1 / span 2; font-size: 28px; line-height: 1; color: var(--brand); font-weight: 300; }
 .read-teaser { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); border-top: 1px solid var(--line); padding-top: 12px; }
 .read-teaser b { font-family: var(--serif); font-size: 18px; font-weight: 600; }
 .read-teaser::after { content: "Read ›"; font-size: 14px; color: var(--brand); font-weight: 600; }
@@ -1067,3 +1077,6 @@ textarea { font-family: var(--serif); font-size: 18px; line-height: 1.5; }
 .settings-btn.initials { font-family: var(--serif); font-size: 18px; font-weight: 400; color: var(--brand); border: 1px solid var(--line); background: var(--surface); }
 details.sub-fold > summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
 details.sub-fold[open] > summary { color: var(--ink); }
+
+/* Arriving from Today, the week guide scrolls into view with room above it (and below the notch). */
+.week-guide { scroll-margin-top: calc(16px + env(safe-area-inset-top)); }
