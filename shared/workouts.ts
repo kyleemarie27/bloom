@@ -152,3 +152,40 @@ export function activityBurn(date: string, workouts: Workout[], ouraActiveKcal: 
   if (ouraActiveKcal != null) return { kcal: Math.round(ouraActiveKcal), from: "oura" };
   return { kcal: workouts.filter((w) => w.date === date).reduce((s, w) => s + workoutKcal(w), 0), from: "workouts" };
 }
+
+/**
+ * Movement in pregnancy (docs/PRD.md → open questions, settled Dec 2026). The usual guidance for a
+ * healthy pregnancy is about 150 minutes a week of moderate movement, with strength work twice a week
+ * and prenatal yoga welcome. So in pregnancy the goal is minutes, and every session counts toward
+ * them, walks included; strength and yoga are gentle extras. Sessions logged without a length add
+ * no minutes (Bloom doesn't guess). Going past 150 earns a check, never extra praise.
+ */
+export const PREG_MINUTES_PER_WEEK = 150;
+export const PREG_EXTRAS: { kind: "strength" | "yoga"; perWeek: number }[] = [
+  { kind: "strength", perWeek: 2 },
+  { kind: "yoga", perWeek: 1 },
+];
+
+export interface PregMovement {
+  start: string;
+  minutes: number;
+  target: number;
+  hit: boolean;
+  /** Sessions this week with no length, shown so a quick log isn't silently ignored. */
+  untimed: number;
+  extras: { kind: "strength" | "yoga"; done: number; target: number; hit: boolean }[];
+}
+
+export function pregMovement(workouts: Workout[], date: string): PregMovement {
+  const start = weekStart(date);
+  const inWeek = workouts.filter((w) => diffDays(w.date, start) >= 0 && diffDays(w.date, start) < 7 && w.date <= date);
+  const minutes = inWeek.reduce((s, w) => s + (w.minutes && w.minutes > 0 ? Math.round(w.minutes) : 0), 0);
+  const extras = PREG_EXTRAS.map((e) => {
+    const done = inWeek.filter((w) => w.type === e.kind).length;
+    return { kind: e.kind, done, target: e.perWeek, hit: done >= e.perWeek };
+  });
+  return {
+    start, minutes, target: PREG_MINUTES_PER_WEEK, hit: minutes >= PREG_MINUTES_PER_WEEK,
+    untimed: inWeek.filter((w) => !w.minutes).length, extras,
+  };
+}

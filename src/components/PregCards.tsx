@@ -3,7 +3,9 @@ import { dayItems, nourish } from "../../shared/food";
 import type { Gestation } from "../../shared/pregnancy";
 import type { Pregnancy } from "../../shared/types";
 import type { WeekContent } from "../content/pregnancy";
-import { recentSymptoms } from "../lib/pregnancy";
+import { pregMovement, WORKOUT_LABEL } from "../../shared/workouts";
+import { newId, recentSymptoms, useSavePregnancy } from "../lib/pregnancy";
+import { WorkoutSheet } from "./Body";
 import { useStore } from "../lib/store";
 import { useDeepDive } from "./DeepDive";
 
@@ -114,5 +116,48 @@ function ReadRow({ g, preg, week }: { g: Gestation; preg: Pregnancy; week: WeekC
       <span className="read-title">{dive ? dive.title : <span className="row muted"><span className="spin" /> Writing today's read…</span>}</span>
       <span className="cap">Read{dive ? ` · ${dive.minutes || 4} min` : ""} ›</span>
     </a>
+  );
+}
+
+const OB_QUESTION = "What exercise is right for me now?";
+
+/**
+ * Move: minutes this week toward the usual ~150 for a healthy pregnancy (shared/workouts.ts →
+ * pregMovement), with strength and yoga as gentle extras. Hers only; the partner never sees workouts.
+ */
+export function MoveCard({ today, preg, weeks }: { today: string; preg: Pregnancy; weeks: number }) {
+  const { workouts, role } = useStore();
+  const save = useSavePregnancy();
+  const [sheet, setSheet] = useState(false);
+  if (role === "partner") return null;
+  const m = pregMovement(workouts, today);
+  const pct = Math.min(1, m.minutes / m.target);
+  const asked = preg.questions.some((q) => q.text === OB_QUESTION);
+  const line = m.hit ? "About 150 minutes this week ✓"
+    : m.minutes === 0 ? "Walks, swims, rides and hikes all count."
+    : `${m.target - m.minutes} minutes to about 150 this week.`;
+  return (
+    <section className="card move" aria-label="Move">
+      <div className="row between" style={{ alignItems: "baseline" }}>
+        <h3 className="card-h">Move</h3>
+        <button className="cap-link" onClick={() => setSheet(true)}>Log ›</button>
+      </div>
+      <div className="move-num"><b>{m.minutes}</b> <span className="muted">of ~{m.target} min this week</span></div>
+      <div className="move-bar" aria-hidden><i style={{ width: `${pct * 100}%` }} /></div>
+      <p className="move-line">{line}</p>
+      <div className="chips">
+        {m.extras.map((e) => (
+          <span key={e.kind} className={`chip static${e.hit ? " hit" : ""}`}>{e.hit ? "✓ " : ""}{WORKOUT_LABEL[e.kind]} {Math.min(e.done, 9)}/{e.target}</span>
+        ))}
+      </div>
+      {m.untimed > 0 && <span className="tiny muted">{m.untimed === 1 ? "1 session has" : `${m.untimed} sessions have`} no length yet, so {m.untimed === 1 ? "it isn't" : "they aren't"} in the minutes.</span>}
+      {weeks >= 20 && <span className="tiny muted">From here on, skip long stretches lying flat on your back.</span>}
+      {!asked && (
+        <button className="move-ask" onClick={() => save({ questions: [...preg.questions, { id: newId(), text: OB_QUESTION, created: today, done: null }] })}>
+          + Ask your doctor what's right for you
+        </button>
+      )}
+      {sheet && <WorkoutSheet onClose={() => setSheet(false)} />}
+    </section>
   );
 }

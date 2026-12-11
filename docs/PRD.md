@@ -356,8 +356,9 @@ Screenshots 168–171.
 - [x] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
 - [x] Smart scale: none for now. Weight is logged by hand (plus an Apple Health body-mass import if that turns out to be easy); revisit if a scale is added.
 - [x] Food photos are read and then dropped, never stored (Phase 2 default). Revisit if you want a photo diary.
-- [ ] Repo name: keep style-skill, or rename to bloom before this grows?
-- [ ] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
+- [x] Repo name: rename to bloom. Kylee does the rename on GitHub after PR #42 merges (this session's access is tied to the old name); check the next Vercel deploy still runs.
+- [x] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
+- [x] Movement in pregnancy: about 150 minutes a week of moderate movement, every session counting (walks included), with strength 2x and yoga 1x as gentle extras (`pregMovement` in `shared/workouts.ts`, tests in `tests/pregmovement.test.ts`). The Move card on pregnancy Today shows it, adds "What exercise is right for me now?" to her doctor questions in one tap, and from week 20 notes to skip long stretches flat on her back. Hers only. Screenshot `175-move-card.png`.
 - [x] Apple Health route: Ladder writes to Apple Health. A daily iPhone Shortcut automation posts workouts to `/api/body/health-import` with an import key made in Settings → Apple Health (stored hashed; it can only add workouts). Health Auto Export's JSON is accepted too. Setup guide: `outputs/apple-health-shortcut.md`. The same session from Oura and Apple Health merges by start time (within 30 minutes); the first device to report it keeps its numbers.
 
 ### Decided

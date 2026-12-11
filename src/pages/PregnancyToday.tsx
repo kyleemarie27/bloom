@@ -5,7 +5,7 @@ import { offsetPhrase } from "../../shared/scans";
 import type { Pregnancy } from "../../shared/types";
 import { LatestScanCard } from "../components/Scans";
 import { LittleThings } from "../components/LittleThings";
-import { NourishCard, ThisWeek } from "../components/PregCards";
+import { MoveCard, NourishCard, ThisWeek } from "../components/PregCards";
 import { QuickCheckIn } from "../components/QuickCheckIn";
 import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
@@ -28,6 +28,7 @@ export function PregnancyToday() {
         <TimelineSwitch timeline={timeline} canSwitch />
         <QuickCheckIn today={today} preg={preg} />
         <NourishCard today={today} />
+        <MoveCard today={today} preg={preg} weeks={g.weeks} />
         <ThisWeek g={g} preg={preg} week={week} today={today} />
         <LatestScanCard preg={preg} today={today} />
         <LittleThings key={today} g={g} preg={preg} week={week} today={today} />
