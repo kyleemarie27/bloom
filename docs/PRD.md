@@ -312,7 +312,7 @@ Planned after the positive test; full plan and mocks in `outputs/pregnancy-plan.
 - [x] The read opens at `#/read/N` with Today lit, not Weeks.
 - [x] Ask: one docked box with a round send button and the suggestions just above it; the tab bar hides while typing; the box sits on the keyboard using the visible-viewport height (checked with a simulated iPhone keyboard; a real keyboard still needs a check on the phone).
 - [x] Tomorrow's read is written in the background once today's loads, so the morning open finds it cached.
-- [ ] Not done: the Log (+) page reorder for pregnancy (symptoms and prenatal first, labels under "More"). It goes with P4, which reworks the prenatal and food part of Log.
+- [x] The Log (+) page reorder for pregnancy moved to P4 and is done there.
 - [ ] Not done: pre-writing tomorrow's little things and duel. Both use the day's check-in, so writing them a day early would miss it.
 
 Screenshots: `outputs/screenshots/154`–`160`.
