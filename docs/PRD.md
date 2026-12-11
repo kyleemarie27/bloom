@@ -312,7 +312,7 @@ Planned after the positive test; full plan and mocks in `outputs/pregnancy-plan.
 - [x] The read opens at `#/read/N` with Today lit, not Weeks.
 - [x] Ask: one docked box with a round send button and the suggestions just above it; the tab bar hides while typing; the box sits on the keyboard using the visible-viewport height (checked with a simulated iPhone keyboard; a real keyboard still needs a check on the phone).
 - [x] Tomorrow's read is written in the background once today's loads, so the morning open finds it cached.
-- [ ] Not done: the Log (+) page reorder for pregnancy (symptoms and prenatal first, labels under "More"). It goes with P4, which reworks the prenatal and food part of Log.
+- [x] The Log (+) page reorder for pregnancy moved to P4 and is done there.
 - [ ] Not done: pre-writing tomorrow's little things and duel. Both use the day's check-in, so writing them a day early would miss it.
 
 Screenshots: `outputs/screenshots/154`–`160`.
@@ -326,13 +326,20 @@ Screenshots: `outputs/screenshots/154`–`160`.
 - [x] "Your prenatal": snap the Supplement Facts label or type the product, one row per product with folate (mcg DFE), choline, iron and DHA per daily serving; nothing saves until "Save my prenatal" (review shown, routine not stored before save: checked end to end). From Today's check-in or Settings → Pregnancy.
 - [x] Saved as a private combo ("Prenatal routine"). The label read (`source: "supplement"`) is refused to the partner (test).
 - [x] Tap "Took my prenatal" logs the routine as the day's food entry (`source: "prenatal"`); un-tap removes it (`prenatalChange`, unit-tested; checked end to end). Editing the routine after the tap redoes today's entry. Nourish fills from it.
-- [ ] Not done: a routine split across the day (one tap per part), and the Log (+) page reorder.
+- [x] Log (+) page in pregnancy: voice, then "How you are" (symptoms, bleeding, cramping, warning signs, mood, prenatal), then the record (food). Vitals, water, meds and notes fold under "More" (open when filled); labels and habits fold at the bottom (open when one is logged). The Log prenatal chip adds and removes the food entry like Today's (checked end to end). Screenshot 167.
+- [x] A routine split across the day: each product in "Your prenatal" is marked Morning or Evening. A split routine shows two taps on Today and the + page; the morning part logs at breakfast, the evening part at dinner, and each un-tap removes only its own (`prenatalChange` with a part, tests in `tests/food.test.ts`). Screenshots `172-prenatal-morning-evening.png`, `173-prenatal-two-taps.png`.
 
 Screenshots 163–165.
 
-### Phase P5
+### P5. Pregnancy calendar (Dec 11, 2026)
 
-P5 pregnancy calendar where booked appointments replace the typical windows. Appointments already carry optional `time`, `place` and `kind`. "Done when" checks are in `outputs/pregnancy-plan.md`.
+- [x] Weeks opens on "What's coming" (`#/weeks`; the week grid is `#/weeks/all`): a 40-week track, then a list (`whatsComing` in `shared/nextup.ts`, unit-tested) of booked appointments, typical windows and milestones in date order, with only the next one open. Each opens to what it is, "Book it" (the primary button within four weeks of an unbooked window) or Change/Remove, and an Ask chip. Earlier items fold away. "+ Add an appointment" for anything else.
+- [x] Appointments keep time, place and kind (`cleanAppointment`, unit-tested; they were dropped on save before). A booked appointment replaces its window, whatever week, and the hero line follows it ("26 days to your first visit · Wed, Jan 6, 9:30am"; checked end to end).
+- [x] Ty sees the same list and hero and can book too. The partner gets appointments and scans but no labs (test in `tests/privacy.test.ts`).
+- [x] Telling Ask a saved appointment moved offers "Move first visit to Jan 13" and moves it rather than adding a second (`upsertAppointment`, unit-tested). Ask can pass a time and place.
+
+Screenshots 168–171.
+
 
 ## Non-goals and open questions
 
@@ -346,11 +353,12 @@ P5 pregnancy calendar where booked appointments replace the typical windows. App
 
 ### Open questions
 
-- [ ] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
-- [ ] Smart scale: none for now. Weight is logged by hand (plus an Apple Health body-mass import if that turns out to be easy); revisit if a scale is added.
+- [x] Floors are set from research defaults (see Guardrails). Until a DEXA is loaded, lean mass is estimated on the cautious side.
+- [x] Smart scale: none for now. Weight is logged by hand (plus an Apple Health body-mass import if that turns out to be easy); revisit if a scale is added.
 - [x] Food photos are read and then dropped, never stored (Phase 2 default). Revisit if you want a photo diary.
-- [ ] Repo name: keep style-skill, or rename to bloom before this grows?
-- [ ] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
+- [x] Repo name: rename to bloom. Kylee does the rename on GitHub after PR #42 merges (this session's access is tied to the old name); check the next Vercel deploy still runs.
+- [x] Movement goals are set (strength 2 to 3x, yoga 1x, cardio or a hike 1x a week). Any session logged in Oura as one of those types counts, with no minimum.
+- [x] Movement in pregnancy: about 150 minutes a week of moderate movement, every session counting (walks included), with strength 2x and yoga 1x as gentle extras (`pregMovement` in `shared/workouts.ts`, tests in `tests/pregmovement.test.ts`). The Move card on pregnancy Today shows it, adds "What exercise is right for me now?" to her doctor questions in one tap, and from week 20 notes to skip long stretches flat on her back. Hers only. Screenshot `175-move-card.png`.
 - [x] Apple Health route: Ladder writes to Apple Health. A daily iPhone Shortcut automation posts workouts to `/api/body/health-import` with an import key made in Settings → Apple Health (stored hashed; it can only add workouts). Health Auto Export's JSON is accepted too. Setup guide: `outputs/apple-health-shortcut.md`. The same session from Oura and Apple Health merges by start time (within 30 minutes); the first device to report it keeps its numbers.
 
 ### Decided

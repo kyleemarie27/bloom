@@ -15,7 +15,7 @@ const PAGES = [
   () => import("./components/AskBloom"), () => import("./pages/Calendar"), () => import("./pages/DayPage"),
   () => import("./pages/DoctorPage"), () => import("./pages/FoodPage"), () => import("./pages/Import"),
   () => import("./pages/Insights"), () => import("./pages/MemoriesPage"), () => import("./pages/Settings"),
-  () => import("./pages/WeeksPage"),
+  () => import("./pages/WeeksPage"), () => import("./pages/ComingPage"),
 ];
 const lazyPage = <K extends string>(load: () => Promise<Record<K, React.ComponentType<any>>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
@@ -30,6 +30,7 @@ const MemoriesPage = lazyPage(() => import("./pages/MemoriesPage"), "MemoriesPag
 const SettingsPage = lazyPage(() => import("./pages/Settings"), "SettingsPage");
 const WeekPage = lazyPage(() => import("./pages/WeeksPage"), "WeekPage");
 const WeeksPage = lazyPage(() => import("./pages/WeeksPage"), "WeeksPage");
+const ComingPage = lazyPage(() => import("./pages/ComingPage"), "ComingPage");
 
 export function App() {
   const { loading, authed, settings, role, auth } = useStore();
@@ -86,7 +87,7 @@ export function App() {
           : page === "food" && !partner ? <FoodPage date={arg} />
           : page === "settings" ? <SettingsPage focus={arg} />
           : page === "import" ? <ImportPage />
-          : page === "weeks" ? <WeeksPage />
+          : page === "weeks" ? (arg === "all" ? <WeeksPage /> : <ComingPage />)
           : page === "week" ? <WeekPage week={Number(arg)} tab={route[2]} />
           : page === "read" ? <WeekPage week={Number(arg)} tab="read" />
           : page === "doctor" ? <DoctorPage />

@@ -8,7 +8,7 @@ import { trendSeries } from "../../shared/body";
 import { activePregnancy } from "../../shared/pregnancy";
 import type { Prediction } from "../../shared/prediction";
 import { namesOf } from "../../shared/types";
-import { nextUp, type NextUp } from "../../shared/nextup";
+import { clockLabel as clock, nextUp, type NextUp } from "../../shared/nextup";
 import { BabyArt, SizeArt } from "./art";
 import { readingFor } from "../content/reading";
 import type { WeekContent } from "../content/pregnancy/types";
@@ -388,11 +388,6 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
 }
 
 const shortDay = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-const clock = (t?: string | null) => {
-  if (!t) return "";
-  const [h, m] = t.split(":").map(Number);
-  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
-};
 
 /** The hero's one line: days to the next thing, or the booked date once it's booked. Taps through to what's coming. */
 function NextPill({ next }: { next: NextUp }) {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { gestation } from "../../shared/pregnancy";
 import type { DayLog, Nausea, PregBleeding, PregLog, PregPain, Pregnancy } from "../../shared/types";
 import { useStore } from "../lib/store";
+import { usePrenatalFood } from "../lib/prenatal";
 import { WARNING_SYMPTOMS } from "../lib/symptoms";
 import { ChipGroup, MultiChips } from "./Chips";
 import { MOODS } from "./DayEditor";
@@ -29,6 +30,7 @@ const PAIN: { value: PregPain; label: string }[] = [
  */
 export function PregnancyEditor({ date, preg }: { date: string; preg: Pregnancy }) {
   const { byDate, saveDay } = useStore();
+  const prenatalFood = usePrenatalFood();
   const [log, setLog] = useState<DayLog>(() => byDate.get(date) ?? { date });
   // Quick successive taps must build on each other, so changes read the latest log from a ref.
   const latest = useRef(log);
@@ -64,6 +66,8 @@ export function PregnancyEditor({ date, preg }: { date: string; preg: Pregnancy 
     save({ ...latest.current, date, preg: { ...latest.current.preg, ...patch } }, delay);
   const moods = log.mood ? log.mood.split(/,\s*/) : [];
   const num = (v: string) => (v === "" ? null : Number(v));
+  // The fold starts open on a day that already has something in it.
+  const moreFilled = [p.weight, p.temp, p.bpSys, p.bpDia, p.water, p.kicks, p.contractions, p.meds, log.notes].some((v) => v != null && v !== "" && v !== 0) || !!p.leaking;
 
   return (
     <div className="stack">
@@ -90,13 +94,20 @@ export function PregnancyEditor({ date, preg }: { date: string; preg: Pregnancy 
       <div>
         <div className="field-label">Prenatal vitamin</div>
         <div className="chips">
-          <button type="button" className="chip cm" aria-pressed={!!p.prenatal} onClick={() => setP({ prenatal: !p.prenatal })}>
-            💊 {p.prenatal ? "Taken today" : "Tap when taken"}
-          </button>
+          {prenatalFood.taps.map((t) => {
+            const on = !!p[t.flag];
+            return (
+              <button key={t.part} type="button" className="chip cm" aria-pressed={on} onClick={() => { setP({ [t.flag]: !on }); prenatalFood.apply(date, !on, t); }}>
+                {t.part === "pm" ? "🌙" : "💊"} {t.part === "all" ? (on ? "Taken today" : "Tap when taken") : `${t.part === "am" ? "Morning" : "Evening"}${on ? " ✓" : ""}`}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <>
+      <details className="log-more" open={moreFilled || undefined}>
+          <summary>More <span className="muted">· blood pressure, weight, water, meds, notes</span></summary>
+          <div className="stack" style={{ marginTop: 14 }}>
           <div className="grid2">
             <label>
               <div className="field-label">Weight (lb)</div>
@@ -138,7 +149,8 @@ export function PregnancyEditor({ date, preg }: { date: string; preg: Pregnancy 
             <div className="field-label">Notes</div>
             <textarea value={log.notes ?? ""} placeholder="Anything else you'd want your doctor to know…" onChange={(e) => update({ notes: e.target.value || null }, 700)} />
           </label>
-      </>
+          </div>
+      </details>
       <div className="saved" aria-live="polite">
         {status === "saving" ? "Saving…" : status === "saved" ? "Saved ✓" : status === "error" ? <span style={{ color: "var(--period)" }}>Couldn't save. Check your connection.</span> : ""}
       </div>

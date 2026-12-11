@@ -37,7 +37,10 @@ export interface PregLog {
   bpDia?: number | null;
   /** °F. */
   temp?: number | null;
+  /** The prenatal taken (the morning part, when it's split across the day). */
   prenatal?: boolean | null;
+  /** The evening part of a split prenatal routine taken. */
+  prenatalPm?: boolean | null;
   /** Glasses of water. */
   water?: number | null;
   /** Minutes it took to feel 10 movements (from 28 weeks). */

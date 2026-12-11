@@ -268,7 +268,7 @@ const NOT_IN_PREGNANCY = new Set(["Alcohol", "Sauna"]);
 const HINT: Record<string, string> = { Stress: "stressful event", "Time in nature": "outside", "Sunrise/sunset": "the light", Presentation: "or interview", Social: "people", Beam: "evening", Journaling: "pages", "Late meal": "after nine", Travel: "flight", Sick: "unwell", "Caffeine late": "after two", "Sun outside": "daylight", "Screens late": "in bed", Therapy: "session", Melatonin: "night" };
 
 /** Tags as apothecary labels: tap to add, − / + for amounts, her most-used first. */
-export function TagsCard({ date, pregnant = false }: { date: string; pregnant?: boolean }) {
+export function TagsCard({ date, pregnant = false, headless = false }: { date: string; pregnant?: boolean; headless?: boolean }) {
   const { tags, addTag, removeTag } = useStore();
   const [own, setOwn] = useState("");
   const [more, setMore] = useState(false);
@@ -294,7 +294,7 @@ export function TagsCard({ date, pregnant = false }: { date: string; pregnant?: 
 
   return (
     <section>
-      <div className="sechead"><h3>Tinctures <em>&amp;</em> habits</h3><span className="cap">tap to add</span></div>
+      {!headless && <div className="sechead"><h3>Tinctures <em>&amp;</em> habits</h3><span className="cap">tap to add</span></div>}
       <div className="labels">
         {[...shelf, ...extra].map((c, i) => {
           const t = logged.find((x) => x.name === c.name);

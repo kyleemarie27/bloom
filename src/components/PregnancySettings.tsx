@@ -6,13 +6,15 @@ import { useStore } from "../lib/store";
 import { PositiveTestSheet } from "./PositiveTestSheet";
 import { Fold } from "./Fold";
 import { PrenatalSetup } from "./PrenatalSetup";
-import { prenatalRoutine } from "../../shared/food";
+import { prenatalParts } from "../../shared/food";
 
 /** Settings card: start pregnancy mode, update the due date, or end it gently. */
 export function PregnancySettings() {
   const { settings, setSettings, combos, role } = useStore();
   const [prenatalOpen, setPrenatalOpen] = useState(false);
-  const routine = prenatalRoutine(combos);
+  const parts = prenatalParts(combos);
+  const routine = parts.am ?? parts.pm;
+  const list = (items: { name: string; amount: string | null }[]) => items.map((i) => `${i.name}${i.amount ? ` (${i.amount})` : ""}`).join(", ");
   const preg = activePregnancy(settings);
   const [sheet, setSheet] = useState(false);
   const [due, setDue] = useState(preg?.dueDate ?? "");
@@ -73,7 +75,7 @@ export function PregnancySettings() {
       {role !== "partner" && (
         <div className="stack" style={{ gap: 8 }}>
           <div className="field-label" style={{ marginBottom: 0 }}>Your prenatal</div>
-          <p className="small muted">{routine ? routine.items.map((i) => `${i.name}${i.amount ? ` (${i.amount})` : ""}`).join(", ") : "Snap the label once; then \"Took my prenatal\" on Today adds its folate, iron, choline and DHA to Nourish."}</p>
+          <p className="small muted">{parts.split ? `Morning: ${list(parts.am!.items)}. Evening: ${list(parts.pm!.items)}.` : routine ? list(routine.items) : "Snap the label once; then \"Took my prenatal\" on Today adds its folate, iron, choline and DHA to Nourish."}</p>
           <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => setPrenatalOpen(true)}>{routine ? "Change" : "Add your prenatal"}</button>
           {prenatalOpen && <PrenatalSetup onClose={() => setPrenatalOpen(false)} />}
         </div>

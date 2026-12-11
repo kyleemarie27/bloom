@@ -47,6 +47,7 @@ export function cleanPreg(raw: any): PregLog | null {
     bpDia: num(raw.bpDia, 30, 180),
     temp: num(raw.temp, 90, 110),
     prenatal: bool(raw.prenatal),
+    prenatalPm: bool(raw.prenatalPm),
     water: num(raw.water, 0, 40),
     kicks: num(raw.kicks, 0, 600),
     contractions: num(raw.contractions, 0, 60),

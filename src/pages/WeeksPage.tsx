@@ -7,6 +7,7 @@ import { DeepDive } from "../components/DeepDive";
 import { WeekGuide, type GuideTab } from "../components/WeekGuide";
 import { recentSymptoms, usePregnancy } from "../lib/pregnancy";
 import { useStore } from "../lib/store";
+import { WeeksTabs } from "./ComingPage";
 
 /** #/weeks: every week at a glance, grouped by trimester. */
 export function WeeksPage() {
@@ -16,12 +17,10 @@ export function WeeksPage() {
   const lmp = lmpForDueDate(p.timeline.countFrom);
   return (
     <div className="stack">
+      <WeeksTabs on="weeks" />
       <div className="row between wrap">
         <h1>Your weeks</h1>
-        <span className="row" style={{ gap: 4 }}>
-          <a className="btn ghost" href="#/memories">Memories</a>
-          <a className="btn ghost" href="#/calendar">Calendar →</a>
-        </span>
+        <a className="btn ghost" href="#/memories">Memories</a>
       </div>
       {([1, 2, 3] as const).map((t) => (
         <section key={t} className="stack" style={{ gap: 8 }}>
