@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { addDays, diffDays, localToday, prettyDate } from "../../shared/dates";
-import { gaLabel, gestation, pregnancyFlags, standardSchedule } from "../../shared/pregnancy";
-import type { Appointment, DayLog, Pregnancy } from "../../shared/types";
+import { gaLabel, gestation, pregnancyFlags } from "../../shared/pregnancy";
+import type { DayLog, Pregnancy } from "../../shared/types";
 import { FIRST_VISIT } from "../content/pregnancy";
 import { newId, usePregnancy, useSavePregnancy } from "../lib/pregnancy";
 import { useStore } from "../lib/store";
+import { clockLabel } from "../../shared/nextup";
 import { ScansSection } from "../components/Scans";
 
 /** #/doctor: appointments, questions, and a visit summary to print or show. */
@@ -41,69 +42,26 @@ export function DoctorPage() {
 function Appointments({ preg }: { preg: Pregnancy }) {
   const save = useSavePregnancy();
   const today = localToday();
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<Appointment>({ id: "", date: today, title: "", notes: "" });
   const mine = [...preg.appointments].sort((a, b) => a.date.localeCompare(b.date));
-  const upcoming = mine.filter((a) => a.date >= today);
-  const schedule = standardSchedule(preg);
-  const [showAll, setShowAll] = useState(false);
-
-  const add = async () => {
-    if (!draft.title.trim()) return;
-    await save({ appointments: [...preg.appointments, { ...draft, id: newId(), title: draft.title.trim() }] });
-    setDraft({ id: "", date: today, title: "", notes: "" });
-    setAdding(false);
-  };
   const remove = (id: string) => save({ appointments: preg.appointments.filter((a) => a.id !== id) });
 
   return (
     <section className="card stack">
       <div className="row between">
         <div className="section-title"><span className="ico" aria-hidden>📅</span>Appointments</div>
-        <button className="btn ghost small" onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "+ Add"}</button>
+        <a className="btn ghost small" href="#/weeks">What's coming ›</a>
       </div>
-      {adding && (
-        <div className="stack add-box">
-          <div className="grid2">
-            <input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} aria-label="Date" />
-            <input type="text" placeholder="e.g. First prenatal visit" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} aria-label="What" />
-          </div>
-          <input type="text" placeholder="Notes (time, place, who)" value={draft.notes ?? ""} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} aria-label="Notes" />
-          <button className="btn primary" onClick={add} disabled={!draft.title.trim()}>Save appointment</button>
-        </div>
-      )}
-      {upcoming.length === 0 && !adding && <p className="small muted">No appointments saved yet. Add yours so they show up on your visit summary.</p>}
+      {mine.length === 0 && <p className="small muted">Nothing booked yet. Book visits in What's coming and they show up here and on your visit summary.</p>}
       {mine.map((a) => (
         <div key={a.id} className={`appt${a.date < today ? " past" : ""}`}>
           <div className="appt-date"><b>{prettyDate(a.date).split(" ")[1]}</b><span>{prettyDate(a.date).split(" ")[0]}</span></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <b>{a.title}</b>
-            <div className="tiny muted">{a.date === today ? "Today" : a.date > today ? `In ${diffDays(a.date, today)} days` : "Done"} · {gaLabel(gestation(a.date, preg))}{a.notes ? ` · ${a.notes}` : ""}</div>
+            <div className="tiny muted">{[a.date === today ? "Today" : a.date > today ? `In ${diffDays(a.date, today)} days` : "Done", gaLabel(gestation(a.date, preg)), clockLabel(a.time), a.place, a.notes].filter(Boolean).join(" · ")}</div>
           </div>
           <button className="btn ghost danger small" onClick={() => remove(a.id)} aria-label={`Delete ${a.title}`}>✕</button>
         </div>
       ))}
-
-      <div className="schedule">
-        <div className="row between"><b>Typical prenatal schedule</b><span className="small muted">dates for you</span></div>
-        <ol className="timeline">
-          {(showAll ? schedule : schedule.filter((s) => s.to >= today).slice(0, 4)).map((s) => {
-            const state = today > s.to ? "past" : today >= s.from ? "now" : "next";
-            return (
-              <li key={s.id} className={state}>
-                <span className="tl-dot" aria-hidden />
-                <div>
-                  <b>{s.title}</b>{s.optional && <span className="tiny muted"> · optional</span>}{state === "now" && <span className="now-pill">Now</span>}
-                  <div className="tiny muted">Weeks {s.fromWeek}{s.toWeek !== s.fromWeek ? `–${s.toWeek}` : ""} · {prettyDate(s.from)} – {prettyDate(s.to)}</div>
-                  <div className="small">{s.what}</div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <button className="btn ghost small" onClick={() => setShowAll(!showAll)}>{showAll ? "Show what's next" : "Show the full schedule"}</button>
-        <p className="tiny muted">Based on ACOG guidance. Your practice may do things in a different order.</p>
-      </div>
     </section>
   );
 }

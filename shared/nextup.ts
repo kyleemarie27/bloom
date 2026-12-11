@@ -178,3 +178,10 @@ export function upsertAppointment(list: Appointment[], next: Omit<Appointment, "
   }
   return { list: [...list, { ...next, id: newId, kind: next.kind ?? k }], moved: null };
 }
+
+/** "09:30" → "9:30am", "14:00" → "2pm". Empty for no time. */
+export function clockLabel(t?: string | null): string {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+}

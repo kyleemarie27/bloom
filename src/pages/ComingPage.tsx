@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { localToday } from "../../shared/dates";
-import { whatsComing, type ComingItem } from "../../shared/nextup";
+import { clockLabel as clock, whatsComing, type ComingItem } from "../../shared/nextup";
 import type { Appointment, Pregnancy } from "../../shared/types";
 import { namesOf } from "../../shared/types";
 import { AskChip } from "../components/PregCards";
@@ -11,11 +11,6 @@ import { useViewer } from "../lib/viewer";
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + "T12:00:00").toLocaleDateString(undefined, o);
 const day = (d: string) => fmt(d, { month: "short", day: "numeric" });
 const wday = (d: string) => fmt(d, { weekday: "short", month: "short", day: "numeric" });
-const clock = (t?: string | null) => {
-  if (!t) return "";
-  const [h, m] = t.split(":").map(Number);
-  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
-};
 const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
 const weeks = (i: ComingItem) => (i.weekFrom === i.weekTo ? `Wk ${i.weekFrom}` : `Wk ${i.weekFrom}–${i.weekTo}`);
 
