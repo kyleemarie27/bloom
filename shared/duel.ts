@@ -37,6 +37,8 @@ export interface DuelDay {
   theme: string;
   quiz: DuelQuiz[];
   guess: DuelGuess;
+  /** What it was written for. Days saved before this field existed were all written while trying. */
+  stage?: Stage;
 }
 
 export interface DuelPicks {
@@ -112,6 +114,15 @@ export function guessAbout(date: string): Author {
 
 export type Stage = "ttc" | "pregnancy" | "baby";
 
+/**
+ * A day's duel is written once, on the first open. If the stage has moved since (a positive test
+ * that morning) and neither of you has played yet, it's written again for where you are now.
+ * Answers are final, so a day someone has already played keeps its questions.
+ */
+export function needsRewrite(day: Pick<DuelDay, "stage">, now: Stage, played: number): boolean {
+  return played === 0 && (day.stage ?? "ttc") !== now;
+}
+
 /** Weekly themes for the second quiz question, per stage. Each week moves to the next. */
 export const THEMES: Record<Stage, string[]> = {
   ttc: [
@@ -176,6 +187,25 @@ export const FALLBACK_QUIZ: DuelQuiz[] = [
   { q: "Which hormone rises after ovulation and keeps the uterine lining?", options: ["Estrogen", "Progesterone", "Testosterone"], answer: 1, explain: "It's also why temperature goes up.", topic: "hormones" },
   { q: "What causes period cramps?", options: ["Prostaglandins", "Low iron", "Progesterone"], answer: 0, explain: "They make the uterus contract.", topic: "period" },
 ];
+
+/** The same, for pregnancy: what's typical and what's coming. Wording follows CLAUDE.md (no diagnosis). */
+export const FALLBACK_QUIZ_PREGNANCY: DuelQuiz[] = [
+  { q: "Which hormone does a home pregnancy test pick up?", options: ["hCG", "Progesterone", "Estrogen"], answer: 0, explain: "Early on it roughly doubles every 2 to 3 days.", topic: "early weeks" },
+  { q: "Around when can an ultrasound often first show a heartbeat flicker?", options: ["Week 3", "About week 6", "Week 12"], answer: 1, explain: "Often from about 6 weeks. Timing varies, so an early scan sometimes needs a repeat.", topic: "scans" },
+  { q: "When does the first trimester end?", options: ["Week 10", "End of week 13", "Week 20"], answer: 1, explain: "Week 14 starts the second trimester.", topic: "milestones" },
+  { q: "By late pregnancy, blood volume has gone up by about…", options: ["10%", "45%", "100%"], answer: 1, explain: "Roughly 40 to 50%, one reason tiredness and a faster heart rate are typical.", topic: "your body" },
+  { q: "How much caffeine a day do most guidelines allow in pregnancy?", options: ["None at all", "Up to 200 mg", "Up to 600 mg"], answer: 1, explain: "About one 12 oz drip coffee.", topic: "food" },
+  { q: "Which nutrient do most prenatal vitamins have little of?", options: ["Folate", "Choline", "Iron"], answer: 1, explain: "Eggs are the easy source, about 150 mg each.", topic: "food" },
+  { q: "What usually helps morning sickness most?", options: ["Small, frequent snacks", "Skipping breakfast", "Bigger meals"], answer: 0, explain: "An empty stomach tends to make nausea worse.", topic: "symptoms" },
+  { q: "When is the anatomy scan usually done?", options: ["Weeks 8–10", "Weeks 18–22", "Week 36"], answer: 1, explain: "The detailed look at baby's organs, growth and the placenta.", topic: "scans" },
+  { q: "When do most people first feel the baby move?", options: ["Weeks 8–10", "Weeks 16–22", "Week 30"], answer: 1, explain: "Often toward the later end in a first pregnancy.", topic: "milestones" },
+  { q: "Which cheese is worth skipping in pregnancy?", options: ["Unpasteurized soft cheese", "Aged cheddar", "Pasteurized mozzarella"], answer: 0, explain: "Listeria is the worry; the label says whether it's pasteurized.", topic: "food" },
+  { q: "At 12 weeks, the baby is about the size of…", options: ["A blueberry", "A lime", "A melon"], answer: 1, explain: "Around 5 to 6 cm long.", topic: "baby" },
+  { q: "When is the glucose screening test usually done?", options: ["Week 12", "Weeks 24–28", "Week 38"], answer: 1, explain: "A sweet drink, then a blood test an hour later.", topic: "checkups" },
+];
+
+/** The hand-written bank for a stage (used only when AI is off or fails). */
+export const fallbackQuiz = (stage: Stage): DuelQuiz[] => (stage === "pregnancy" ? FALLBACK_QUIZ_PREGNANCY : FALLBACK_QUIZ);
 
 export const FALLBACK_GUESS: Omit<DuelGuess, "about">[] = [
   { self: "Pick tonight:", guess: "What would {name} pick tonight?", options: ["Couch and a movie", "A walk", "Dinner out"] },

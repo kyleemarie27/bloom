@@ -362,7 +362,8 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
       <a href={`#/week/${g.weeks}`} style={{ color: "inherit", textDecoration: "none", display: "block" }} aria-label={`Week ${g.weeks}: open the week`}>
         <div className="orbit" style={{ width: size, height: size }}>
           <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
-            <defs><filter id="pglow" x="-2" y="-2" width="5" height="5"><feGaussianBlur stdDeviation={size / 40} /></filter></defs>
+            {/* A soft light drawn as a gradient: a blur filter repaints every frame of the breathing on phones. */}
+            <defs><radialGradient id="pglow"><stop offset="0" stopColor="#fbf6fc" stopOpacity="0.4" /><stop offset="1" stopColor="#fbf6fc" stopOpacity="0" /></radialGradient></defs>
             <circle cx={c} cy={c} r={r + size * 0.085} className="orbit-halo" />
             {at > 0.2 && <path d={`M${ax.toFixed(1)} ${ay.toFixed(1)} A${r} ${r} 0 ${big} 1 ${tx.toFixed(1)} ${ty.toFixed(1)}`} className="orbit-window" strokeWidth={size / 60} />}
             {Array.from({ length: len }, (_, i) => {
@@ -376,7 +377,7 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
               const [x, y] = pt(w as number, r + size * 0.13);
               return <text key={t} x={x} y={y} className="orbit-label" textAnchor="middle" dominantBaseline="middle">{t}</text>;
             })}
-            <circle cx={tx} cy={ty} r={size / 22} className="orbit-glow" filter="url(#pglow)" />
+            <circle cx={tx} cy={ty} r={size / 16} className="orbit-glow" fill="url(#pglow)" />
             <circle cx={tx} cy={ty} r={size / 48} className="orbit-now" />
           </svg>
           <div className="orbit-core">

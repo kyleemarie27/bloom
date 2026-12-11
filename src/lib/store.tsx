@@ -11,6 +11,7 @@ import { goalState, type Goal, type GoalState } from "../../shared/goals";
 import { fatFreeLb, weightSummary, type BodyScan, type WeightEntry, type WeightSummary } from "../../shared/body";
 import type { ActivityGoal, Workout } from "../../shared/workouts";
 import { activePregnancy } from "../../shared/pregnancy";
+import { clearSnapshot, readSnapshot, writeSnapshot } from "./snapshot";
 
 interface Store {
   loading: boolean;
@@ -68,6 +69,19 @@ interface Store {
 
 const Ctx = createContext<Store | null>(null);
 
+type DataPayload = Awaited<ReturnType<typeof api.data>>;
+
+/** What's saved on the phone between opens (see snapshot.ts). */
+interface SavedState {
+  auth: AuthStatus;
+  data: DataPayload;
+  settings: Settings;
+  goals: Goal[] | null;
+  targets: TargetsView | null;
+  prediction: Prediction | null;
+  predictionHistory: PredictionHistoryItem[];
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [aiEnabled, setAi] = useState(false);
@@ -94,6 +108,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [combos, setCombos] = useState<Combo[]>([]);
   const [targets, setTargets] = useState<TargetsView | null>(null);
 
+  /** Put a full load (from the server, or the copy saved on this phone) into state. */
+  const apply = useCallback((d: DataPayload, s: Settings, g: Goal[] | null) => {
+    setGoalsState(g);
+    setDayLogs(d.dayLogs);
+    setLhTests(d.lhTests);
+    setWearable(d.wearable ?? []);
+    setOura(d.oura ?? null);
+    setEvidence(d.evidence ?? []);
+    setLabs(d.labs ?? []);
+    setWeights(d.weights ?? []);
+    setScans(d.scans ?? []);
+    setWorkouts(d.workouts ?? []);
+    setActivityGoals(d.activityGoals ?? []);
+    setMeals(d.meals ?? []);
+    setTags(d.tags ?? []);
+    setFoods(d.foods ?? []);
+    setCombos(d.combos ?? []);
+    setSettingsState(s);
+  }, []);
+
+  /** Set once the server has answered, so a slower read of the saved copy can't overwrite fresh data. */
+  const fresh = useRef(false);
+
   const reload = useCallback(async () => {
     try {
       // Goals are the main account's alone: the partner's request is refused, so they stay null.
@@ -101,32 +138,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (e instanceof AuthError) throw e;
         return null;
       })]);
-      setGoalsState(g?.goals ?? null);
-      setDayLogs(d.dayLogs);
-      setLhTests(d.lhTests);
-      setWearable(d.wearable ?? []);
-      setOura(d.oura ?? null);
-      setEvidence(d.evidence ?? []);
-      setLabs(d.labs ?? []);
-      setWeights(d.weights ?? []);
-      setScans(d.scans ?? []);
-      setWorkouts(d.workouts ?? []);
-      setActivityGoals(d.activityGoals ?? []);
-      setMeals(d.meals ?? []);
-      setTags(d.tags ?? []);
-      setFoods(d.foods ?? []);
-      setCombos(d.combos ?? []);
-      setSettingsState(s.settings);
+      fresh.current = true;
+      apply(d, s.settings, g?.goals ?? null);
       // Targets are recomputed by the server on every read (main account only).
       if (g) api.targets().then(setTargets).catch(() => {});
       setAuthed(true);
     } catch (e) {
-      if (e instanceof AuthError) setAuthed(false);
-      else throw e;
+      if (e instanceof AuthError) {
+        fresh.current = true;
+        setAuthed(false);
+        clearSnapshot();
+      } else throw e;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apply]);
 
   const refreshAuth = useCallback(async () => {
     const s = await api.status();
@@ -134,21 +160,38 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setAi(s.ai);
   }, []);
 
+  // Opening: draw at once from the copy saved on this phone (if there is one), and at the same time ask
+  // the server for the login and the data in one round (not one after the other), then swap in fresh.
   useEffect(() => {
+    readSnapshot<SavedState>().then((snap) => {
+      if (!snap || fresh.current) return;
+      apply(snap.data, snap.settings, snap.goals);
+      setTargets(snap.targets);
+      setPrediction(snap.prediction);
+      setPredictionHistory(snap.predictionHistory);
+      setAuth(snap.auth);
+      setAi(snap.auth.ai);
+      setAuthed(true);
+      setLoading(false);
+    });
     api
       .status()
       .then((s) => {
         setAuth(s);
         setAi(s.ai);
-        if (s.authed) return reload();
-        setAuthed(false);
-        setLoading(false);
+        if (!s.authed) {
+          fresh.current = true;
+          setAuthed(false);
+          setLoading(false);
+          clearSnapshot();
+        }
       })
-      .catch(() => {
-        setAuthed(false);
-        setLoading(false);
-      });
-  }, [reload]);
+      .catch(() => {});
+    reload().catch(() => {
+      // Offline or the server is down: keep the saved copy if one was drawn, else show the login.
+      if (!fresh.current) readSnapshot<SavedState>().then((snap) => { if (!snap) { setAuthed(false); setLoading(false); } });
+    });
+  }, [reload, apply]);
 
   const saveDay = useCallback(async (log: DayLog) => {
     // Optimistic: update locally first so taps feel instant.
@@ -225,6 +268,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
   }, [!!goals, reload]);
 
+  // Keep the phone's copy current, so the next open shows what she last saw (her taps included).
+  useEffect(() => {
+    if (!authed || !auth?.authed || !fresh.current) return;
+    const t = setTimeout(() => {
+      writeSnapshot<SavedState>({
+        auth,
+        data: { dayLogs, lhTests, wearable, oura: oura ?? undefined, evidence, labs, weights, scans, workouts, activityGoals, meals, tags, foods, combos },
+        settings,
+        goals,
+        targets,
+        prediction,
+        predictionHistory,
+      });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [authed, auth, dayLogs, lhTests, wearable, oura, evidence, labs, weights, scans, workouts, activityGoals, meals, tags, foods, combos, settings, goals, targets, prediction, predictionHistory]);
+
   const model = useMemo(() => buildModel(dayLogs, lhTests, settings, wearable), [dayLogs, lhTests, settings, wearable]);
   const today = localToday();
   const weight = useMemo(() => weightSummary(weights, today), [weights, today]);
@@ -290,6 +350,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       } else {
         setAuth(null);
         setGoalsState(null);
+        clearSnapshot();
       }
     },
   };

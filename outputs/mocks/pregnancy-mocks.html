@@ -1,0 +1,239 @@
+<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0}
+body{background:#0a070b;font-family:Jost,system-ui,sans-serif;color:#eee9ef;padding:36px 40px;-webkit-font-smoothing:antialiased}
+.title{font-weight:300;font-size:26px;letter-spacing:.01em;margin-bottom:28px;color:#a69ca9}
+.wall{display:flex;gap:36px;align-items:flex-start}
+figure{width:390px;flex:none}
+figcaption{margin-top:16px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45;color:#a69ca9}
+figcaption b{color:#eee9ef;font-weight:400;font-size:15px}
+.screen{width:390px;height:844px;border-radius:46px;overflow:hidden;position:relative;background:#17121a;box-shadow:0 0 0 10px #1d171f,0 30px 60px -20px #000}
+.cap{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:#a69ca9}
+.muted{color:#a69ca9}
+/* dusk */
+.dusk{background:radial-gradient(120% 70% at 50% 34%,#3a2541 0%,#0f0b11 68%);padding:58px 26px 48px;text-align:center}
+.mast{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.24em;color:#a69ca9}
+.mono{width:40px;height:40px;border:1px solid #a69ca955;border-radius:50%;display:grid;place-items:center;font-size:16px;letter-spacing:0;color:#eee9ef}
+.hero{position:relative;width:260px;height:260px;margin:8px auto 0}
+.arc{position:absolute;inset:0}
+.pair{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.bub{border-radius:50%;display:grid;place-items:center}
+.bub.baby{width:74px;height:74px;background:radial-gradient(#4a3050,#2a1c2f);padding:10px}
+.bub.fruit{width:104px;height:104px;background:radial-gradient(#ecd9e3 0%,#d5b8c8 100%);padding:16px;box-shadow:0 0 40px -6px #d08aa866}
+.eq{color:#a69ca9;font-size:20px;font-weight:300}
+.ga{font-size:40px;font-weight:200;letter-spacing:-.01em;margin-top:4px}
+.ga span{font-size:22px;color:#a69ca9;font-weight:300}
+.size{font-size:16px;font-weight:300;color:#a69ca9;margin-top:4px}
+.size em{font-style:normal;color:#e2b6cb}
+.next{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:9px 16px;border:1px solid #d08aa855;border-radius:999px;font-size:14px;color:#eee9ef;font-weight:300}
+.next b{font-weight:400;color:#d08aa8;font-size:17px}
+.next i{font-style:normal;color:#a69ca9}
+.due{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#a69ca9aa;margin-top:14px}
+/* paper */
+.paper{position:relative;margin-top:-26px;background:#17121a;border-radius:28px 28px 0 0;padding:24px 20px 120px;display:flex;flex-direction:column;gap:12px}
+.paper.flat{margin-top:0;border-radius:0;padding-top:58px;height:100%;gap:12px}
+.paper.top{gap:8px}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.sechead h3{font-weight:400;font-size:19px}
+.faces{display:flex;justify-content:space-between}
+.faces span{width:56px;height:56px;border-radius:50%;background:#2a222e;display:grid;place-items:center;font-size:24px;filter:grayscale(.6);opacity:.7}
+.faces span.on{filter:none;opacity:1;box-shadow:0 0 0 2px #d08aa8}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #372e3b;border-radius:999px;padding:7px 13px;font-size:13.5px;color:#eee9ef;font-weight:300}
+.chip.on{background:#8a3a5e;border-color:#8a3a5e}
+.prenatal{display:flex;align-items:center;gap:12px;background:#2a222e;border:0;border-radius:18px;padding:12px 14px;color:#eee9ef;font:inherit;text-align:left}
+.prenatal .pill{width:40px;height:40px;border-radius:50%;background:#17121a;display:grid;place-items:center;font-size:18px}
+.prenatal b{display:block;font-weight:400;font-size:15px}
+.prenatal small{font-size:12px;color:#a69ca9}
+.prenatal .tick{margin-left:auto;width:26px;height:26px;border-radius:50%;background:#d08aa8;color:#17121a;display:grid;place-items:center;font-size:14px}
+.nourish{display:flex;gap:16px;align-items:center}
+.nourish .line{font-size:15px;font-weight:300;margin-bottom:8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:#a69ca9;margin-bottom:10px}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.ask{display:inline-flex;gap:6px;align-items:center;padding:7px 12px;border-radius:999px;background:#d08aa81f;color:#e2b6cb;font-size:13px;font-weight:400}
+.ask i{font-style:normal;opacity:.8}
+/* nav */
+.nav{position:absolute;left:14px;right:14px;bottom:22px;height:64px;border-radius:32px;background:#0b080d;display:flex;align-items:center;justify-content:space-around;padding:0 10px;box-shadow:0 16px 30px -12px #000}
+.nav a{font-size:15px;color:#a69ca9;font-weight:300;position:relative}
+.nav a.on{color:#eee9ef}
+.nav a.on::after{content:"";position:absolute;left:50%;bottom:-9px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#d08aa8}
+.seal{width:56px;height:56px;margin-top:-26px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c75f85,#8a3a5e);display:grid;place-items:center;font-size:28px;font-weight:200;box-shadow:0 0 0 6px #0b080d}
+/* cards */
+.card{background:#1f1923;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lead{font-size:17px;font-weight:300;line-height:1.35}
+.fold{border-top:1px solid #372e3b;padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.frow{display:grid;grid-template-columns:54px 1fr;gap:10px;font-size:14px;font-weight:300;line-height:1.4;color:#d9d1db}
+.frow .cap{padding-top:3px;font-size:9.5px}
+.frow.read p{color:#e2b6cb}
+.list{gap:0;padding:6px 16px}
+.li{display:flex;gap:12px;align-items:center;padding:10px 0;font-size:15px;font-weight:300}
+.li+.li{border-top:1px solid #372e3b}
+.li i{width:22px;height:22px;border-radius:50%;border:1px solid #a69ca9;display:grid;place-items:center;font-style:normal;font-size:12px}
+.li.done{color:#a69ca9}.li.done i{background:#2f4660;border-color:#2f4660;color:#9cc3d2}
+.q .qq{font-size:17px;font-weight:300;line-height:1.35}
+.ans{border:1px solid #372e3b;border-radius:14px;padding:11px 12px;font-size:14px;color:#eee9ef99;display:flex;justify-content:space-between}
+.ans .muted{font-size:12px}
+.bump{display:flex;align-items:center;gap:12px;border-top:1px solid #372e3b;padding-top:12px}
+.bump .cam{width:44px;height:44px;border-radius:12px;background:#2a222e;display:grid;place-items:center}
+.bump b{display:block;font-weight:400;font-size:14.5px}.bump small{font-size:12px;color:#a69ca9}.bump i{margin-left:auto;font-style:normal;color:#a69ca9}
+.ticket{display:flex;background:#2a222e;border-radius:14px;margin-top:6px}
+.stub{width:52px;border-right:1.5px dashed #a69ca955;display:flex;align-items:center;justify-content:center}
+.stub span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.32em;color:#d08aa8}
+.tmain{flex:1;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.score{font-size:11px;letter-spacing:.18em;color:#a69ca9}.score b{font-size:26px;font-weight:200;color:#eee9ef;letter-spacing:0}.score em{font-style:normal;margin:0 4px;color:#372e3b;font-size:20px}
+.dq{font-size:16px;margin:6px 0 10px;line-height:1.3}
+.opt{border:1px solid #a69ca955;border-radius:12px;padding:9px 12px;font-size:13.5px;margin-top:6px}
+/* calendar */
+.display{font-weight:300;font-size:36px;letter-spacing:-.01em;margin-top:2px}
+.display em{font-style:normal;color:#d08aa8}
+.shared{font-size:12.5px;color:#a69ca9;margin:2px 0 6px}
+.track{position:relative;height:74px;margin:10px 4px 6px}
+.bar{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:#372e3b}
+.bar span{position:absolute;left:0;top:0;bottom:0;background:#d08aa8;border-radius:2px}
+.bar i{position:absolute;top:-5px;width:1px;height:14px;background:#a69ca977}
+.dot{position:absolute;top:16px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#17121a;border:2px solid #e2b6cb}
+.dot.now{background:#e2b6cb;box-shadow:0 0 0 5px #e2b6cb33}
+.dl{position:absolute;top:0;transform:translateX(-50%);font-size:10px;letter-spacing:.06em;color:#a69ca9;white-space:nowrap}
+.tri{position:absolute;top:40px;left:0;right:0;display:grid;grid-template-columns:32.5% 35% 32.5%;text-align:center;font-size:10px;letter-spacing:.3em;color:#a69ca9aa}
+.tl{display:flex;flex-direction:column;margin-top:4px}
+.ti{display:grid;grid-template-columns:18px 1fr auto;gap:12px;position:relative;padding:12px 0}
+.ti::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:1px;background:#372e3b}
+.ti:first-child::before{top:20px}
+.node{width:11px;height:11px;border-radius:50%;border:1.5px solid #a69ca9;background:#17121a;margin-top:5px;margin-left:3px;position:relative}
+.ti.nx .node{background:#e2b6cb;border-color:#e2b6cb;box-shadow:0 0 0 5px #e2b6cb26}
+.ti.ms .node{border-color:#9cc3d2;transform:rotate(45deg);border-radius:2px}
+.tb b{font-weight:400;font-size:15.5px}
+.ti.ms b{color:#9cc3d2}
+.wk{font-size:11px;color:#a69ca9;letter-spacing:.06em;white-space:nowrap}
+.date{display:block;font-size:13px;color:#a69ca9;margin-top:2px}
+.ti.nx .date{color:#e2b6cb}
+.ti.nx .tb{background:#1f1923;border-radius:16px;padding:12px 14px;margin:-6px 0 0 -6px}
+.tb p{font-size:13.5px;font-weight:300;line-height:1.4;margin:8px 0 10px;color:#d9d1db}
+.btnp{padding:7px 14px;border-radius:999px;background:#d08aa8;color:#17121a;font-size:13px;font-weight:500}
+.chev{font-style:normal;color:#a69ca9;padding-top:2px}
+/* ask */
+.askscr{display:flex;flex-direction:column}
+.askhead{display:flex;align-items:center;justify-content:space-between;padding:58px 20px 12px;border-bottom:1px solid #372e3b}
+.askhead b{font-weight:400;font-size:17px}.back{font-size:26px;color:#a69ca9;line-height:1}
+.msgs{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.bub-u{align-self:flex-end;background:#d08aa8;color:#17121a;padding:10px 14px;border-radius:18px 18px 4px 18px;font-size:15px;max-width:80%}
+.bub-a{background:#2a222e;padding:12px 14px;border-radius:18px 18px 18px 4px;font-size:14.5px;line-height:1.45;font-weight:300;max-width:90%;display:flex;flex-direction:column;gap:6px}
+.bub-a b{font-weight:500}.bub-a ul{padding-left:18px;color:#d9d1db}
+.act{align-self:flex-start;margin-top:4px;font-size:12.5px;color:#e2b6cb;border:1px solid #372e3b;border-radius:10px;padding:6px 10px}
+.dock{background:#17121a;border-top:1px solid #372e3b;padding:10px 14px 10px}
+.sugg{display:flex;gap:8px;overflow:hidden;margin-bottom:10px}.sugg .chip{white-space:nowrap;font-size:13px}
+.inp{display:flex;align-items:center;justify-content:space-between;background:#1f1923;border:1px solid #d08aa8;border-radius:22px;padding:8px 8px 8px 16px;font-size:16px;color:#a69ca9}
+.inp b{width:32px;height:32px;border-radius:50%;background:#d08aa8;color:#17121a;display:grid;place-items:center;font-size:16px}
+.kbd{background:#2c2c2e;padding:8px 3px 30px;display:flex;flex-direction:column;gap:11px}
+.krow{display:flex;justify-content:center;gap:6px}
+.krow span{width:32px;height:42px;border-radius:5px;background:#6b6b6e;display:grid;place-items:center;font-size:18px;color:#fff;font-family:-apple-system,system-ui}
+.krow span.w{width:88px;background:#4a4a4c;font-size:15px}.krow span.sp{width:180px;font-size:15px}
+.dusk{padding:54px 26px 40px}
+.hero{width:220px;height:220px;margin-top:4px}
+.bub.baby{width:62px;height:62px}
+.bub.fruit{width:88px;height:88px;padding:12px;background:radial-gradient(#4f3657,#2c1f31);box-shadow:0 0 40px -4px #d08aa855}
+.ga{font-size:36px;margin-top:0}
+.next{margin-top:14px}
+.due{margin-top:10px}
+.paper{gap:10px;padding-top:20px}
+.faces span{width:50px;height:50px;font-size:22px}
+.node{align-self:start;height:11px}
+.frow{grid-template-columns:44px 1fr}
+.readrow{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#e2b6cb;font-weight:300}
+.readrow span{font-size:11px;color:#a69ca9;letter-spacing:.1em}
+.dl.lo{top:32px}
+.tri{top:52px}
+.li{padding:8px 0;font-size:14.5px}
+.lead{font-size:16px}
+.track{height:84px;margin:14px 6px 10px}
+.bar{top:30px;height:3px}
+.bar i{top:-6px;height:15px}
+.today{position:absolute;top:26px;width:11px;height:11px;margin-left:-5.5px;border-radius:50%;background:#fbf6fc;box-shadow:0 0 0 5px #fbf6fc22,0 0 14px #d08aa8}
+.dot{top:26px;width:11px;height:11px;margin-left:-5.5px;border:1.5px solid #a69ca9;background:#17121a}
+.dot.nx{border-color:#e2b6cb;box-shadow:none;background:#17121a}
+.dot.dd{border-color:#9cc3d2}
+.dl{top:6px;font-size:10px}
+.dl.lo{top:44px}
+.dl.end{transform:translateX(-100%)}
+.tri{top:66px}
+.ti.nx .tb{margin:-4px 0 0 -6px}
+.paper.flat > *{flex:none}
+</style></head><body><h1 class="title">Bloom in pregnancy · mocks</h1><div class="wall"><figure>
+<div class="screen">
+ <section class="dusk">
+  <div class="mast"><span>FRIDAY · DECEMBER 11</span><span class="mono">K</span></div>
+  <div class="hero">
+   <svg class="arc" viewBox="0 0 260 260"><circle cx="130" cy="130" r="112" fill="none" stroke="#eee9ef" stroke-opacity=".09" stroke-width="2"/><line x1="224.446691563967" y1="178.12299297239196" x2="235.1387698542274" y2="183.57087896926652" stroke="#a69ca9" stroke-opacity=".5" stroke-width="1.2"/><line x1="35.55330843603299" y1="178.12299297239193" x2="24.86123014577258" y2="183.5708789692665" stroke="#a69ca9" stroke-opacity=".5" stroke-width="1.2"/><path d="M130 18 A112 112 0 0 1 207.39901668652885 49.04697525133216" fill="none" stroke="#d08aa8" stroke-width="3" stroke-linecap="round"/><circle cx="207.39901668652885" cy="49.04697525133216" r="9" fill="url(#gl)"/><circle cx="207.39901668652885" cy="49.04697525133216" r="4" fill="#fbf6fc"/><defs><radialGradient id="gl"><stop offset="0" stop-color="#fbf6fc" stop-opacity=".6"/><stop offset="1" stop-color="#fbf6fc" stop-opacity="0"/></radialGradient></defs></svg>
+   <div class="pair"><div class="bub baby"><svg width="100%" height="100%" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g><circle cx="50" cy="50" r="30" fill="#f7d9cf" opacity="0.5"></circle><circle cx="66" cy="62" r="10.714285714285714" fill="#f6d77a" opacity="0.85"></circle><ellipse cx="44" cy="44" rx="16.285714285714285" ry="13.714285714285714" fill="#f2b9a6"></ellipse><circle cx="40" cy="40" r="3" fill="#e39b86" opacity="0.6"></circle><circle cx="48" cy="38" r="3" fill="#e39b86" opacity="0.6"></circle><circle cx="44" cy="48" r="3" fill="#e39b86" opacity="0.6"></circle><circle cx="52" cy="46" r="3" fill="#e39b86" opacity="0.6"></circle><circle cx="38" cy="48" r="3" fill="#e39b86" opacity="0.6"></circle></g></svg></div><span class="eq">≈</span><div class="bub fruit"><svg viewBox="0 0 100 100" width="100%" height="100%" role="img" aria-label="poppy seed"><g><path d="M30 52c0-14 12-24 24-22 14 2 20 14 16 26-4 13-18 18-28 14-8-3-12-10-12-18z" fill="#3d4a66"></path><path d="M40 46c4-6 12-8 18-5" stroke="#6b7a9c" stroke-width="3" fill="none" stroke-linecap="round"></path><circle cx="44" cy="56" r="1.6" fill="#2a3349"></circle><circle cx="52" cy="50" r="1.6" fill="#2a3349"></circle><circle cx="58" cy="58" r="1.6" fill="#2a3349"></circle><circle cx="48" cy="64" r="1.6" fill="#2a3349"></circle><circle cx="60" cy="46" r="1.6" fill="#2a3349"></circle></g></svg></div></div>
+  </div>
+  <div class="ga">4 weeks <span>+ 6 days</span></div>
+  <div class="size">About the size of <em>a poppy seed</em></div>
+  <a class="next"><b>22</b> days to your first-visit window <i>›</i></a>
+  <div class="due">Due Aug 14 · trimester I</div>
+ </section>
+ <div class="paper">
+  <div class="sechead"><h3>Check-in</h3><span class="cap">details ›</span></div>
+  <div class="faces"><span class="on">😊</span><span>😐</span><span>😔</span><span>😟</span><span>😤</span></div>
+  <div class="chips"><span class="chip on">Tired</span><span class="chip on">Sore breasts</span><span class="chip ">Nausea</span><span class="chip ">+ more</span></div>
+  <button class="prenatal on"><span class="pill">💊</span><span><b>Prenatal taken</b><small>8:10 am · added to today's nutrients</small></span><span class="tick">✓</span></button>
+ </div>
+ <nav class="nav"><a class="on">Today</a><a class="">Weeks</a><span class="seal">+</span><a class="">Notes</a><a class="">Ask</a></nav>
+</div><figcaption><b>1 · Today, top</b><span>Baby next to this week's fruit inside a thin 40-week arc. Days to the next milestone is the one number. Check-in and the prenatal tap come first.</span></figcaption></figure><figure>
+<div class="screen">
+ <div class="paper flat">
+  <div class="sechead"><h3>Nourish</h3><span class="cap">today</span></div>
+  <div class="nourish"><svg viewBox="0 0 100 100" width="96" height="96"><circle cx="50" cy="50" r="44" fill="none" stroke="#eee9ef" stroke-opacity=".07" stroke-width="4.5"/><circle cx="50" cy="50" r="44" fill="none" stroke="#d08aa8" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="254.34334123462963 276.46015351590177" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="36.5" fill="none" stroke="#eee9ef" stroke-opacity=".07" stroke-width="4.5"/><circle cx="50" cy="50" r="36.5" fill="none" stroke="#c75f85" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="194.93582415524665 229.3362637120549" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="29" fill="none" stroke="#eee9ef" stroke-opacity=".07" stroke-width="4.5"/><circle cx="50" cy="50" r="29" fill="none" stroke="#9cc3d2" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="182.212373908208 182.212373908208" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="21.5" fill="none" stroke="#eee9ef" stroke-opacity=".07" stroke-width="4.5"/><circle cx="50" cy="50" r="21.5" fill="none" stroke="#cf9a86" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="51.33362395965722 135.0884841043611" transform="rotate(-90 50 50)"/><circle cx="50" cy="50" r="14" fill="none" stroke="#eee9ef" stroke-opacity=".07" stroke-width="4.5"/><circle cx="50" cy="50" r="14" fill="none" stroke="#e2b6cb" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="19.352210746113126 87.96459430051421" transform="rotate(-90 50 50)"/></svg><div><p class="line">Choline is the one to watch today.</p><div class="legend"><span><i style="background:#d08aa8"></i>Folate</span><span><i style="background:#c75f85"></i>Iron</span><span><i style="background:#9cc3d2"></i>DHA</span><span><i style="background:#cf9a86"></i>Protein</span><span><i style="background:#e2b6cb"></i>Choline</span></div><span class="ask">What should I eat for choline? <i>↗</i></span></div></div>
+  <div class="sechead"><h3>This week</h3><span class="cap">week 4</span></div>
+  <div class="card">
+   <p class="lead">The pregnancy hormone is rising fast. That's your positive test.</p>
+   <div class="fold open">
+    <div class="frow"><span class="cap">Baby</span><p>A tiny ball of cells has settled into the lining of your uterus.</p></div>
+    <div class="frow"><span class="cap">You</span><p>Tired, tender, a little crampy: all typical this week.</p></div>
+    <div class="readrow">Why the first weeks feel so tiring <span>READ · 4 MIN ›</span></div>
+   </div>
+   <div class="chips"><span class="ask">Typical in week 4? <i>↗</i></span><span class="ask">Is cramping normal? <i>↗</i></span></div>
+  </div>
+  <div class="sechead"><h3>Little things</h3><span class="cap">2 of 3</span></div>
+  <div class="card list">
+   <div class="li done"><i>✓</i>Water by the bed tonight</div>
+   <div class="li done"><i>✓</i>Ten-minute walk after lunch</div>
+   <div class="li"><i></i>Text Ty one thing you're excited about</div>
+  </div>
+  <div class="sechead"><h3>Today's question</h3><span class="cap">answers kept</span></div>
+  <div class="card q">
+   <p class="qq">How did you each feel the second you saw the second line?</p>
+   <div class="ans">Write yours… <span class="muted">Ty's shows after</span></div>
+   <div class="bump"><span class="cam">📸</span><span><b>First bump photo</b><small>Week 5 starts tomorrow</small></span><i>›</i></div>
+  </div>
+  <div class="ticket"><div class="stub"><span>THE DUEL</span></div><div class="tmain"><div class="row"><span class="score"><b>0</b> YOU <em>/</em> <b>0</b> TY</span><span class="cap">WEEK 4</span></div><span class="cap" style="margin-top:10px;display:block">RIGHT NOW</span><p class="dq">By week 6, what can an ultrasound often pick up?</p><div class="opt">A heartbeat flicker</div><div class="opt">Fingerprints</div></div></div>
+ </div>
+ <nav class="nav"><a class="on">Today</a><a class="">Weeks</a><span class="seal">+</span><a class="">Notes</a><a class="">Ask</a></nav>
+</div><figcaption><b>2 · Today, further down</b><span>Each card: one line visible, a fold for more, and Ask chips to go deeper. Nourish fills from the prenatal tap plus any food logged; no calories. “This week” shown open. Question of the day, bump photo and the duel follow below.</span></figcaption></figure><figure>
+<div class="screen">
+ <div class="paper flat top">
+  <div class="cap">YOUR PREGNANCY</div>
+  <h1 class="display">What's <em>coming</em></h1>
+  <div class="shared">👥 Ty sees this too</div>
+  <div class="track">
+   <div class="bar"><span style="width:12.1%"></span><i style="left:32.5%"></i><i style="left:67.5%"></i></div>
+   <b class="today" style="left:12.1%"></b>
+   <b class="dot nx" style="left:20%"></b><span class="dl" style="left:20%">1st visit</span><b class="dot" style="left:27.5%"></b><span class="dl lo" style="left:27.5%">NT</span><b class="dot" style="left:50%"></b><span class="dl" style="left:50%">Anatomy</span><b class="dot" style="left:65%"></b><span class="dl lo" style="left:65%">Glucose</span><b class="dot dd" style="left:100%"></b><span class="dl end" style="left:100%">Due</span>
+   <div class="tri"><span>I</span><span>II</span><span>III</span></div>
+  </div>
+  <div class="tl">
+  <div class="ti nx"><span class="node"></span><div class="tb"><div class="row"><b>First visit + dating ultrasound</b><span class="wk">Wk 8–10</span></div><span class="date">Jan 2 – 22 · in 22 days</span><p>Confirms the heartbeat and your due date. Blood work and history.</p><div class="chips"><span class="btnp">Book it</span><span class="ask">What happens at it? <i>↗</i></span></div></div></div><div class="ti "><span class="node"></span><div class="tb"><div class="row"><b>Cell-free DNA screen (NIPT)</b><span class="wk">Wk 10–13</span></div><span class="date">Jan 16 – Feb 12</span></div><i class="chev">⌄</i></div><div class="ti "><span class="node"></span><div class="tb"><div class="row"><b>NT scan</b><span class="wk">Wk 11–14</span></div><span class="date">Jan 23 – Feb 19</span></div><i class="chev">⌄</i></div><div class="ti ms"><span class="node"></span><div class="tb"><div class="row"><b>End of the first trimester</b><span class="wk">Wk 14</span></div><span class="date">Feb 13</span></div><i class="chev">⌄</i></div><div class="ti "><span class="node"></span><div class="tb"><div class="row"><b>Anatomy scan</b><span class="wk">Wk 18–22</span></div><span class="date">Mar 13 – Apr 16</span></div><i class="chev">⌄</i></div><div class="ti "><span class="node"></span><div class="tb"><div class="row"><b>Glucose test</b><span class="wk">Wk 24–28</span></div><span class="date">Apr 24 – May 28</span></div><i class="chev">⌄</i></div><div class="ti "><span class="node"></span><div class="tb"><div class="row"><b>Tdap vaccine</b><span class="wk">Wk 27–36</span></div><span class="date">May 15 – Jul 23</span></div><i class="chev">⌄</i></div>
+  </div>
+ </div>
+ <nav class="nav"><a class="">Today</a><a class="on">Weeks</a><span class="seal">+</span><a class="">Notes</a><a class="">Ask</a></nav>
+</div><figcaption><b>3 · What's coming (Weeks → calendar)</b><span>Appointments, scans and milestones on a 40-week track, then a list. Only the next one is open. Ty sees the same.</span></figcaption></figure><figure>
+<div class="screen askscr">
+ <div class="askhead"><span class="back">‹</span><b>Ask Bloom</b><span class="cap">new chat</span></div>
+ <div class="msgs">
+  <div class="bub-u">Can I keep having my morning coffee?</div>
+  <div class="bub-a"><p>Yes, most guidance says up to <b>200 mg of caffeine a day</b> is fine in pregnancy.</p><ul><li>A 12 oz drip coffee is about 200 mg</li><li>A latte with one shot, about 65–75 mg</li></ul><p>You logged one latte today, so you have plenty of room.</p><span class="act">+ Add to questions for the doctor</span></div>
+ </div>
+ <div class="dock">
+  <div class="sugg"><span class="chip ">What about decaf?</span><span class="chip ">Tea and chocolate?</span><span class="chip ">Matcha?</span></div>
+  <div class="inp"><span>Ask a follow-up…</span><b>↑</b></div>
+ </div>
+ <div class="kbd"><div class="krow"><span>q</span><span>w</span><span>e</span><span>r</span><span>t</span><span>y</span><span>u</span><span>i</span><span>o</span><span>p</span></div><div class="krow"><span>a</span><span>s</span><span>d</span><span>f</span><span>g</span><span>h</span><span>j</span><span>k</span><span>l</span></div><div class="krow"><span>⇧</span><span>z</span><span>x</span><span>c</span><span>v</span><span>b</span><span>n</span><span>m</span><span>⌫</span></div><div class="krow"><span class="w">123</span><span class="sp">space</span><span class="w">return</span></div></div>
+</div><figcaption><b>4 · Ask, keyboard open</b><span>Full-screen chat: the box rides on the keyboard, the tab bar hides, suggestions sit just above.</span></figcaption></figure></div></body></html>

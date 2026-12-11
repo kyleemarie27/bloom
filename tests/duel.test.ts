@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayPoints, FALLBACK_QUIZ, guessAbout, norm, scores, themeFor, weekStart, type DuelRecord } from "../shared/duel";
+import { dayPoints, fallbackQuiz, FALLBACK_QUIZ, guessAbout, needsRewrite, norm, scores, themeFor, weekStart, type DuelRecord } from "../shared/duel";
 import { addDays } from "../shared/dates";
 
 const day = (date: string, about: "me" | "partner" = "me"): DuelRecord["day"] => ({
@@ -45,5 +45,32 @@ describe("no repeats", () => {
     const seen = new Set(FALLBACK_QUIZ.map((q) => norm(q.q)));
     expect(seen.size).toBe(FALLBACK_QUIZ.length);
     for (const q of FALLBACK_QUIZ) expect(q.answer).toBeLessThan(q.options.length);
+  });
+});
+
+describe("Duel after the stage changes", () => {
+  it("rewrites a duel written while trying once the test is positive, if nobody has played", () => {
+    // Saved before the stage field existed: counts as written while trying.
+    expect(needsRewrite({}, "pregnancy", 0)).toBe(true);
+    expect(needsRewrite({ stage: "ttc" }, "pregnancy", 0)).toBe(true);
+  });
+  it("keeps the questions once either of you has played (answers are final)", () => {
+    expect(needsRewrite({ stage: "ttc" }, "pregnancy", 1)).toBe(false);
+  });
+  it("leaves a duel alone when the stage is the same", () => {
+    expect(needsRewrite({ stage: "pregnancy" }, "pregnancy", 0)).toBe(false);
+    expect(needsRewrite({}, "ttc", 0)).toBe(false);
+  });
+});
+
+describe("Hand-written duel questions by stage", () => {
+  it("uses pregnancy questions in pregnancy, and every one is well formed", () => {
+    const bank = fallbackQuiz("pregnancy");
+    expect(bank).not.toBe(fallbackQuiz("ttc"));
+    for (const x of bank) {
+      expect(x.options.length).toBeGreaterThanOrEqual(3);
+      expect(x.answer).toBeLessThan(x.options.length);
+      expect(x.q).not.toMatch(/ovulat|sperm|conceiv|fertile|LH/i);
+    }
   });
 });

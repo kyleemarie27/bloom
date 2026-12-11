@@ -32,7 +32,7 @@ export default defineConfig({
           { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ["**/*.{js,css,html,woff2,svg,png}"] },
     }),
   ],
   // Keep the Host header, like Vercel does, so the API's same-origin check sees the real site.
