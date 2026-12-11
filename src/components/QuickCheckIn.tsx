@@ -32,8 +32,8 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
   return (
     <section className="card stack" aria-label="How are you feeling today?">
       <div className="row between" style={{ alignItems: "baseline" }}>
-        <h3 className="card-h">How are you feeling?</h3>
-        <a className="small" href={`#/day/${today}`}>Details ›</a>
+        <h3 className="card-h">Check-in</h3>
+        <a className="cap-link" href={`#/day/${today}`}>Details ›</a>
       </div>
       <div className="feelings">
         {MOODS.map((f) => (
@@ -42,13 +42,13 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
           </button>
         ))}
       </div>
-      <SymptomPicker log={log} since={preg.lmp} onChange={saveDay} label="Anything going on?" />
-      <div className="row between wrap" style={{ alignItems: "center" }}>
-        <button className="chip cm" aria-pressed={prenatal} onClick={() => saveDay({ ...log, preg: { ...log.preg, prenatal: !prenatal } })}>
-          💊 {prenatal ? "Prenatal taken" : "Took my prenatal"}
-        </button>
-        {!byDate.has(yesterday) && <a className="small muted" href={`#/day/${yesterday}`}>Log yesterday ›</a>}
-      </div>
+      <SymptomPicker log={log} since={preg.lmp} onChange={saveDay} label="" compact />
+      <button className="prenatal-row" aria-pressed={prenatal} onClick={() => saveDay({ ...log, preg: { ...log.preg, prenatal: !prenatal } })}>
+        <span className="pr-icon" aria-hidden>💊</span>
+        <span><b>{prenatal ? "Prenatal taken" : "Took my prenatal"}</b><small>{prenatal ? "Logged for today" : "Tap when you've taken it"}</small></span>
+        <span className="pr-check" aria-hidden>✓</span>
+      </button>
+      {!byDate.has(yesterday) && <a className="small muted" href={`#/day/${yesterday}`}>Log yesterday ›</a>}
     </section>
   );
 }

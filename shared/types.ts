@@ -60,6 +60,11 @@ export interface Appointment {
   date: string;
   title: string;
   notes?: string | null;
+  /** "09:30", when known. */
+  time?: string | null;
+  place?: string | null;
+  /** Which item of the standard schedule this is (shared/pregnancy.ts SCHEDULE ids), when known. */
+  kind?: string | null;
 }
 
 export interface Pregnancy {

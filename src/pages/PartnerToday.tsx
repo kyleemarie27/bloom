@@ -10,7 +10,7 @@ import { useTodayPlan } from "../lib/todayPlan";
 import { LatestScanCard } from "../components/Scans";
 import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
-import { Alerts, PregnancyHero } from "./PregnancyToday";
+import { Alerts } from "./PregnancyToday";
 
 /**
  * Today for the partner: the same baby, then how their person is doing (from today's check-in, with
@@ -35,12 +35,12 @@ export function PartnerToday() {
       <section className="card stack">
         <div className="row between" style={{ alignItems: "baseline" }}>
           <h3 className="card-h">Week {g.weeks} for you</h3>
-          <a className="small" href={`#/week/${g.weeks}`}>The week's guide ›</a>
+          <a className="cap-link" href={`#/week/${g.weeks}`}>Guide ›</a>
         </div>
         <p className="small muted">{week.headline}</p>
         <div className="guide-group">
           <div className="tip-label">Your role this week</div>
-          <ul className="tips">{partnerItems(week, name).map((i) => <li key={i.t}>{i.t}{i.why && <span className="muted"> {i.why}</span>}</li>)}</ul>
+          <ul className="tips">{partnerItems(week, name).slice(0, 2).map((i) => <li key={i.t}>{i.t}</li>)}</ul>
         </div>
         <div className="guide-group">
           <div className="tip-label">You might be feeling</div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanMeal, cleanMealItem, foodKey, intakeByDay, nutrientRefs, scaleItem, topFoods, totals, type Food } from "../shared/food";
+import { cleanMeal, cleanMealItem, foodKey, intakeByDay, nourish, nutrientRefs, scaleItem, topFoods, totals, type Food, type MealItem } from "../shared/food";
 
 const egg = { name: "Egg", amount: "1 large", kcal: 72, proteinG: 6.3, carbsG: 0.4, fatG: 4.8, fiberG: 0, cholineMg: 147, folateMcg: 24, ironMg: 0.9, confidence: 0.95 };
 
@@ -51,5 +51,21 @@ describe("goal-1 nutrients", () => {
     const p = nutrientRefs("pregnancy", "unknown");
     expect(p.find((r) => r.key === "folateMcg")!.amount).toBe(600);
     expect(p.find((r) => r.key === "ironMg")!.amount).toBe(27);
+  });
+});
+
+describe("nourish", () => {
+  const item = (x: Partial<MealItem>): MealItem => ({
+    name: "x", amount: "1", kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, micros: {}, confidence: 1, ...x,
+  } as MealItem);
+  it("points at the lowest nutrient and caps at full", () => {
+    const n = nourish([item({ proteinG: 80, micros: { folateMcg: 600, ironMg: 27, omega3Mg: 300, cholineMg: 55 } })]);
+    expect(n.watch?.short).toBe("Choline");
+    expect(n.rows.find((r) => r.short === "Protein")!.pct).toBe(1);
+  });
+  it("nothing logged: everything empty, nothing to watch but the first", () => {
+    const n = nourish([]);
+    expect(n.any).toBe(false);
+    expect(n.rows.every((r) => r.pct === 0)).toBe(true);
   });
 });
