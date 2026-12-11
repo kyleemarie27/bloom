@@ -50,6 +50,21 @@ Off Today: the Oura numbers row, Measure (calorie and energy rulers), the timeli
 - **Ty sees it,** read-only. Appointments and scans aren't on the private list (weight, food, labs, DEXA, goals, history), so this fits the partner rules. Lab results from a visit stay private.
 - No bump photo days, no symptom dots.
 
+## Booked appointments drive the hero and the calendar (added after the mocks)
+
+Today Bloom already stores appointments (date and title) and Ask can add one ("Add appointment", one tap, nothing saves on its own). But the hero's milestone line and the calendar don't read them yet. The plan:
+
+- Appointments gain an optional time, place, and **kind** (which schedule item it is: first visit, NIPT, NT, anatomy...). Ask fills the kind when it offers "Add appointment"; adding one by hand asks "what is it?" with the likely item pre-picked. Without a kind, Bloom matches by name and the window.
+- **The booked date wins.** Windows are typical, not rules: a first visit booked at week 7 or 11 simply replaces the week 8–10 window, with no warning.
+- The hero line follows it: "22 days to your first-visit window" → once booked, "First visit · Tue Jan 6, 9:30 · 26 days" → on the day, "First visit today at 9:30 · 3 questions ready" → after, the next item.
+- On the calendar the window collapses to a solid dot on the booked date, with time and place. Ty sees the same.
+- Telling Ask "the first visit moved to the 13th" offers a one-tap change to the existing appointment rather than adding a second one.
+
+## Log (+) page
+
+- **Mic button is broken:** the two decorative rings drawn around it sit on top of it, so a tap lands on a ring and nothing happens (confirmed at iPhone size: the tap lands on a ring, not the button). Fix: put the button above the rings and make the rings ignore taps. Goes in P1.
+- In pregnancy the page runs: voice, then the TTC-era labels (meditation, stress, travel, caffeine late...), then Food / Weight / Workout, then a long pregnancy section. Proposed order for P3: voice, then **symptoms, bleeding, cramping, mood, prenatal** (folded to what's logged so far), then food, then labels and the rest (blood pressure, water, medications, notes) under "More".
+
 ## Ask: fixes
 
 What's going on in the code:
@@ -68,11 +83,11 @@ Open from the copy already on the phone, then refresh quietly. One server trip i
 
 | Phase | What | Done when |
 |---|---|---|
-| **P1. Fixes** | Duel rewritten when the stage changes; Measure and the Oura row off pregnancy Today | A TTC duel written in the morning is replaced after a positive test (test); Today screenshot |
+| **P1. Fixes** | Duel rewritten when the stage changes; Measure and the Oura row off pregnancy Today; Log mic button works | A TTC duel written in the morning is replaced after a positive test (test); Today screenshot |
 | **P2. Speed** | As above | Warm open under 1 s to the hero; cold-open numbers before and after |
 | **P3. Today and Ask** | Fruit hero with days to the next milestone; new order; folds and Ask chips; Ask chat layout | Today fits the copy budget unopened; screenshots at weeks 5, 14, 30; Ask with the keyboard open at iPhone size |
 | **P4. Prenatal nutrition** | Routine setup (photo → review → save), prenatal tap logs nutrients, nutrient ring | Tap and un-tap add and remove the entry (test); the review screen saves nothing until "save" |
-| **P5. Pregnancy calendar** | List and month view, booking nudges, partner view | Partner route returns appointments and scans but no labs (test); screenshots for both of you |
+| **P5. Pregnancy calendar** | List and month view, booking nudges, partner view; booked appointments replace windows and drive the hero line | Partner route returns appointments and scans but no labs (test); screenshots for both of you |
 
 P1 and P2 don't depend on anything else. P4 needs P3's check-in layout.
 
