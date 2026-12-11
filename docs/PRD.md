@@ -338,6 +338,7 @@ Screenshots 163–165.
 
 - [x] Weeks opens on "What's coming" (`#/weeks`; the week grid is `#/weeks/all`): a 40-week track, then a list (`whatsComing` in `shared/nextup.ts`, unit-tested) of booked appointments, typical windows and milestones in date order, with only the next one open. Each opens to what it is, "Book it" (the primary button within four weeks of an unbooked window) or Change/Remove, and an Ask chip. Earlier items fold away. "+ Add an appointment" for anything else.
 - [x] Appointments keep time, place and kind (`cleanAppointment`, unit-tested; they were dropped on save before). A booked appointment replaces its window, whatever week, and the hero line follows it ("26 days to your first visit · Wed, Jan 6, 9:30am"; checked end to end).
+- [x] Due date set by hand from ovulation, the last period, or the doctor's date (Settings → Pregnancy, also one tap from the hero's "Due" line). Ovulation + 38 weeks for an irregular cycle; `datePregnancy` in `shared/pregnancy.ts`, tested, refuses dates that don't fit the positive test. Main account only. Screenshot `185-due-from-ovulation.png`.
 - [x] Ty sees the same list and hero and can book too. The partner gets appointments and scans (test in `tests/privacy.test.ts`); since Dec 2026 labs too.
 - [x] Telling Ask a saved appointment moved offers "Move first visit to Jan 13" and moves it rather than adding a second (`upsertAppointment`, unit-tested). Ask can pass a time and place.
 

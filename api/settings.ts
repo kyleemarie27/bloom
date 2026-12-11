@@ -47,6 +47,7 @@ function cleanPregnancy(p: any): Pregnancy | null {
       .sort((a: Scan, b: Scan) => a.date.localeCompare(b.date)),
     datedBy: source === "scan" ? text(p.datedBy, 40) : null,
     timeline: p.timeline === "body" ? "body" : "dates",
+    ovulationDate: source === "ovulation" && isISODate(p.ovulationDate) ? p.ovulationDate : null,
   };
 }
 

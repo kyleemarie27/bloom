@@ -59,6 +59,28 @@ export function dueDateFrom(model: CycleModel, positiveDate: string): DueDateEst
 /** LMP that matches a due date (used when a doctor gives a new due date). */
 export const lmpForDueDate = (dueDate: string) => addDays(dueDate, -TERM_DAYS);
 
+export type DatingMethod = "ovulation" | "lmp" | "doctor";
+
+/**
+ * A due date set by hand, from one of three dates (Settings → Pregnancy):
+ * - ovulation: due = ovulation + 266 days (38 weeks). Best after an irregular cycle, when the
+ *   last period doesn't say when ovulation was.
+ * - lmp: due = first day of the last period + 280 days.
+ * - doctor: the due date itself, e.g. from the dating ultrasound.
+ * Pregnancy weeks are still counted from a matching "LMP" (due − 280), the way doctors count them.
+ * Returns an error to show instead when the date can't be right.
+ */
+export function datePregnancy(method: DatingMethod, date: string, positiveTestDate: string):
+  { dueDate: string; lmp: string; source: "ovulation" | "lmp" | "doctor"; ovulationDate: string | null } | { error: string } {
+  const dueDate = method === "ovulation" ? addDays(date, TERM_DAYS - 14) : method === "lmp" ? addDays(date, TERM_DAYS) : date;
+  const lmp = lmpForDueDate(dueDate);
+  const daysAtTest = diffDays(positiveTestDate, lmp);
+  if (method === "ovulation" && diffDays(positiveTestDate, date) < 7) return { error: "Ovulation is usually at least a week before a positive test. Check the date?" };
+  if (method === "lmp" && date >= positiveTestDate) return { error: "The last period starts before the positive test. Check the date?" };
+  if (daysAtTest < 21 || daysAtTest > 140) return { error: "That gives a due date that doesn't fit your positive test. Check the date?" };
+  return { dueDate, lmp, source: method, ovulationDate: method === "ovulation" ? date : null };
+}
+
 export interface Gestation {
   /** Total days since the (adjusted) LMP. */
   totalDays: number;

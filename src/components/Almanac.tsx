@@ -381,7 +381,9 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
         <h1>{partner && <span className="po-who">{names.me || "She"} is </span>}{g.weeks} {g.weeks === 1 ? "week" : "weeks"}{g.days > 0 && <small> + {g.days} {g.days === 1 ? "day" : "days"}</small>}</h1>
         <p>About the size of <em>{fruit.name}</em></p>
         {next && <NextPill next={next} />}
-        <div className="po-due">Due {due} · Trimester {["", "I", "II", "III"][g.trimester]}</div>
+        {partner
+          ? <div className="po-due">Due {due} · Trimester {["", "I", "II", "III"][g.trimester]}</div>
+          : <a className="po-due" href="#/settings/pregnancy" aria-label={`Due ${due}. Change how it's set`}>Due {due} · Trimester {["", "I", "II", "III"][g.trimester]} <span aria-hidden>✎</span></a>}
       </div>
     </section>
   );

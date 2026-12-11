@@ -170,3 +170,21 @@ describe("recentSymptoms", () => {
     expect(recentSymptoms(logs, "2026-10-12").sort()).toEqual(["Cramping", "Fatigue", "Nausea", "Spotting"]);
   });
 });
+
+describe("datePregnancy (setting the due date by hand)", () => {
+  it("dates from ovulation: due is ovulation + 38 weeks, weeks counted from two weeks before it", async () => {
+    const { datePregnancy } = await import("../shared/pregnancy");
+    expect(datePregnancy("ovulation", "2026-11-23", "2026-12-11")).toEqual({ dueDate: "2027-08-16", lmp: "2026-11-09", source: "ovulation", ovulationDate: "2026-11-23" });
+  });
+  it("dates from the last period or a doctor's due date", async () => {
+    const { datePregnancy } = await import("../shared/pregnancy");
+    expect(datePregnancy("lmp", "2026-11-07", "2026-12-11")).toMatchObject({ dueDate: "2027-08-14", lmp: "2026-11-07", ovulationDate: null });
+    expect(datePregnancy("doctor", "2027-08-20", "2026-12-11")).toMatchObject({ dueDate: "2027-08-20", lmp: "2026-11-13", source: "doctor" });
+  });
+  it("refuses dates that can't fit the positive test", async () => {
+    const { datePregnancy } = await import("../shared/pregnancy");
+    expect(datePregnancy("ovulation", "2026-12-08", "2026-12-11")).toHaveProperty("error");
+    expect(datePregnancy("lmp", "2026-12-12", "2026-12-11")).toHaveProperty("error");
+    expect(datePregnancy("doctor", "2028-01-01", "2026-12-11")).toHaveProperty("error");
+  });
+});
