@@ -343,6 +343,20 @@ CREATE TABLE IF NOT EXISTS tags (
 );
 CREATE INDEX IF NOT EXISTS tags_date ON tags(date);
 
+-- Care team (docs/PRD.md → M5). Shared with the partner login: both read and edit (CLAUDE.md rule 4).
+CREATE TABLE IF NOT EXISTS care_contacts (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  role        TEXT NOT NULL DEFAULT 'other',
+  practice    TEXT,
+  phone       TEXT,
+  email       TEXT,
+  portal_url  TEXT,
+  notes       TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  JSONB NOT NULL

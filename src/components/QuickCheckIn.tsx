@@ -66,9 +66,9 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
           </button>
         );
       })}
-      <button className="link-btn small" onClick={() => setSetup(true)}>
-        {parts.am || parts.pm ? "Edit your prenatal" : "Add what's in your prenatal so it counts toward Nourish ›"}
-      </button>
+      {parts.am || parts.pm
+        ? <button className="link-btn small" onClick={() => setSetup(true)}>Edit your prenatal</button>
+        : <button className="btn prenatal-add" onClick={() => setSetup(true)}>💊 Add your prenatal<small>Snap the label once; each tap then counts toward Nourish</small></button>}
       {setup && <PrenatalSetup onClose={() => setSetup(false)} afterSave={(am, pm) => prenatalFood.relog(today, log.preg, am, pm)} />}
       {!byDate.has(yesterday) && <a className="small muted" href={`#/day/${yesterday}`}>Log yesterday ›</a>}
     </section>

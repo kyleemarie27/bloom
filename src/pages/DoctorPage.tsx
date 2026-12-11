@@ -8,6 +8,7 @@ import { useStore } from "../lib/store";
 import { clockLabel } from "../../shared/nextup";
 import { ScansSection } from "../components/Scans";
 import { LabsCard } from "../components/LabsCard";
+import { CallsCard, CareTeam } from "../components/Care";
 
 /** #/doctor: appointments, questions, and a visit summary to print or show. */
 export function DoctorPage() {
@@ -24,9 +25,11 @@ export function DoctorPage() {
   return (
     <div className="stack">
       <h1>Doctor</h1>
+      <CallsCard preg={preg} today={p.today} />
       <Appointments preg={preg} />
+      <CareTeam />
       <ScansSection preg={preg} />
-      <LabsCard />
+      <LabsCard uploadable />
       <Questions preg={preg} />
       <VisitSummary preg={preg} />
       {p.g.weeks < 13 && (

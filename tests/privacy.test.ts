@@ -26,6 +26,8 @@ vi.mock("../api/_lib/db", () => {
       if (text.includes("UPDATE sessions")) return { rows: [{ id_hash: "h", role }] };
       if (text.includes("FROM goals")) return { rows: DEFAULT_GOALS.map((g, i) => ({ ...g, id: i + 1, started: "2026-12-01" })) };
       if (text.includes("FROM lab_results")) return { rows: [{ id: 1, date: "2026-11-01", test: "TSH", valueNum: 1.8 }] };
+      if (text.includes("FROM care_contacts")) return { rows: [{ id: 1, name: "Front desk", role: "office", phone: "415 555 0123" }] };
+      if (text.includes("INSERT INTO care_contacts")) return { rows: [{ id: 2, name: "Dr. Lee", role: "ob" }] };
       if (text.includes("FROM weights")) return { rows: [{ id: 1, date: "2026-12-01", lb: 139.4 }] };
       if (text.includes("FROM body_scans")) return { rows: [{ id: 1, date: "2026-09-01", bodyFatPct: 27 }] };
       if (text.includes("FROM workouts")) return { rows: [{ id: 1, date: "2026-12-01", type: "yoga" }] };
@@ -186,5 +188,18 @@ describe("partner view privacy", () => {
     for (const query of [{} as Record<string, string>, { body: "weights" }, { body: "workouts" }, { body: "health-token" }, { labs: "1" }]) {
       expect((await call(logs, query, "GET", undefined, bearer(HEALTH_KEY))).status, JSON.stringify(query)).toBe(401);
     }
+  });
+
+  it("shares the care team with the partner, who can read, add and remove contacts", async () => {
+    role = "partner";
+    const { default: settings } = await import("../api/settings");
+    const list = await call(settings, { care: "1" });
+    expect(list.status).toBe(200);
+    expect(list.body.contacts[0]).toMatchObject({ name: "Front desk", phone: "415 555 0123" });
+    const added = await call(settings, { care: "1" }, "POST", { contact: { name: "Dr. Lee", role: "ob" } });
+    expect(added.status).toBe(200);
+    expect(added.body.contact.name).toBe("Dr. Lee");
+    expect((await call(settings, { care: "1", id: "2" }, "DELETE")).status).toBe(200);
+    expect((await call(settings, { care: "1" }, "POST", { contact: { role: "ob" } })).status).toBe(400);
   });
 });

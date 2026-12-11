@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { localToday } from "../../shared/dates";
+import { useEffect, useRef, useState } from "react";
+import { addDays, localToday } from "../../shared/dates";
 import { clockLabel as clock, whatsComing, type ComingItem } from "../../shared/nextup";
 import type { Appointment, Pregnancy } from "../../shared/types";
 import { namesOf } from "../../shared/types";
@@ -24,6 +24,7 @@ export function ComingPage() {
   const { settings } = useStore();
   const viewer = useViewer();
   const [showPast, setShowPast] = useState(false);
+  const bookId = location.hash.match(/^#\/weeks\/book\/([\w-]+)/)?.[1] ?? null;
   if (!p) return null;
   const { preg, g } = p;
   const today = localToday();
@@ -41,9 +42,9 @@ export function ComingPage() {
         <h1 className="display">What's <em>coming</em></h1>
         {other && <p className="small muted" style={{ margin: "6px 0 0" }}>👥 {viewer === "partner" ? `Shared with ${other}` : `${other} sees this too`}</p>}
       </header>
-      <Track items={items} now={g.totalDays / 7} />
+      <Track items={items} now={g.totalDays / 7} dueDate={preg.dueDate} />
       <ol className="coming-list">
-        {upcoming.map((i, n) => <Row key={i.id} item={i} preg={preg} open={n === 0} />)}
+        {upcoming.map((i, n) => <Row key={i.id} item={i} preg={preg} open={bookId ? i.id === bookId : n === 0} book={i.id === bookId} />)}
       </ol>
       <AddOwn preg={preg} />
       {past.length > 0 && (
@@ -67,41 +68,76 @@ export function WeeksTabs({ on }: { on: "coming" | "weeks" }) {
   );
 }
 
-const LABEL: Record<string, string> = { "first-visit": "1st visit", anatomy: "Anatomy", glucose: "Glucose", due: "Due" };
+const LABEL: Record<string, string> = { "first-visit": "First visit", anatomy: "Anatomy scan", glucose: "Glucose test", gbs: "GBS swab", due: "Due date" };
+const MON = (d: string) => fmt(d, { month: "short" });
 
-/** The 40 weeks as one line: where you are, and a mark for each item. */
-function Track({ items, now }: { items: ComingItem[]; now: number }) {
-  const W = 340, x = (w: number) => 10 + (Math.min(40, Math.max(0, w)) / 40) * (W - 20);
-  const y = 34;
-  // The ones everyone has, plus anything booked: the rest is in the list.
-  const TRACK = new Set(["first-visit", "anatomy", "glucose", "tdap", "gbs", "t2", "t3", "due"]);
-  const marks = items.filter((i) => i.kind === "booked" || TRACK.has(i.sched ?? i.id));
+/** "Jan 6" for a day; "Mar" or "Mar–Apr" for a window, which is when to expect it. */
+const whenShort = (i: ComingItem) => {
+  if (i.kind !== "window") return day(i.from);
+  const a = MON(i.from), b = MON(i.to);
+  return a === b ? a : `${a}–${b}`;
+};
+
+/**
+ * The 40 weeks as one bar in three trimesters, each with the date it ends, filled up to today. Below
+ * and above it, the few big moments everyone has (or what's booked), each with its name and when.
+ * The full list with exact windows follows underneath.
+ */
+function Track({ items, now, dueDate }: { items: ComingItem[]; now: number; dueDate: string }) {
+  const pct = (w: number) => (Math.min(40, Math.max(0, w)) / 40) * 100;
+  const KEY = new Set(["first-visit", "anatomy", "glucose", "gbs", "due"]);
+  const marks = items
+    .filter((i) => KEY.has(i.sched ?? i.id) && !(i.kind === "booked" && !i.sched))
+    .map((i) => ({ i, w: i.kind === "window" ? (i.weekFrom + i.weekTo + 1) / 2 : i.id === "due" ? 40 : i.weekFrom + 0.5 }))
+    .sort((a, b) => a.w - b.w);
+  // The last day of weeks 13 and 27, and the due date.
+  const ends = [14, 28, 40].map((w) => addDays(dueDate, -(280 - w * 7) - (w < 40 ? 1 : 0)));
+  const tri = [
+    { name: "1st trimester", from: 0, to: 14, end: ends[0] },
+    { name: "2nd", from: 14, to: 28, end: ends[1] },
+    { name: "3rd", from: 28, to: 40, end: ends[2] },
+  ];
+  const align = (w: number) => (w < 5 ? "start" : w > 35 ? "end" : "mid");
   return (
-    <svg className="coming-track" viewBox={`0 0 ${W} 74`} width="100%" role="img" aria-label={`Week ${Math.floor(now)} of 40`}>
-      <line x1={x(0)} y1={y} x2={x(40)} y2={y} className="ct-line" />
-      <line x1={x(0)} y1={y} x2={x(now)} y2={y} className="ct-done" />
-      {[13.5, 27.5].map((w) => <line key={w} x1={x(w)} y1={y - 6} x2={x(w)} y2={y + 6} className="ct-turn" />)}
-      {[["I", 6.5], ["II", 20.5], ["III", 34]].map(([t, w]) => <text key={t} x={x(w as number)} y={68} className="ct-tri" textAnchor="middle">{t}</text>)}
-      {marks.map((i) => {
-        const cx = x(i.kind === "window" ? (i.weekFrom + i.weekTo) / 2 : i.weekFrom);
-        const label = LABEL[i.sched ?? i.id];
-        return (
-          <g key={i.id} className={`ct-mark ${i.kind}${i.past ? " past" : ""}`}>
-            {i.kind === "milestone"
-              ? <rect x={cx - 4} y={y - 4} width={8} height={8} transform={`rotate(45 ${cx} ${y})`} />
-              : <circle cx={cx} cy={y} r={i.kind === "booked" ? 5 : 4.5} />}
-            {label && <text x={cx} y={y - 13} textAnchor="middle" className="ct-label">{label}</text>}
-          </g>
-        );
-      })}
-      <circle cx={x(now)} cy={y} r={7} className="ct-now" />
-    </svg>
+    <div className="ctl" role="img" aria-label={`Week ${Math.floor(now)} of 40. ${marks.map((m) => `${LABEL[m.i.sched ?? m.i.id]} ${whenShort(m.i)}`).join(", ")}.`}>
+      <p className="ctl-you"><i aria-hidden /> You're {Math.floor(now)} weeks{Math.round((now % 1) * 7) ? `, ${Math.round((now % 1) * 7)} days` : ""} along · {Math.max(0, Math.round((40 - now) * 7))} days to go</p>
+      <div className="ctl-row above">
+        {marks.map((m, n) => n % 2 === 0 && (
+          <span key={m.i.id} className={`ctl-tag ${align(m.w)}${m.i.kind === "booked" ? " booked" : ""}${m.i.past ? " past" : ""}`} style={{ left: `${pct(m.w)}%` }}>
+            <b>{LABEL[m.i.sched ?? m.i.id]}</b><span>{whenShort(m.i)}</span>
+          </span>
+        ))}
+      </div>
+      <div className="ctl-bar">
+        {tri.map((t) => (
+          <span key={t.name} className="ctl-seg" style={{ left: `${pct(t.from)}%`, width: `${pct(t.to) - pct(t.from)}%` }}>
+            <i style={{ width: `${Math.min(100, Math.max(0, ((now - t.from) / (t.to - t.from)) * 100))}%` }} />
+          </span>
+        ))}
+        {marks.map((m) => <span key={m.i.id} className={`ctl-pin${m.i.kind === "booked" ? " booked" : ""}${m.i.past ? " past" : ""}`} style={{ left: `${pct(m.w)}%` }} />)}
+        <span className="ctl-now" style={{ left: `${pct(now)}%` }} title={`Week ${Math.floor(now)}`} />
+      </div>
+      <div className="ctl-row below">
+        {marks.map((m, n) => n % 2 === 1 && (
+          <span key={m.i.id} className={`ctl-tag ${align(m.w)}${m.i.kind === "booked" ? " booked" : ""}${m.i.past ? " past" : ""}`} style={{ left: `${pct(m.w)}%` }}>
+            <b>{LABEL[m.i.sched ?? m.i.id]}</b><span>{whenShort(m.i)}</span>
+          </span>
+        ))}
+      </div>
+      <div className="ctl-tris">
+        {tri.map((t) => (
+          <span key={t.name} style={{ width: `${pct(t.to) - pct(t.from)}%` }}>{t.name}<em> · to {day(t.end)}</em></span>
+        ))}
+      </div>
+    </div>
   );
 }
 
-function Row({ item: i, preg, open: initial }: { item: ComingItem; preg: Pregnancy; open: boolean }) {
+function Row({ item: i, preg, open: initial, book = false }: { item: ComingItem; preg: Pregnancy; open: boolean; book?: boolean }) {
   const [open, setOpen] = useState(initial);
-  const [booking, setBooking] = useState(false);
+  const [booking, setBooking] = useState(book);
+  const rowRef = useRef<HTMLLIElement>(null);
+  useEffect(() => { if (book) rowRef.current?.scrollIntoView({ block: "center" }); }, [book]);
   const save = useSavePregnancy();
   const when = i.kind === "booked"
     ? [wday(i.from), clock(i.time), i.place].filter(Boolean).join(" · ")
@@ -111,7 +147,7 @@ function Row({ item: i, preg, open: initial }: { item: ComingItem; preg: Pregnan
   const appt = i.kind === "booked" ? preg.appointments.find((a) => a.id === i.id) : undefined;
 
   return (
-    <li className={`coming-row ck-${i.kind}${open ? " open" : ""}`}>
+    <li ref={rowRef} className={`coming-row ck-${i.kind}${open ? " open" : ""}`}>
       <span className="cr-mark" aria-hidden />
       <div className="cr-body">
         <button className="cr-head" aria-expanded={open} onClick={() => setOpen(!open)}>

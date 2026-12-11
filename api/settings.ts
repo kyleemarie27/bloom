@@ -4,6 +4,7 @@ import { isISODate } from "../shared/dates.js";
 import { cleanScan } from "../shared/scans.js";
 import { cleanGoals } from "../shared/goals.js";
 import { loadGoals, saveGoals } from "./_lib/goals.js";
+import { careRoute } from "./_lib/care.js";
 import { recomputeTargets, requestToday } from "./_lib/targets.js";
 import { DEFAULT_SETTINGS, type Appointment, type Pregnancy, type Scan, type Settings } from "../shared/types.js";
 import { getSession, method, requireRole, route } from "./_lib/auth.js";
@@ -68,6 +69,7 @@ const forRole = (s: Settings, role: string | undefined): Settings => (role === "
 
 export default route(async (req: VercelRequest) => {
   if (req.query.goals) return goalsRoute(req);
+  if (req.query.care) return careRoute(req);
   const m = method(req, "GET", "PUT");
   const role = (await getSession(req))?.role;
   if (m === "PUT") {

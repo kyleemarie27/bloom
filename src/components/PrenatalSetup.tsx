@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { cleanMealItem, PRENATAL_COMBO, PRENATAL_COMBO_PM, prenatalParts, type MealItem } from "../../shared/food";
 import { api, resizeImage } from "../lib/api";
 import { useStore } from "../lib/store";
+import { usePrenatalFood } from "../lib/prenatal";
+import { localToday } from "../../shared/dates";
 
 /** The nutrients a prenatal carries that Nourish counts, as editable fields. */
 const FIELDS: { key: "folateMcg" | "cholineMg" | "ironMg" | "omega3Mg"; label: string }[] = [
@@ -123,4 +125,12 @@ export function PrenatalSetup({ onClose, afterSave }: { onClose: () => void; aft
       </div>
     </div>
   );
+}
+
+/** The setup opened from anywhere (the + menu, Nourish): saving redoes today's ticked parts too. */
+export function PrenatalSetupToday({ onClose }: { onClose: () => void }) {
+  const { byDate } = useStore();
+  const prenatalFood = usePrenatalFood();
+  const today = localToday();
+  return <PrenatalSetup onClose={onClose} afterSave={(am, pm) => prenatalFood.relog(today, byDate.get(today)?.preg, am, pm)} />;
 }

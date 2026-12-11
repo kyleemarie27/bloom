@@ -60,9 +60,9 @@ createServer(async (req, res) => {
     url.pathname = "/api/logs";
     url.searchParams.set("body", bodyKind[1]);
   }
-  if (url.pathname === "/api/goals") {
+  if (url.pathname === "/api/goals" || url.pathname === "/api/care") {
+    url.searchParams.set(url.pathname === "/api/goals" ? "goals" : "care", "1");
     url.pathname = "/api/settings";
-    url.searchParams.set("goals", "1");
   }
   const name = url.pathname.replace(/^\/api\//, "").replace(/[^a-z-]/g, "");
   const file = new URL(`../api/${name}.ts`, import.meta.url);
