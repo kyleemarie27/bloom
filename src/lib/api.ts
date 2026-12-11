@@ -140,6 +140,11 @@ export const api = {
   /** Read a dictated or typed meal, or a photo of one, into items for review. Nothing is saved. */
   readMeal: (body: { text?: string; mediaType?: string; data?: string }) =>
     call<MealRead>("import-extract", { method: "POST", json: { ...body, fileName: body.text ? "dictation" : "meal photo", source: "meal" } }),
+  /** Read a prenatal or supplement (label photo or typed name) into items for review. Nothing is saved. */
+  readSupplement: (body: { text?: string; mediaType?: string; data?: string }) =>
+    call<MealRead>("import-extract", { method: "POST", json: { ...body, fileName: body.text ? "typed" : "label photo", source: "supplement" } }),
+  saveCombo: (combo: { name: string; slot: MealSlot | null; items: MealItem[]; replace?: boolean }) =>
+    call<{ combo: Combo }>("body/combos", { method: "POST", json: combo }),
   saveMeal: (meal: Meal, combo?: string) => call<{ meal: Meal }>("body/meals", { method: "POST", json: { meal, combo } }),
   deleteMeal: (id: number) => call(`body/meals?id=${id}`, { method: "DELETE" }),
   logCombo: (id: number, date: string, slot: MealSlot) => call<{ meal: Meal }>(`body/combos?log=${id}`, { method: "POST", json: { date, slot } }),

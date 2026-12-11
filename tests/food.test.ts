@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanMeal, cleanMealItem, foodKey, intakeByDay, nourish, nutrientRefs, scaleItem, topFoods, totals, type Food, type MealItem } from "../shared/food";
+import { cleanMeal, cleanMealItem, foodKey, intakeByDay, nourish, nutrientRefs, PRENATAL_COMBO, prenatalChange, scaleItem, topFoods, totals, type Food, type MealItem } from "../shared/food";
 
 const egg = { name: "Egg", amount: "1 large", kcal: 72, proteinG: 6.3, carbsG: 0.4, fatG: 4.8, fiberG: 0, cholineMg: 147, folateMcg: 24, ironMg: 0.9, confidence: 0.95 };
 
@@ -67,5 +67,32 @@ describe("nourish", () => {
     const n = nourish([]);
     expect(n.any).toBe(false);
     expect(n.rows.every((r) => r.pct === 0)).toBe(true);
+  });
+});
+
+describe("prenatal tap", () => {
+  const pill = { name: "Prenatal", amount: "1 softgel", kcal: 10, proteinG: 0, carbsG: 0, fatG: 1, fiberG: 0, micros: { folateMcg: 1000, cholineMg: 55, ironMg: 27, omega3Mg: 200 }, confidence: 1 } as MealItem;
+  const routine = { id: 7, name: PRENATAL_COMBO, slot: null, items: [pill], uses: 0 };
+  it("tap adds the routine as one prenatal entry, once", () => {
+    const r = prenatalChange([], "2026-12-11", true, routine);
+    expect(r.add).toMatchObject({ date: "2026-12-11", source: "prenatal", items: [pill] });
+    const again = prenatalChange([{ id: 3, ...r.add! }], "2026-12-11", true, routine);
+    expect(again.add).toBeNull();
+  });
+  it("un-tap removes that day's prenatal entry and nothing else", () => {
+    const meals = [
+      { id: 3, date: "2026-12-11", slot: "breakfast" as const, items: [pill], source: "prenatal" },
+      { id: 4, date: "2026-12-11", slot: "breakfast" as const, items: [pill], source: "say" },
+      { id: 5, date: "2026-12-10", slot: "breakfast" as const, items: [pill], source: "prenatal" },
+    ];
+    expect(prenatalChange(meals, "2026-12-11", false, routine)).toEqual({ add: null, remove: [3] });
+  });
+  it("no routine yet: the tap logs no food", () => {
+    expect(prenatalChange([], "2026-12-11", true, null)).toEqual({ add: null, remove: [] });
+  });
+  it("the prenatal entry fills Nourish", () => {
+    const n = nourish([pill]);
+    expect(n.rows.find((r) => r.short === "Folate")!.pct).toBe(1);
+    expect(n.watch?.short).toBe("Protein");
   });
 });

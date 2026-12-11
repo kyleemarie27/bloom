@@ -3,14 +3,12 @@ import { addDays, localToday } from "../../shared/dates";
 import { activePregnancy } from "../../shared/pregnancy";
 import { api, askBloom, type ChatMsg } from "../lib/api";
 import { actionLabel, mergeLog, parseAnswer, type ChatAction } from "../lib/chatActions";
-import { newId, usePregnancy, useSavePregnancy } from "../lib/pregnancy";
+import { newId, useSavePregnancy } from "../lib/pregnancy";
 import { buildAskContext, buildBodyContext } from "../lib/askContext";
 import { usePatterns } from "./Patterns";
 import { useStore } from "../lib/store";
 import { namesOf } from "../../shared/types";
 import { useViewer } from "../lib/viewer";
-import { useTodayPlan } from "../lib/todayPlan";
-import { weekDeep } from "../content/pregnancy";
 
 /** A chat message as kept on this device: which suggested saves were tapped. */
 type Msg = ChatMsg & { saved?: number[] };
@@ -57,8 +55,6 @@ export function AskBloomCard({ suggestions }: { suggestions: string[] }) {
   );
 }
 
-const CYCLE_SUGGESTIONS = ["How did my day go?", "How was my week, all in?", "Is my cycle normal?", "When am I most fertile this month?"];
-
 export function pregnancySuggestions(weeks: number): string[] {
   if (weeks < 9) return ["Is this cramping normal?", "What can't I eat now?", "What happens at my first appointment?", "I feel queasy and exhausted today"];
   if (weeks < 14) return ["When will the nausea ease?", "Should I do NIPT screening?", "When should we tell people?", "I feel queasy and exhausted today"];
@@ -66,39 +62,20 @@ export function pregnancySuggestions(weeks: number): string[] {
   return ["How do I do kick counts?", "How do I know it's real labor?", "What should go in my hospital bag?", "I've had some tightening today"];
 }
 
-const PARTNER_CYCLE_SUGGESTIONS = ["When is our next window?", "How can I help this week?", "What can I do for sperm health?", "How do we keep timing from feeling like a chore?"];
-
-function partnerSuggestions(weeks: number): string[] {
-  if (weeks < 14) return ["How can I help with the nausea?", "What's happening with the baby this week?", "Should I go to the first appointment?", "How do I support the exhaustion?"];
-  if (weeks < 28) return ["When can I feel the baby kick?", "What happens at the anatomy scan?", "What should we be preparing now?", "How can I help with back pain?"];
-  return ["How will I know it's real labor?", "What should I pack for the hospital?", "How do I support during labor?", "What can I do in the first weeks home?"];
-}
-
 /**
- * Questions to start with in pregnancy mode: today's AI ideas (about what she's logged and this exact
- * stage) plus one of this week's common questions, so they change every day. Null means use the defaults.
+ * Keeps the Ask screen exactly the size of what's visible: --vvh and --vvtop on <html> follow the
+ * visual viewport, so when the keyboard opens the whole chat (thread and box) sits above it. iOS
+ * doesn't shrink the layout viewport for the keyboard, which is why this can't be plain CSS.
  */
-function useAskIdeas(p: ReturnType<typeof usePregnancy>, partner: boolean): string[] | null {
-  const { plan } = useTodayPlan(localToday(), p);
-  if (!p) return null;
-  const faq = weekDeep(p.g.weeks).faq;
-  const fromWeek = faq.length ? [faq[p.g.days % faq.length].q] : [];
-  if (partner) return fromWeek.length ? [...partnerSuggestions(p.g.weeks).slice(0, 3), ...fromWeek] : null;
-  if (!plan?.ask.length) return fromWeek.length ? [...fromWeek, ...pregnancySuggestions(p.g.weeks).slice(0, 3)] : null;
-  return [...plan.ask.slice(0, 3), ...fromWeek];
-}
-
-/**
- * How much of the layout viewport the on-screen keyboard covers, as --kb on <html>. iOS doesn't
- * shrink the layout viewport for the keyboard, so a box docked at bottom: 0 would sit under it.
- */
-function useKeyboardInset() {
+function useVisibleViewport(onChange: () => void) {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
+    const root = document.documentElement.style;
     const set = () => {
-      const kb = Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
-      document.documentElement.style.setProperty("--kb", `${Math.round(kb)}px`);
+      root.setProperty("--vvh", `${Math.round(vv.height)}px`);
+      root.setProperty("--vvtop", `${Math.round(vv.offsetTop)}px`);
+      onChange();
     };
     set();
     vv.addEventListener("resize", set);
@@ -106,8 +83,10 @@ function useKeyboardInset() {
     return () => {
       vv.removeEventListener("resize", set);
       vv.removeEventListener("scroll", set);
-      document.documentElement.style.removeProperty("--kb");
+      root.removeProperty("--vvh");
+      root.removeProperty("--vvtop");
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
 
@@ -118,17 +97,16 @@ export function AskPage({ first }: { first: string | null }) {
   const pregnant = !!activePregnancy(settings);
   // Leaving Ask mid-typing must bring the tab bar back.
   useEffect(() => () => document.body.classList.remove("typing"), []);
-  useKeyboardInset();
-  const p = usePregnancy();
+  // The thread scrolls inside the screen and always ends right above the box.
+  const msgsRef = useRef<HTMLDivElement>(null);
+  const toBottom = () => requestAnimationFrame(() => { const el = msgsRef.current; if (el) el.scrollTop = el.scrollHeight; });
+  useVisibleViewport(toBottom);
   const partner = useViewer() === "partner";
-  const ideas = useAskIdeas(p, partner);
-  const suggestions = p ? (ideas ?? (partner ? partnerSuggestions(p.g.weeks) : pregnancySuggestions(p.g.weeks))) : partner ? PARTNER_CYCLE_SUGGESTIONS : CYCLE_SUGGESTIONS;
   const [msgs, setMsgs] = useState<Msg[]>(() => (first ? [] : load()));
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [learned, setLearned] = useState<string[]>([]);
-  const endRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sentFirst = useRef(false);
 
@@ -190,8 +168,9 @@ export function AskPage({ first }: { first: string | null }) {
   }, []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [msgs.length, busy]);
+    toBottom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [msgs, busy]);
 
   if (!aiEnabled) {
     return (
@@ -202,9 +181,6 @@ export function AskPage({ first }: { first: string | null }) {
     );
   }
 
-  // Suggestions sit just above the box: all of them in a new chat, the ones not yet asked after.
-  const asked = new Set(msgs.filter((m) => m.role === "user").map((m) => m.content));
-  const ideasLeft = suggestions.filter((q) => !asked.has(q)).slice(0, msgs.length ? 3 : 6);
   const markSaved = (i: number, k: number) => update(msgs.map((m, j) => (j === i ? { ...m, saved: [...(m.saved ?? []), k] } : m)));
 
   return (
@@ -216,7 +192,7 @@ export function AskPage({ first }: { first: string | null }) {
         )}
       </div>
 
-      <div className="ask-msgs">
+      <div className="ask-msgs" ref={msgsRef}>
         {msgs.length === 0 && (
           <p className="muted ask-empty">{partner
             ? "Ask anything about what's going on, or how to help."
@@ -255,20 +231,14 @@ export function AskPage({ first }: { first: string | null }) {
         )}
         {error && <div className="notice err small">{error}</div>}
         <p className="tiny muted center">General information, not medical advice.</p>
-        <div ref={endRef} />
       </div>
 
-      {/* Docked above the tab bar; while she types, the tab bar steps aside (body.typing) and the dock
-          rides on the keyboard (--kb, from the visible viewport). */}
+      {/* Docked above the tab bar; while she types, the tab bar steps aside (body.typing) and the
+          screen shrinks to what's visible, so the box sits on the keyboard with the thread above it. */}
       <div className="ask-dock">
-        {!busy && ideasLeft.length > 0 && (
-          <div className="ask-ideas" aria-label="Suggested questions">
-            {ideasLeft.map((q) => <button key={q} type="button" className="ask-chip" onMouseDown={(e) => e.preventDefault()} onClick={() => send(q, msgs)}>{q}</button>)}
-          </div>
-        )}
         <form className="ask-input" onSubmit={(e) => { e.preventDefault(); const q = draft; setDraft(""); send(q, msgs); }}>
           <input type="text" placeholder={msgs.length ? "Ask a follow-up…" : "Ask, or tell Bloom how you feel…"} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your message"
-            enterKeyHint="send" onFocus={() => document.body.classList.add("typing")} onBlur={() => document.body.classList.remove("typing")} />
+            enterKeyHint="send" onFocus={() => { document.body.classList.add("typing"); toBottom(); }} onBlur={() => { document.body.classList.remove("typing"); toBottom(); }} />
           <button className="ask-send" aria-label="Send" disabled={busy || !draft.trim()} onMouseDown={(e) => e.preventDefault()}>{busy ? <span className="spin" /> : "↑"}</button>
         </form>
       </div>

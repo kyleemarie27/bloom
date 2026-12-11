@@ -317,9 +317,22 @@ Planned after the positive test; full plan and mocks in `outputs/pregnancy-plan.
 
 Screenshots: `outputs/screenshots/154`–`160`.
 
-### Phases P4–P5
+### Ask, after using it (Dec 11, 2026)
 
-P4 prenatal routine to nutrition, P5 pregnancy calendar where booked appointments replace the typical windows. Appointments already carry optional `time`, `place` and `kind`. "Done when" checks are in `outputs/pregnancy-plan.md`.
+- [x] No suggested questions in Ask. On a phone the screen is exactly the visible area (`--vvh`/`--vvtop` from the visual viewport): the thread scrolls inside it and always ends right above the box, with or without the keyboard. Screenshots 161–162.
+
+### P4. Prenatal nutrition (started Dec 11, 2026)
+
+- [x] "Your prenatal": snap the Supplement Facts label or type the product, one row per product with folate (mcg DFE), choline, iron and DHA per daily serving; nothing saves until "Save my prenatal" (review shown, routine not stored before save: checked end to end). From Today's check-in or Settings → Pregnancy.
+- [x] Saved as a private combo ("Prenatal routine"). The label read (`source: "supplement"`) is refused to the partner (test).
+- [x] Tap "Took my prenatal" logs the routine as the day's food entry (`source: "prenatal"`); un-tap removes it (`prenatalChange`, unit-tested; checked end to end). Editing the routine after the tap redoes today's entry. Nourish fills from it.
+- [ ] Not done: a routine split across the day (one tap per part), and the Log (+) page reorder.
+
+Screenshots 163–165.
+
+### Phase P5
+
+P5 pregnancy calendar where booked appointments replace the typical windows. Appointments already carry optional `time`, `place` and `kind`. "Done when" checks are in `outputs/pregnancy-plan.md`.
 
 ## Non-goals and open questions
 

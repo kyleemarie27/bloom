@@ -126,6 +126,13 @@ describe("partner view privacy", () => {
     expect(queries.some((x) => /foods|tags/.test(x))).toBe(false);
   });
 
+  it("refuses the prenatal label read to the partner (it's her food data)", async () => {
+    const { default: extract } = await import("../api/import-extract");
+    role = "partner";
+    const r = await call(extract, {}, "POST", { source: "supplement", text: "Ritual Essential Prenatal" });
+    expect(r.status).toBe(403);
+  });
+
   it("serves weights to the main account", async () => {
     const { default: logs } = await import("../api/logs");
     role = "me";
