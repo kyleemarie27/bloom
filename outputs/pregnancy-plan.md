@@ -1,79 +1,81 @@
-# Bloom for pregnancy: plan
+# Bloom for pregnancy: plan (v2)
 
-Dec 11, 2026 · written the day of the positive test, before any build.
+Dec 11, 2026 · updated with Kylee's answers. Nothing built yet.
 
-## What's wrong today, and why
+## Design rules for every pregnancy screen
 
-| What you saw | Cause in the code |
-|---|---|
-| Opening is slow, ring appears late | Two network trips in a row before anything draws: `/api/auth` status, then `/api/logs` + settings + goals together. Each can hit a cold serverless function, a sleeping Neon database (it wakes in ~0.5–2 s) and the schema SQL that runs on every cold start. `/api/logs` sends your whole history every time. Until all of it is back you only see a spinner. |
-| | The app is one 926 KB JavaScript file (290 KB zipped): every page and all 40 weeks of pregnancy content load before Today can draw. |
-| | The Jost font loads from Google and blocks text until it arrives. |
-| Ring "renders slowly" | When data does arrive, the sheet under the ring slides up from 40 px over 0.6 s, and the ring's glow is a blurred SVG filter animated forever, which is slow to paint on iPhones. |
-| Duel says cycle day 35, 13 DPO, period late | The duel is written once per day on first open and saved. Today's was written before you tapped "positive test", so it kept the cycle context. Nothing rewrites it when the stage changes. |
-| Food and energy on Today | `PregnancyToday` still includes `Measure` (energy, protein, fiber, move rulers). |
-| Cycle calendar | In pregnancy, Weeks links to the cycle calendar, which mostly shows past periods and a 40-week block. Not useful now. |
+- **Picture first, words second.** Each card shows one picture or number and one short line. Everything else sits in a fold you open.
+- **A copy budget.** Today, unopened, fits roughly 60–80 words below the hero. If a card needs a paragraph, the paragraph goes in a fold or in Ask.
+- **Ask is the way to go deeper.** Each card ends with one small "Ask about…" chip that opens Ask with the question already written (`#/ask/<question>`, which already works). These replace explanatory copy rather than adding to it.
+- Plain and warm (CLAUDE.md rule 6), no diagnosis (rule 5).
 
-## The three numbers at the top
+## What's worth tracking in pregnancy, honestly
 
-Today shows Sleep, HRV and Temp from Oura. My take for pregnancy:
+The numbers that matter medically (blood pressure, weight gain, urine, baby's growth) get measured at appointments. At home, the things that actually help are:
 
-- **Sleep: keep.** First-trimester tiredness is real, and this is the one that tells you something useful about your day.
-- **Temp: drop.** Temperature stays raised early on, but Oura's reading moves with room heat, illness and sleep. A "running cool" day in week 5 reads like a warning, and it isn't a reliable one. Bloom shouldn't put that on the first screen.
-- **HRV: replace with resting heart rate.** HRV drifts down through pregnancy and "−6 on your norm" will read like something is wrong. Resting heart rate climbs about 10–20 bpm as blood volume grows; it's a nice "your body is doing the work" number, shown as "up X since your test, typical" and never colored as bad.
-- **Third slot: something pregnancy-specific you control.** My pick is today's check-in at a glance (prenatal taken ✓, nausea level). Alternative: days to your next appointment.
+| Thing | Why it matters | Where it lives |
+|---|---|---|
+| Prenatal and nutrition (folate, choline, iron, DHA, protein) | Real, well-supported, and easy to miss (most prenatals have little choline) | Today, as one nutrient ring; detail in Log |
+| Symptoms that need a call (bleeding, severe pain, can't keep fluids down; later headaches with vision changes, fewer kicks) | The one place tracking changes what you do | Check-in; Bloom's alerts already flag these |
+| What's coming (appointments, scans, milestones) | Booking on time, knowing what each one is | Top of Today, and the calendar |
+| Sleep, HRV, temperature | Nice to know. They don't change any decision, and HRV and temp shift in pregnancy in ways that read as worrying when they're normal | Off Today; still in Notes |
 
-## Today, reordered for pregnancy
+So the top row of Oura numbers goes. Days to the next milestone moves into the hero.
 
-1. The ring: week, the day's line, due date. Draws instantly (see Speed).
-2. Alerts, only when something logged needs a call.
-3. **Check-in:** mood, symptoms, prenatal. Moved up because it's the daily action.
-4. **What to expect today:** the week's "what's happening" plus today's read (education).
-5. Little things.
-6. Question of the day and the bump photo.
-7. The duel, written for pregnancy.
-8. **New, small: next appointment.** Before one is booked: "Most first visits happen around 8–10 weeks; worth calling to book." Questions for the doctor collect here.
+## Today, top to bottom
 
-Removed from Today: Measure (food rulers and energy). Food logging stays in Log and Notes for when you want it, and the goal engine already switched weight loss off. In Log, food moves below the pregnancy fields.
+1. **Hero: baby and fruit.** Brings back last time's energy, kept in the dark style. The baby next to this week's fruit, **Week 5 + 2**, "about the size of a sesame seed", and a single line: **"12 days to your first visit window"** (days to the next milestone, tap → calendar). Due date in small type. The 40-week ring becomes a thin progress arc around the picture instead of a big dial.
+2. **Alerts**, only when something logged needs a call.
+3. **Check-in:** mood faces, symptom chips, and **"Took my prenatal"**. Tapping prenatal adds its nutrients to the day (see Nutrition).
+4. **Nutrition ring:** one small ring for the pregnancy nutrients (folate, choline, iron, DHA, protein), filled by the prenatal and any food logged. One line: "Choline is the one to watch today." Fold shows each nutrient. Chip: *Ask what to eat for choline.* No calories, no "over".
+5. **This week:** one headline about what's happening (baby, then you). Fold opens the week's detail and today's read. Chip: *Ask about week 5.*
+6. **Little things.**
+7. **Question of the day + bump photo.**
+8. **The duel,** written for pregnancy.
+
+Off Today: the Oura numbers row, Measure (calorie and energy rulers), the timeline note text (into a fold on the week page).
+
+## Nutrition from the prenatal routine
+
+- **Set up once** (Settings → Pregnancy → "Your prenatal routine"): photograph the label(s) or type the product. Claude reads the nutrients; you see them as editable rows and nothing saves until you tap save (CLAUDE.md rule 3). Covers more than one product (for example a prenatal plus DHA plus choline), and morning vs evening if you split them.
+- **Tap "Took my prenatal"** on Today: Bloom logs the routine as a food entry (`source: "prenatal"`), so it counts toward the nutrient targets the food engine already has (folate 600 mcg, choline 450 mg, iron 27 mg, DHA 300 mg). Un-tapping removes it. A routine split across the day gets one tap per part.
+- **Food on top:** anything logged through Log (voice, photo, tap) adds to the same ring.
+- Calories stay off Today. Pregnancy calorie guidance stays in the food day view, as the PRD already decided.
+
+## Pregnancy calendar (replaces the cycle calendar)
+
+- A list-first "what's coming" view, with a month grid above it: the first visit and dating scan, NIPT, NT scan, anatomy scan, glucose test, Tdap, GBS, and visits moving to every 2 weeks, then weekly. The schedule already exists in `shared/pregnancy.ts`. Booked appointments and scans replace the suggested window once added.
+- Each item: date or window, one line, and a fold with what it is plus *Ask about the NT scan*. Booked items show the time and place.
+- "Book it" nudge when a window is a few weeks out and nothing's booked.
+- **Ty sees it,** read-only. Appointments and scans aren't on the private list (weight, food, labs, DEXA, goals, history), so this fits the partner rules. Lab results from a visit stay private.
+- No bump photo days, no symptom dots.
+
+## Ask: fixes
+
+What's going on in the code:
+
+- The message box sticks 64 px above the bottom, but the floating tab bar is 78 px tall from the bottom. They overlap by about 14 px, so the box sits partly under the tab bar.
+- When the keyboard opens on iPhone, the floating tab bar rides up with it and covers the box. Nothing keeps the box above the keyboard.
+- The conversation is one long page, so on a long chat the box is a long scroll away.
+
+Fix: Ask becomes a full-height chat screen. Messages scroll inside it, the box is always docked at the bottom, the tab bar hides while you type, and the box follows the keyboard using the phone's visible-area size. The suggested questions sit just above the box. Checked by emulating an iPhone screen size; a real keyboard needs a check on your phone.
+
+## Speed (unchanged from v1)
+
+Open from the copy already on the phone, then refresh quietly. One server trip instead of two, recent history first, code split by page, the font shipped with the app, no slide-up or blur animation on the hero. Goal: on a warm open, the hero is on screen in under a second.
 
 ## Phases
 
-### Phase P1. Fix what's wrong (small, ship today or tomorrow)
+| Phase | What | Done when |
+|---|---|---|
+| **P1. Fixes** | Duel rewritten when the stage changes; Measure and the Oura row off pregnancy Today | A TTC duel written in the morning is replaced after a positive test (test); Today screenshot |
+| **P2. Speed** | As above | Warm open under 1 s to the hero; cold-open numbers before and after |
+| **P3. Today and Ask** | Fruit hero with days to the next milestone; new order; folds and Ask chips; Ask chat layout | Today fits the copy budget unopened; screenshots at weeks 5, 14, 30; Ask with the keyboard open at iPhone size |
+| **P4. Prenatal nutrition** | Routine setup (photo → review → save), prenatal tap logs nutrients, nutrient ring | Tap and un-tap add and remove the entry (test); the review screen saves nothing until "save" |
+| **P5. Pregnancy calendar** | List and month view, booking nudges, partner view | Partner route returns appointments and scans but no labs (test); screenshots for both of you |
 
-- Duel: store the stage with each day; if the saved day's stage differs from now and neither of you has played, write a new one. Test: a TTC duel written in the morning is replaced after a positive test.
-- Pregnancy Today: drop `Measure`; reorder as above.
-- Top row: pregnancy version (Sleep, resting HR, check-in). Temp and HRV stay in Notes for anyone curious.
-- Weeks: "Calendar →" goes away until P4 replaces it.
+P1 and P2 don't depend on anything else. P4 needs P3's check-in layout.
 
-Done when: tests and typecheck pass; screenshots of Today at week 5 with a stale TTC duel replaced.
+## For the PRD
 
-### Phase P2. Speed
-
-- **Draw from the last saved copy first.** Keep the last data, settings and targets on the phone and show Today from them right away, then refresh quietly. This is the big one: the ring would appear in well under a second on every open after the first. The partner's phone only ever caches what the partner is allowed to see, and logging out clears it.
-- **One trip, not two:** fold the auth check into the data call.
-- **Send less:** recent history first (the last ~90 days); older history loads behind it for Insights and Calendar.
-- **Split the bundle:** Today and the current week's content load first; other pages, the 40-week library, importers and charts load when opened.
-- **Font:** ship Jost with the app and preload it.
-- **Ring:** no slide-up on open, a gradient glow instead of a blur filter.
-- Measure before and after (time to ring on a cold open and a warm one), on your phone.
-
-Done when: on a warm open the ring and week number are on screen in under 1 s; a cold open is clearly faster than today, with numbers in the write-up.
-
-### Phase P3. Pregnancy Today, polished
-
-The new order, the next-appointment card, resting-HR framing, a calmer first trimester (gentle tone, no countdown pressure in the first weeks). Partner's Today gets the same pass: no food, no body numbers (already the rule), plus the education and the duel.
-
-### Phase P4. Replace the cycle calendar
-
-A pregnancy calendar: appointments and scans, milestones (end of first trimester, anatomy scan window, glucose test), how you felt each day (symptom dots), bump-photo days. Tap a day to see or log it.
-
-## Decisions for you
-
-1. Top row: Sleep · resting heart rate · today's check-in? Or appointment countdown in the third slot?
-2. Food on Today: gone entirely, or a single quiet line for prenatal nutrition (folate, protein) linking to Log?
-3. Calendar: replace with the pregnancy calendar (P4), or just remove it?
-4. Order: P1 → P2 → P3 → P4 as written? P1 and P2 are independent, so they could go together.
-
-## Not in the PRD
-
-`docs/PRD.md` covers pregnancy only as a goal-engine mode (weight off, gain guidance on). These phases are new; once agreed I'll add them to the PRD with their "done when" checks.
+Once you're happy with this, these phases get added to `docs/PRD.md` as a pregnancy section, with these "done when" checks.
