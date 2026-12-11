@@ -1125,3 +1125,12 @@ details.sub-fold[open] > summary { color: var(--ink); }
 .prenatal-row .pr-check { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-size: 14px; color: transparent; }
 .prenatal-row[aria-pressed="true"] { border-color: var(--preg); background: var(--preg-soft); }
 .prenatal-row[aria-pressed="true"] .pr-check { background: var(--preg); border-color: var(--preg); color: var(--bg); }
+
+/* Log page folds ("More", and labels in pregnancy) */
+.log-more > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.log-more > summary::-webkit-details-marker { display: none; }
+.log-more > summary::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 18px; transition: transform 0.2s; }
+.log-more[open] > summary::after { transform: rotate(90deg); }
+.log-more > summary .muted { font-size: 12.5px; }
+.labels-more > summary { font-family: var(--sans); font-weight: 300; font-size: 22px; border-top-color: var(--ink); }
+.labels-more > summary em { color: var(--clay, var(--brand)); font-style: normal; }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { addDays } from "../../shared/dates";
-import { prenatalChange, prenatalRoutine, slotFor, type MealItem } from "../../shared/food";
+import { prenatalChange, slotFor, type MealItem } from "../../shared/food";
+import { usePrenatalFood } from "../lib/prenatal";
 import { api } from "../lib/api";
 import { PrenatalSetup } from "./PrenatalSetup";
 import type { DayLog, Pregnancy } from "../../shared/types";
@@ -23,8 +24,9 @@ const moodList = (l: DayLog) => (l.mood ?? "").split(",").map((m) => m.trim()).f
  * signs and vitals live on the Log page ("Details"), which is also where other days are logged.
  */
 export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }) {
-  const { byDate, saveDay, meals, combos, reload } = useStore();
-  const routine = prenatalRoutine(combos);
+  const { byDate, saveDay, meals } = useStore();
+  const prenatalFood = usePrenatalFood();
+  const routine = prenatalFood.routine;
   const [setup, setSetup] = useState(false);
   const log: DayLog = byDate.get(today) ?? { date: today };
   const yesterday = addDays(today, -1);
@@ -38,16 +40,10 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
     for (const id of old) await api.deleteMeal(id);
     await api.saveMeal({ date: today, slot: slotFor(new Date()), items, source: "prenatal" });
   };
-  const togglePrenatal = async () => {
+  const togglePrenatal = () => {
     const on = !prenatal;
     saveDay({ ...log, preg: { ...log.preg, prenatal: on } });
-    const change = prenatalChange(meals, today, on, routine, slotFor(new Date()));
-    if (!change.add && !change.remove.length) return;
-    try {
-      if (change.add) await api.saveMeal(change.add);
-      for (const id of change.remove) await api.deleteMeal(id);
-      await reload();
-    } catch { /* the check-in is saved; Nourish catches up on the next load */ }
+    prenatalFood.apply(today, on);
   };
   const toggleMood = (m: string) => {
     const rest = moods.filter((x) => x !== m);

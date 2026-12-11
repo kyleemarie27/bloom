@@ -12,7 +12,7 @@ import { useStore } from "../lib/store";
 import type { DayLog, LhTest } from "../../shared/types";
 
 export function DayPage({ date }: { date: string }) {
-  const { model, lhTests, reload, role, byDate } = useStore();
+  const { model, lhTests, reload, role, byDate, tags } = useStore();
   const p = usePregnancy();
   if (!isISODate(date)) return <p>That date doesn't look right.</p>;
   const pregDay = p && date >= p.preg.lmp;
@@ -35,6 +35,19 @@ export function DayPage({ date }: { date: string }) {
       </header>
 
       {role === "partner" && !pregDay ? <DaySummary log={byDate.get(date)} tests={tests} /> : <>
+      {role !== "partner" && pregDay ? <>
+        {/* Pregnancy: say it, then how you are, then food; labels and habits fold away. */}
+        <DayStory key={date} date={date} />
+        <div className="card stack">
+          <h2>How you are</h2>
+          <PregnancyEditor date={date} preg={p.preg} />
+        </div>
+        <DayRecord date={date} />
+        <details className="log-more labels-more" open={tags.some((t) => t.date === date) || undefined}>
+          <summary>Labels <em>&amp;</em> habits</summary>
+          <TagsCard date={date} pregnant headless />
+        </details>
+      </> : <>
       {role !== "partner" && <>
         <DayStory key={date} date={date} />
         <TagsCard date={date} pregnant={!!pregDay} />
@@ -44,6 +57,7 @@ export function DayPage({ date }: { date: string }) {
         {role !== "partner" && <h2>{pregDay ? "Pregnancy" : "Cycle"}</h2>}
         {pregDay ? <PregnancyEditor date={date} preg={p.preg} /> : <DayEditor date={date} />}
       </div>
+      </>}
 
       {!pregDay && <div className="card stack">
         <h2>LH tests</h2>
