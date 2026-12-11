@@ -54,16 +54,56 @@ export const TAG_CATALOG: TagDef[] = [
 ];
 
 const FIND = new Map<string, TagDef>();
-for (const d of TAG_CATALOG) for (const w of [d.name, ...(d.also ?? [])]) FIND.set(w.toLowerCase(), d);
+/** "Social gathering", "socialgathering" and "social_gathering" are one key. */
+const squash = (w: string) => w.toLowerCase().replace(/[\s_\-/]+/g, "");
+for (const d of TAG_CATALOG) for (const w of [d.name, ...(d.also ?? [])]) {
+  FIND.set(w.toLowerCase(), d);
+  if (!FIND.has(squash(w))) FIND.set(squash(w), d);
+}
 
-export const tagDef = (name: string): TagDef | undefined => FIND.get(name.trim().toLowerCase());
+export const tagDef = (name: string): TagDef | undefined => FIND.get(name.trim().toLowerCase()) ?? FIND.get(squash(name));
+
+/**
+ * Words Oura's tag codes are built from. Some codes run words together ("socialgathering",
+ * "hotshower"); these split them back into words when a code isn't one of Bloom's labels.
+ */
+const WORDS = new Set((
+  "a after alcohol allergies anxiety away baby bath bed before blue breakfast breathwork caffeine cbd cold " +
+  "concert cramps date day deadline dinner drink early ear evening event exercise family fan fasting food friends " +
+  "gaming gathering glasses gratitude headache heavy home hot hotel ice illness in indoor injury interview " +
+  "intermittent jet journaling kids lag late light lunch magnesium mask massage meal medication meditation " +
+  "melatonin morning movie nap nature new night no noise out outdoor outside party period pet phone place plugs " +
+  "plunge presentation reading recovery rest sauna screen screens sex shower sick sleep snack social spicy stress " +
+  "sugar sun sunrise sunset supplement supplements therapy time travel tv vacation walk water white work workout yoga"
+).split(" "));
+
+/** "socialgathering" → "social gathering" when the whole code splits into known words; else as it was. */
+export function splitWords(w: string): string {
+  if (w.includes(" ") || w.length < 6) return w;
+  // Fewest words wins, so "workout" stays one word rather than "work out".
+  const best: (string[] | null)[] = [[]];
+  for (let i = 1; i <= w.length; i++) {
+    best[i] = null;
+    for (let j = 0; j < i; j++) {
+      const prev = best[j];
+      if (prev && WORDS.has(w.slice(j, i)) && (!best[i] || prev.length + 1 < best[i]!.length)) best[i] = [...prev, w.slice(j, i)];
+    }
+  }
+  return best[w.length]?.join(" ") ?? w;
+}
 
 /** One name for one thing: catalog words map to the catalog tag; anything else is tidied and kept. */
 export function normTag(raw: string): string {
-  const s = raw.replace(/\s+/g, " ").trim().slice(0, 30);
+  let s = raw.replace(/[\s_]+/g, " ").trim().slice(0, 30);
   if (!s) return "";
   const d = tagDef(s);
   if (d) return d.name;
+  // A run-together code from a sync ("hotshower"): split it, then try the catalog again.
+  if (/^[a-z]+$/i.test(s)) {
+    s = splitWords(s.toLowerCase());
+    const d2 = tagDef(s);
+    if (d2) return d2.name;
+  }
   return s[0].toUpperCase() + s.slice(1);
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTag, normTag, sameSession, tagAmount, tagChoices } from "../shared/tags";
+import { cleanTag, normTag, ouraTagName, sameSession, tagAmount, tagChoices } from "../shared/tags";
 import { cleanDayEntry, entryEmpty, mergeDay, atOn } from "../shared/dayEntry";
 import { fromMindful, readHealthImport } from "../shared/appleHealth";
 
@@ -91,5 +91,20 @@ describe("day story", () => {
       { mood: ["Tired", "calm"], symptoms: ["Bloating"], notes: "Long day" }, "2026-12-05");
     expect(d).toMatchObject({ flow: "light", mood: "Calm, Tired", symptoms: ["Cramps", "Bloating"], notes: "Slept badly\nLong day", intercourse: true });
     expect(mergeDay(null, { flow: "spotting" }, "2026-12-06")).toMatchObject({ date: "2026-12-06", flow: "spotting", symptoms: [] });
+  });
+});
+
+describe("Run-together Oura codes", () => {
+  it("reads squashed codes as Bloom's own labels or as separate words", () => {
+    expect(ouraTagName("tag_generic_socialgathering")).toBe("Social");
+    expect(ouraTagName("tag_generic_latemeal")).toBe("Late meal");
+    expect(ouraTagName("tag_generic_hotshower")).toBe("Hot shower");
+    expect(ouraTagName("tag_generic_workout")).toBe("Workout");
+  });
+  it("puts right a name saved the old way, and leaves her own names alone", () => {
+    expect(normTag("Socialgathering")).toBe("Social");
+    expect(normTag("Coldplunge")).toBe("Cold plunge");
+    expect(normTag("Book club")).toBe("Book club");
+    expect(normTag("Zxqv")).toBe("Zxqv");
   });
 });

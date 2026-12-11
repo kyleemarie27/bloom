@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { PregDusk } from "../components/Almanac";
 import { localToday, prettyDate } from "../../shared/dates";
 import { gaLabel, gaLong, type Gestation, type PregFlag } from "../../shared/pregnancy";
@@ -14,7 +13,6 @@ import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
 import { newId, usePregnancy, useSavePregnancy, type Timeline } from "../lib/pregnancy";
 import { useStore } from "../lib/store";
-import { useTodayPlan } from "../lib/todayPlan";
 
 /**
  * Today, in the order a day goes: see the baby, read what today means, check in, do the little
@@ -33,7 +31,7 @@ export function PregnancyToday() {
       <div className="paper stack">
         {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
         <TimelineSwitch timeline={timeline} canSwitch />
-        <TodayCard g={g} preg={preg} week={week} ai={aiEnabled} />
+        {aiEnabled && <ReadCard g={g} preg={preg} week={week} />}
         <LatestScanCard preg={preg} today={today} />
         <QuickCheckIn today={today} preg={preg} />
         <LittleThings key={today} g={g} preg={preg} week={week} today={today} />
@@ -126,25 +124,15 @@ function DatingNote({ preg }: { preg: Pregnancy }) {
   return <p className="tiny muted dating-note">{text}</p>;
 }
 
-/** Today's line, the personal note and today's read: everything to know about today, in one card. */
-function TodayCard({ g, preg, week, ai }: { g: Gestation; preg: Pregnancy; week: WeekContent; ai: boolean }) {
-  // The day's line already sits under the ring; this card carries the personal note and the read.
-  return (
-    <section className="card stack today-card">
-      <div className="sechead"><h3>For you <em>today</em></h3><a className="cap" href={`#/week/${g.weeks}`}>week {g.weeks}</a></div>
-      {ai && <PregLine g={g} preg={preg} week={week} />}
-      {ai && <ReadTeaser g={g} preg={preg} week={week} href={`#/week/${g.weeks}/read`} />}
-    </section>
-  );
-}
-
-function ReadTeaser({ g, preg, week, href }: { g: Gestation; preg: Pregnancy; week: WeekContent; href: string }) {
+/** Today's read, straight under the ring: its title and length, one tap to open. */
+function ReadCard({ g, preg, week }: { g: Gestation; preg: Pregnancy; week: WeekContent }) {
   const { dive, err } = useDeepDive(g, preg, week);
   if (err) return null;
   return (
-    <a className="read-teaser" href={href}>
-      <span className="tiny muted">Today's read{dive ? ` · ${dive.minutes || 4} min` : ""}</span>
+    <a className="card read-card" href={`#/week/${g.weeks}/read`}>
+      <span className="cap">Today's read{dive ? ` · ${dive.minutes || 4} min` : ""}</span>
       <b>{dive ? dive.title : <span className="row muted small"><span className="spin" /> Writing today's read…</span>}</b>
+      <span className="read-go" aria-hidden>›</span>
     </a>
   );
 }
@@ -171,19 +159,5 @@ export function Alerts({ flags, preg }: { flags: PregFlag[]; preg: Pregnancy }) 
         </div>
       ))}
     </div>
-  );
-}
-
-/** The AI's personal line for today, written once per gestational day along with today's plan. */
-function PregLine({ g, preg, week }: { g: Gestation; preg: Pregnancy; week: WeekContent }) {
-  const { line, err } = useTodayPlan(localToday(), { g, preg, week });
-  const [more, setMore] = useState(false);
-  if (err) return <p className="small muted">Couldn't write today's note: {err}</p>;
-  if (!line) return <p className="muted row small"><span className="spin" /> Writing your note…</p>;
-  return (
-    <button className={`for-you-note${more ? " open" : ""}`} onClick={() => setMore(!more)} aria-expanded={more}>
-      <span className="note-text">{line}</span>
-      {!more && line.length > 150 && <span className="why-hint">more</span>}
-    </button>
   );
 }
