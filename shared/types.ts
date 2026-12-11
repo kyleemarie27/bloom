@@ -88,6 +88,8 @@ export interface Pregnancy {
    * or "body" (where development measured on the scans). See bodyTimeline in shared/scans.ts.
    */
   timeline?: "dates" | "body" | null;
+  /** The ovulation day the due date was set from, when dueDateSource is "ovulation" and it was entered by hand. */
+  ovulationDate?: string | null;
   /** First names, so the partner view can say "How Kylee is doing" instead of guessing pronouns. */
   momName?: string | null;
   partnerName?: string | null;

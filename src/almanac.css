@@ -453,6 +453,8 @@ details.card.fold > summary h2 { margin: 0; flex: 1; font-size: 20px; text-align
 .next-pill b { font-weight: 400; font-size: 17px; color: var(--clay); margin-right: 2px; }
 .next-pill span { color: var(--bone-dim); }
 .po-due { margin-top: 14px; font-size: 10.5px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--bone-dim); }
+a.po-due { display: inline-block; text-decoration: none; }
+a.po-due span { letter-spacing: 0; opacity: .7; }
 /* Pregnancy Today: softer rules between cards, none above the first. */
 .almanac-today.preg .paper .card { border-top-color: var(--line); }
 .almanac-today.preg .paper > .card:first-child { border-top: 0; padding-top: 2px; }

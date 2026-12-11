@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { localToday, prettyDate } from "../../shared/dates";
-import { activePregnancy, gaLabel, gestation, lmpForDueDate } from "../../shared/pregnancy";
+import { activePregnancy, gaLabel, gestation } from "../../shared/pregnancy";
+import { DueDateEditor } from "./DueDateEditor";
 import type { Pregnancy } from "../../shared/types";
 import { useStore } from "../lib/store";
 import { PositiveTestSheet } from "./PositiveTestSheet";
@@ -17,8 +18,6 @@ export function PregnancySettings() {
   const list = (items: { name: string; amount: string | null }[]) => items.map((i) => `${i.name}${i.amount ? ` (${i.amount})` : ""}`).join(", ");
   const preg = activePregnancy(settings);
   const [sheet, setSheet] = useState(false);
-  const [due, setDue] = useState(preg?.dueDate ?? "");
-  const [saved, setSaved] = useState(false);
   const [ending, setEnding] = useState<null | Pregnancy["ended"]>(null);
   const [endedMsg, setEndedMsg] = useState<string | null>(null);
   const [names, setNames] = useState({ mom: preg?.momName ?? "", partner: preg?.partnerName ?? "" });
@@ -34,11 +33,6 @@ export function PregnancySettings() {
     );
   }
 
-  const saveDue = async () => {
-    await setSettings({ ...settings, pregnancy: { ...preg, dueDate: due, lmp: lmpForDueDate(due), dueDateSource: "doctor" } });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 1500);
-  };
   const saveNames = async () => {
     await setSettings({ ...settings, pregnancy: { ...preg, momName: names.mom.trim() || null, partnerName: names.partner.trim() || null } });
     setNamesSaved(true);
@@ -61,16 +55,12 @@ export function PregnancySettings() {
   };
 
   return (
-    <Fold title="Pregnancy">
+    <Fold title="Pregnancy" id="pregnancy">
       <p className="small">
         <b>{gaLabel(gestation(localToday(), preg))}</b> today · due <b>{prettyDate(preg.dueDate)}, {preg.dueDate.slice(0, 4)}</b>{" "}
-        <span className="muted">(from {preg.dueDateSource === "doctor" ? "your doctor" : preg.dueDateSource === "ovulation" ? "your tracked ovulation" : "your last period"}) · positive test {prettyDate(preg.positiveTestDate)}</span>
+        <span className="muted">(from {preg.dueDateSource === "doctor" ? "your doctor" : preg.dueDateSource === "scan" ? "your ultrasound" : preg.dueDateSource === "ovulation" ? `ovulation${preg.ovulationDate ? ` on ${prettyDate(preg.ovulationDate)}` : ""}` : "your last period"}) · positive test {prettyDate(preg.positiveTestDate)}</span>
       </p>
-      <label>
-        <div className="field-label">Due date (update it after your dating ultrasound)</div>
-        <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-      </label>
-      <button className="btn primary" onClick={saveDue} disabled={!due || due === preg.dueDate}>{saved ? "Saved ✓" : "Save due date"}</button>
+      {role !== "partner" && <DueDateEditor preg={preg} />}
 
       {role !== "partner" && (
         <div className="stack" style={{ gap: 8 }}>
