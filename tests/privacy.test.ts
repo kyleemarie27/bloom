@@ -5,7 +5,8 @@ import { DEFAULT_GOALS } from "../shared/goals";
 const HEALTH_KEY = "bloom_test-key-abcdefghijklmnopqrstuvwxyz";
 
 /**
- * The partner-view rule (CLAUDE.md): goals and labs never reach the partner's login.
+ * The partner-view rule (CLAUDE.md rule 4): care information (appointments, scans, labs) is shared with
+ * the partner; goals, weight, DEXA, workouts, food and tags never reach the partner's login.
  * The database is faked: a session lookup answers with `role`, everything else with canned rows.
  */
 let role: "me" | "partner" = "partner";
@@ -78,7 +79,7 @@ describe("partner view privacy", () => {
     expect((await call(settings, {})).body.settings.heightIn).toBe(65);
   });
 
-  it("gives the partner the pregnancy calendar (appointments with time and place, scans) but no labs", async () => {
+  it("gives the partner the pregnancy calendar (appointments with time and place, scans) and labs", async () => {
     mainSettings = {
       heightIn: 65,
       pregnancy: {
@@ -93,8 +94,7 @@ describe("partner view privacy", () => {
     expect(preg.appointments[0]).toMatchObject({ date: "2027-01-06", time: "09:30", place: "Dr. Lee", kind: "first-visit" });
     expect(preg.scans).toHaveLength(1);
     const { default: logs } = await import("../api/logs");
-    expect((await call(logs, {})).body.labs).toEqual([]);
-    expect(queries.some((x) => /FROM lab_results/.test(x))).toBe(false);
+    expect((await call(logs, {})).body.labs).toHaveLength(1);
   });
 
   it("serves goals to the main account", async () => {
@@ -105,12 +105,13 @@ describe("partner view privacy", () => {
     expect(r.body.goals.map((g: any) => g.kind)).toEqual(["conceive", "lose", "maintain", "body_comp"]);
   });
 
-  it("leaves labs, weight, DEXA, workouts and food out of the partner's data", async () => {
+  it("leaves weight, DEXA, workouts and food out of the partner's data, but shares labs", async () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
     const theirs = (await call(logs, {})).body;
-    for (const k of ["labs", "weights", "scans", "workouts", "activityGoals", "meals", "foods", "combos", "tags"]) expect(theirs[k], k).toEqual([]);
-    expect(queries.some((x) => /FROM (weights|body_scans|workouts|lab_results|meals|foods|combos|targets|tags)/.test(x))).toBe(false);
+    for (const k of ["weights", "scans", "workouts", "activityGoals", "meals", "foods", "combos", "tags"]) expect(theirs[k], k).toEqual([]);
+    expect(queries.some((x) => /FROM (weights|body_scans|workouts|meals|foods|combos|targets|tags)/.test(x))).toBe(false);
+    expect(theirs.labs).toHaveLength(1);
     role = "me";
     const mine = (await call(logs, {})).body;
     for (const k of ["labs", "weights", "scans", "workouts"]) expect(mine[k], k).toHaveLength(1);

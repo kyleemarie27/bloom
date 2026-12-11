@@ -17,7 +17,7 @@ const weeks = (i: ComingItem) => (i.weekFrom === i.weekTo ? `Wk ${i.weekFrom}` :
 /**
  * #/weeks: what's coming in the pregnancy. Appointments, scans and milestones on a 40-week track,
  * then a list with only the next one open. Booking an item replaces its typical window with the
- * date (shared/nextup.ts). Both of you see it and can book; labs never appear here.
+ * date (shared/nextup.ts). Both of you see it and can book.
  */
 export function ComingPage() {
   const p = usePregnancy();

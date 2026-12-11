@@ -24,7 +24,9 @@ function dotFor(r: LabResult): Dot {
 
 /** Labs as dots and trend lines; tap a panel to open it, tap a test to ask about it. */
 export function LabsCard() {
-  const { labs } = useStore();
+  const { labs, role, settings } = useStore();
+  const momName = settings.names?.me?.trim();
+  const whose = role !== "partner" ? "my" : momName ? `${momName}'s` : "her";
   const [open, setOpen] = useState<string | null>(null);
   const latestDate = labs.length ? [...labs].sort((a, b) => b.date.localeCompare(a.date))[0].date : null;
   const panels = useMemo(() => {
@@ -62,7 +64,7 @@ export function LabsCard() {
                 {rows.map((r) => {
                   const h = history(r);
                   return (
-                    <a key={r.id} className="lab-row" href={`#/ask/${encodeURIComponent(`What does my ${r.test} of ${r.valueText ?? r.valueNum ?? "pending"} ${r.unit ?? ""} mean?`)}`}>
+                    <a key={r.id} className="lab-row" href={`#/ask/${encodeURIComponent(`What does ${whose} ${r.test} of ${r.valueText ?? r.valueNum ?? "pending"} ${r.unit ?? ""} mean?`)}`}>
                       <i className={`ld-${dotFor(r)}`} />
                       <span className="small">{r.test}</span>
                       {h.length >= 2 ? <Trend points={h.map((x) => x.valueNum!)} /> : <span />}

@@ -29,7 +29,7 @@ About half of the data layer already exists, so the work is mostly new tables pl
 | Medical history | Free-text notes and evidence only | Conditions, meds, supplements, procedures, family history, allergies |
 | Care team | Pregnancy appointments and doctor questions | Contacts (OB, PCP, Materna, dietitian), visits, documents, follow-ups |
 | AI | Daily line, Ask, memories, evidence-based prediction | Goal-aware coach: daily lesson, weekly check-in, food feedback |
-| Login and security | Two logins, sessions, CSP, rate limits | No change; the partner view never sees weight, food or labs |
+| Login and security | Two logins, sessions, CSP, rate limits | No change; the partner view never sees weight, food, workouts or DEXA (labs and care information are shared with Ty) |
 
 ## Goals and the goal engine
 
@@ -70,7 +70,7 @@ These live in code and tests, not in prompts, so no AI answer can talk past them
 - **Trend, not the daily number.** Today's weight shows next to a 7-day moving average; the coach only ever talks about the average. Cycle water swings are explained, not judged.
 - **No diagnosis.** Labs and DEXA are read as "typical", "good to know" or "worth asking about", the same wording Bloom already uses for scans.
 - **Nothing saves without a tap.** Every AI read of a photo, a PDF or a dictated meal is shown for review first, as imports work today.
-- **Partner view stays out.** Weight, food, labs, DEXA and medical history are never shown to the partner login, and their chats never see them.
+- **Partner view: care shared, body private.** Ty sees and can act on doctor and care information (appointments, questions, scans, labs, medical history, care team, visit packets) so he can make calls and schedule. Weight, food, workouts, DEXA, goals and tags are never shown to the partner login, and his chats never see them. (Changed Dec 2026 at Kylee's request: labs and history used to be private.)
 
 **Default floors and limits.** Hard-coded defaults, recalculated from each new DEXA and weigh-in. Editable in Settings, but the app warns before you lower one.
 
@@ -335,7 +335,7 @@ Screenshots 163–165.
 
 - [x] Weeks opens on "What's coming" (`#/weeks`; the week grid is `#/weeks/all`): a 40-week track, then a list (`whatsComing` in `shared/nextup.ts`, unit-tested) of booked appointments, typical windows and milestones in date order, with only the next one open. Each opens to what it is, "Book it" (the primary button within four weeks of an unbooked window) or Change/Remove, and an Ask chip. Earlier items fold away. "+ Add an appointment" for anything else.
 - [x] Appointments keep time, place and kind (`cleanAppointment`, unit-tested; they were dropped on save before). A booked appointment replaces its window, whatever week, and the hero line follows it ("26 days to your first visit · Wed, Jan 6, 9:30am"; checked end to end).
-- [x] Ty sees the same list and hero and can book too. The partner gets appointments and scans but no labs (test in `tests/privacy.test.ts`).
+- [x] Ty sees the same list and hero and can book too. The partner gets appointments and scans (test in `tests/privacy.test.ts`); since Dec 2026 labs too.
 - [x] Telling Ask a saved appointment moved offers "Move first visit to Jan 13" and moves it rather than adding a second (`upsertAppointment`, unit-tested). Ask can pass a time and place.
 
 Screenshots 168–171.
