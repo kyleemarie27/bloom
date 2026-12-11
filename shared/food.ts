@@ -261,3 +261,28 @@ export function phaseLean(mode: WeightMode, phase: Phase, firstCycleAfterLoss = 
   if (phase.startsWith("tww") || phase === "late") return "Leaning toward folate and choline, and no alcohol.";
   return "Steady, varied eating.";
 }
+
+/** The pregnancy nutrients on Today's Nourish ring, with typical daily amounts. Protein uses the pregnancy RDA. */
+export const NOURISH: { key: MicroKey | "proteinG"; label: string; short: string; unit: string; amount: number }[] = [
+  { key: "folateMcg", label: "Folate", short: "Folate", unit: "mcg", amount: 600 },
+  { key: "cholineMg", label: "Choline", short: "Choline", unit: "mg", amount: 450 },
+  { key: "ironMg", label: "Iron", short: "Iron", unit: "mg", amount: 27 },
+  { key: "omega3Mg", label: "DHA and omega-3", short: "DHA", unit: "mg", amount: 300 },
+  { key: "proteinG", label: "Protein", short: "Protein", unit: "g", amount: 71 },
+];
+
+export interface NourishRow { key: string; label: string; short: string; unit: string; amount: number; have: number; pct: number }
+
+/**
+ * How far today's food (the prenatal included, once it's logged as food) goes toward each
+ * pregnancy nutrient, and the one to watch: the lowest share. Never "over", never a red number.
+ */
+export function nourish(items: MealItem[]): { rows: NourishRow[]; watch: NourishRow | null; any: boolean } {
+  const t = totals(items);
+  const rows = NOURISH.map((n) => {
+    const have = n.key === "proteinG" ? t.proteinG : t.micros[n.key];
+    return { ...n, have, pct: Math.min(1, have / n.amount) };
+  });
+  const short = rows.filter((r) => r.pct < 1).sort((a, b) => a.pct - b.pct);
+  return { rows, watch: short[0] ?? null, any: items.length > 0 };
+}

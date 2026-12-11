@@ -58,14 +58,14 @@ export function App() {
     </a>
   );
   // Today (and the partner's) opens with the dark ring at the very top, edge to edge.
-  const OTHER = ["calendar", "day", "insights", "food", "settings", "import", "weeks", "week", "doctor", "ask", "memories"];
+  const OTHER = ["calendar", "day", "insights", "food", "settings", "import", "weeks", "week", "doctor", "ask", "memories", "read"];
   const isToday = !OTHER.includes(page ?? "");
 
   return (
     <div className={`app${pregnant ? " pregnant" : ""}`}>
       <nav className="nav" aria-label="Main">
         <div className="brand">Bloom</div>
-        {link("today", "Today", page === "today" || page === "settings" || page === "import")}
+        {link("today", "Today", page === "today" || page === "settings" || page === "import" || page === "read")}
         {pregnant ? link("weeks", "Weeks", page === "weeks" || page === "week" || page === "calendar")
           : link("calendar", "Calendar", page === "calendar")}
         {!partner && (
@@ -88,6 +88,7 @@ export function App() {
           : page === "import" ? <ImportPage />
           : page === "weeks" ? <WeeksPage />
           : page === "week" ? <WeekPage week={Number(arg)} tab={route[2]} />
+          : page === "read" ? <WeekPage week={Number(arg)} tab="read" />
           : page === "doctor" ? <DoctorPage />
           : page === "ask" ? <AskPage key={arg ?? ""} first={arg ? decodeURIComponent(arg) : null} />
           : page === "memories" ? <MemoriesPage />

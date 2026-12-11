@@ -8,6 +8,8 @@ import { trendSeries } from "../../shared/body";
 import { activePregnancy } from "../../shared/pregnancy";
 import type { Prediction } from "../../shared/prediction";
 import { namesOf } from "../../shared/types";
+import { nextUp, type NextUp } from "../../shared/nextup";
+import { BabyArt, SizeArt } from "./art";
 import { readingFor } from "../content/reading";
 import type { WeekContent } from "../content/pregnancy/types";
 import type { Gestation } from "../../shared/pregnancy";
@@ -343,53 +345,63 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
   const names = namesOf(settings);
   const initial = ((role === "partner" ? names.partner : names.me) || "B").trim()[0].toUpperCase();
   const today = localToday();
-  const size = 236, c = size / 2, r = size * 0.39, len = 40;
-  const ang = (i: number) => ((-90 + (i * 360) / len) * Math.PI) / 180;
-  const pt = (i: number, rr: number) => [c + rr * Math.cos(ang(i)), c + rr * Math.sin(ang(i))] as const;
-  const at = Math.min(len, g.totalDays / 7);
-  const [tx, ty] = pt(at, r);
-  const [ax, ay] = pt(0, r);
-  const big = at / len > 0.5 ? 1 : 0;
-  const fruit = week.size.fruit?.name;
-  const dayLine = week.days[Math.max(0, Math.min(6, g.days))];
-  const due = new Date(preg.dueDate + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  // A thin 40-week arc around the picture: where she is, and the two trimester turns.
+  const size = 248, c = size / 2, r = size / 2 - 10;
+  const ang = (w: number) => ((-90 + (w * 360) / 40) * Math.PI) / 180;
+  const pt = (w: number, rr = r) => [c + rr * Math.cos(ang(w)), c + rr * Math.sin(ang(w))] as const;
+  const at = Math.max(0.4, Math.min(40, g.totalDays / 7));
+  const [tx, ty] = pt(at);
+  const [ax, ay] = pt(0);
+  const days = Math.max(28, g.totalDays);
+  const fruit = week.size.fruit;
+  const due = new Date(preg.dueDate + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const next = nextUp(preg, today);
   return (
-    <section className="dusk">
+    <section className="dusk preg-dusk">
       <div className="dusk-mast">
         <span>{longDate(today)}</span>
         <a className="mono" href="#/settings" aria-label="You and settings">{initial}</a>
       </div>
-      <a href={`#/week/${g.weeks}`} style={{ color: "inherit", textDecoration: "none", display: "block" }} aria-label={`Week ${g.weeks}: open the week`}>
-        <div className="orbit" style={{ width: size, height: size }}>
-          <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
-            {/* A soft light drawn as a gradient: a blur filter repaints every frame of the breathing on phones. */}
-            <defs><radialGradient id="pglow"><stop offset="0" stopColor="#fbf6fc" stopOpacity="0.4" /><stop offset="1" stopColor="#fbf6fc" stopOpacity="0" /></radialGradient></defs>
-            <circle cx={c} cy={c} r={r + size * 0.085} className="orbit-halo" />
-            {at > 0.2 && <path d={`M${ax.toFixed(1)} ${ay.toFixed(1)} A${r} ${r} 0 ${big} 1 ${tx.toFixed(1)} ${ty.toFixed(1)}`} className="orbit-window" strokeWidth={size / 60} />}
-            {Array.from({ length: len }, (_, i) => {
-              const turn = i === 13 || i === 27 || i === 0;
-              const L = turn ? size / 16 : size / 40;
-              const [x1, y1] = pt(i, r - L / 2);
-              const [x2, y2] = pt(i, r + L / 2);
-              return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className={turn ? "tick period" : i < at ? "tick past" : "tick"} />;
-            })}
-            {[["I", 6.5], ["II", 20], ["III", 33.5]].map(([t, w]) => {
-              const [x, y] = pt(w as number, r + size * 0.13);
-              return <text key={t} x={x} y={y} className="orbit-label" textAnchor="middle" dominantBaseline="middle">{t}</text>;
-            })}
-            <circle cx={tx} cy={ty} r={size / 16} className="orbit-glow" fill="url(#pglow)" />
-            <circle cx={tx} cy={ty} r={size / 48} className="orbit-now" />
-          </svg>
-          <div className="orbit-core">
-            <small>Week</small>
-            <b className="numeral">{g.weeks}</b>
-            <i>{g.days ? `+ ${g.days} ${g.days === 1 ? "day" : "days"}` : "a new week"}{fruit ? ` · ${fruit}` : ""}</i>
-          </div>
-        </div>
+      <a className="preg-orbit" href={`#/week/${g.weeks}`} aria-label={`Week ${g.weeks}: open the week`} style={{ width: size, height: size }}>
+        <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
+          <defs><radialGradient id="pglow"><stop offset="0" stopColor="#fbf6fc" stopOpacity="0.45" /><stop offset="1" stopColor="#fbf6fc" stopOpacity="0" /></radialGradient></defs>
+          <circle cx={c} cy={c} r={r} className="po-track" />
+          <path d={`M${ax.toFixed(1)} ${ay.toFixed(1)} A${r} ${r} 0 ${at > 20 ? 1 : 0} 1 ${tx.toFixed(1)} ${ty.toFixed(1)}`} className="po-done" />
+          {[13, 27].map((w) => { const [x1, y1] = pt(w, r - 5); const [x2, y2] = pt(w, r + 5); return <line key={w} x1={x1} y1={y1} x2={x2} y2={y2} className="po-turn" />; })}
+          <circle cx={tx} cy={ty} r={14} className="orbit-glow" fill="url(#pglow)" />
+          <circle cx={tx} cy={ty} r={4.5} className="orbit-now" />
+        </svg>
+        <span className="po-pair">
+          <span className="po-bubble baby"><svg viewBox="0 0 100 100"><BabyArt days={days} /></svg></span>
+          <span className="po-eq">≈</span>
+          <span className="po-bubble"><SizeArt theme="fruit" art={fruit.art} size={92} title={fruit.name} /></span>
+        </span>
       </a>
-      <p className="reading">
-        {partner ? <>{names.me || "She"} is {g.weeks} weeks along. </> : null}{dayLine} <em>Due {due}, {g.daysToGo} days to go.</em>
-      </p>
+      <div className="preg-ga">
+        <h1>{partner && <span className="po-who">{names.me || "She"} is </span>}{g.weeks} {g.weeks === 1 ? "week" : "weeks"}{g.days > 0 && <small> + {g.days} {g.days === 1 ? "day" : "days"}</small>}</h1>
+        <p>About the size of <em>{fruit.name}</em></p>
+        {next && <NextPill next={next} />}
+        <div className="po-due">Due {due} · Trimester {["", "I", "II", "III"][g.trimester]}</div>
+      </div>
     </section>
   );
 }
+
+const shortDay = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const clock = (t?: string | null) => {
+  if (!t) return "";
+  const [h, m] = t.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+};
+
+/** The hero's one line: days to the next thing, or the booked date once it's booked. Taps through to what's coming. */
+function NextPill({ next }: { next: NextUp }) {
+  const n = next;
+  const body = n.state === "today" ? <><b>Today</b> {n.title}{n.time ? ` at ${clock(n.time)}` : ""}</>
+    : n.state === "now" ? <>{n.title} window is open · <b>book it</b></>
+    : n.state === "booked" ? <><b>{n.days}</b> {n.days === 1 ? "day" : "days"} to your {lower(n.title)} · {shortDay(n.date)}{n.time ? `, ${clock(n.time)}` : ""}</>
+    : n.state === "window" ? <><b>{n.days}</b> {n.days === 1 ? "day" : "days"} to your {lower(n.title).replace("first visit", "first-visit")} window</>
+    : <><b>{n.days}</b> {n.days === 1 ? "day" : "days"} to {n.id === "halfway" ? "halfway" : `your ${lower(n.title)}`}</>;
+  return <a className="next-pill" href="#/weeks">{body}<span aria-hidden> ›</span></a>;
+}
+const lower = (t: string) => (/^[A-Z]{2,}/.test(t) ? t : t[0].toLowerCase() + t.slice(1));

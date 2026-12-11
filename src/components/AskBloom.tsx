@@ -88,6 +88,29 @@ function useAskIdeas(p: ReturnType<typeof usePregnancy>, partner: boolean): stri
   return [...plan.ask.slice(0, 3), ...fromWeek];
 }
 
+/**
+ * How much of the layout viewport the on-screen keyboard covers, as --kb on <html>. iOS doesn't
+ * shrink the layout viewport for the keyboard, so a box docked at bottom: 0 would sit under it.
+ */
+function useKeyboardInset() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const set = () => {
+      const kb = Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
+      document.documentElement.style.setProperty("--kb", `${Math.round(kb)}px`);
+    };
+    set();
+    vv.addEventListener("resize", set);
+    vv.addEventListener("scroll", set);
+    return () => {
+      vv.removeEventListener("resize", set);
+      vv.removeEventListener("scroll", set);
+      document.documentElement.style.removeProperty("--kb");
+    };
+  }, []);
+}
+
 /** The Ask tab: a full-page chat. `first` (from #/ask/<question>) is sent straight away in a new chat. */
 export function AskPage({ first }: { first: string | null }) {
   const { model, dayLogs, lhTests, settings, aiEnabled, prediction, evidence, labs, meals, tags, workouts, weights, wearable, targets, goalInfo, scans, role } = useStore();
@@ -95,6 +118,7 @@ export function AskPage({ first }: { first: string | null }) {
   const pregnant = !!activePregnancy(settings);
   // Leaving Ask mid-typing must bring the tab bar back.
   useEffect(() => () => document.body.classList.remove("typing"), []);
+  useKeyboardInset();
   const p = usePregnancy();
   const partner = useViewer() === "partner";
   const ideas = useAskIdeas(p, partner);
@@ -178,29 +202,27 @@ export function AskPage({ first }: { first: string | null }) {
     );
   }
 
+  // Suggestions sit just above the box: all of them in a new chat, the ones not yet asked after.
+  const asked = new Set(msgs.filter((m) => m.role === "user").map((m) => m.content));
+  const ideasLeft = suggestions.filter((q) => !asked.has(q)).slice(0, msgs.length ? 3 : 6);
   const markSaved = (i: number, k: number) => update(msgs.map((m, j) => (j === i ? { ...m, saved: [...(m.saved ?? []), k] } : m)));
 
   return (
     <div className="ask-page">
-      <div className="row between ask-head">
+      <div className="ask-head">
         <h1>Ask Bloom</h1>
         {msgs.length > 0 && !busy && (
-          <button className="btn ghost small" onClick={() => { update([]); setLearned([]); }}>New chat</button>
+          <button className="cap-link ask-new" onClick={() => { update([]); setLearned([]); }}>New chat</button>
         )}
       </div>
 
       <div className="ask-msgs">
         {msgs.length === 0 && (
-          <div className="stack ask-empty">
-            <p className="muted">{partner
-              ? "Ask anything about what's going on, or how to help. Bloom knows what's been logged lately."
-              : pregnant
-              ? "Ask about symptoms, food and medicine safety, or what's coming next. Tell Bloom how you're feeling and it can log it for you, or save questions for your doctor."
-              : "Ask about your cycle, symptoms, LH tests or timing. Answers use your history."}</p>
-            <div className="chips">
-              {suggestions.map((q) => <button key={q} type="button" className="chip" onClick={() => send(q, msgs)}>{q}</button>)}
-            </div>
-          </div>
+          <p className="muted ask-empty">{partner
+            ? "Ask anything about what's going on, or how to help."
+            : pregnant
+            ? "Ask anything. Tell Bloom how you feel and it can log it, or save a question for your doctor."
+            : "Ask about your cycle, symptoms, LH tests or timing. Answers use your history."}</p>
         )}
         {msgs.map((m, i) => {
           if (m.role === "user") {
@@ -236,12 +258,20 @@ export function AskPage({ first }: { first: string | null }) {
         <div ref={endRef} />
       </div>
 
-      {/* Docked above the tab bar; while she types, the tab bar steps aside (body.typing). */}
-      <form className="row ask-input" onSubmit={(e) => { e.preventDefault(); const q = draft; setDraft(""); send(q, msgs); }}>
-        <input type="text" placeholder={msgs.length ? "Ask a follow-up…" : "Ask, or tell Bloom how you feel…"} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your message"
-          onFocus={() => document.body.classList.add("typing")} onBlur={() => document.body.classList.remove("typing")} />
-        <button className="btn primary" disabled={busy || !draft.trim()} onMouseDown={(e) => e.preventDefault()}>{busy ? <span className="spin" /> : "Send"}</button>
-      </form>
+      {/* Docked above the tab bar; while she types, the tab bar steps aside (body.typing) and the dock
+          rides on the keyboard (--kb, from the visible viewport). */}
+      <div className="ask-dock">
+        {!busy && ideasLeft.length > 0 && (
+          <div className="ask-ideas" aria-label="Suggested questions">
+            {ideasLeft.map((q) => <button key={q} type="button" className="ask-chip" onMouseDown={(e) => e.preventDefault()} onClick={() => send(q, msgs)}>{q}</button>)}
+          </div>
+        )}
+        <form className="ask-input" onSubmit={(e) => { e.preventDefault(); const q = draft; setDraft(""); send(q, msgs); }}>
+          <input type="text" placeholder={msgs.length ? "Ask a follow-up…" : "Ask, or tell Bloom how you feel…"} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your message"
+            enterKeyHint="send" onFocus={() => document.body.classList.add("typing")} onBlur={() => document.body.classList.remove("typing")} />
+          <button className="ask-send" aria-label="Send" disabled={busy || !draft.trim()} onMouseDown={(e) => e.preventDefault()}>{busy ? <span className="spin" /> : "↑"}</button>
+        </form>
+      </div>
     </div>
   );
 }

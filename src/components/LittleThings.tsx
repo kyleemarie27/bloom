@@ -54,8 +54,8 @@ export function LittleThings({ g, preg, week, today }: { g: Gestation; preg: Pre
   return (
     <section className="card stack bites" aria-label="Little things for today">
       <div className="row between" style={{ alignItems: "baseline" }}>
-        <h3 className="card-h">Little things for today</h3>
-        <span className={`bite-count${count === todos.length ? " all" : ""}`}>{count}/{todos.length}</span>
+        <h3 className="card-h">Little things</h3>
+        <span className={`bite-count${count === todos.length ? " all" : ""}`}>{count} of {todos.length}</span>
       </div>
       {loading ? <p className="muted row small"><span className="spin" /> Picking today's little things…</p> : <ul className="checklist">
         {todos.map((i) => (
@@ -65,7 +65,6 @@ export function LittleThings({ g, preg, week, today }: { g: Gestation; preg: Pre
               <span>
                 {i.t}
                 {i.scope === "week" && <span className="week-tag">This week</span>}
-                {i.why && <span className="why"> {i.why}</span>}
               </span>
             </label>
           </li>

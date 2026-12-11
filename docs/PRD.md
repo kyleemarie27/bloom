@@ -302,9 +302,24 @@ Planned after the positive test; full plan and mocks in `outputs/pregnancy-plan.
 - [x] Measured locally at phone speed with 700 ms added per server call: a normal open goes from about 1.9 s to about 0.2–0.3 s until the hero shows; a first open with nothing cached from about 2.5 s to 1.6–2.0 s.
 - [ ] Not done: sending recent history first. The cycle model reads the whole history, so this needs its own change; with the saved copy it matters only for the first open.
 
-### Phases P3–P5
+### P3. Today and Ask (Dec 11, 2026)
 
-P3 Today and Ask (fruit hero with days to the next milestone, copy budget, Ask nudges, Ask chat layout), P4 prenatal routine to nutrition, P5 pregnancy calendar where booked appointments replace the typical windows. "Done when" checks are in `outputs/pregnancy-plan.md`.
+- [x] Hero: baby ≈ this week's fruit inside a thin 40-week arc, "N weeks + D days", "About the size of …", due date and trimester in small type. One line for the next thing (`nextUp` in `shared/nextup.ts`, unit-tested): a booked appointment wins over its typical window, whatever week it's booked for; on the day it says today; an open, unbooked window says "book it"; otherwise the next milestone. Ty sees the same hero.
+- [x] Today order: hero, alerts, check-in (mood, four symptoms + "more", prenatal row), Nourish, This week, scans, little things, question and bump photo, the duel. "For you today" and the separate read card are gone.
+- [x] Nourish: five rings (folate, choline, iron, DHA, protein) filled from today's food (`nourish` in `shared/food.ts`, unit-tested), one line naming the one to watch, an Ask chip. No calories, nothing "over". The prenatal fills it once P4 logs it as food.
+- [x] This week: the headline, with baby and you lines in a fold; today's read as one row; two Ask chips (one follows a symptom she logged).
+- [x] Copy budget: unopened, Today below the hero is about 80 words before the question card (little things lose their "why" lines; the partner's week card shows two items).
+- [x] The read opens at `#/read/N` with Today lit, not Weeks.
+- [x] Ask: one docked box with a round send button and the suggestions just above it; the tab bar hides while typing; the box sits on the keyboard using the visible-viewport height (checked with a simulated iPhone keyboard; a real keyboard still needs a check on the phone).
+- [x] Tomorrow's read is written in the background once today's loads, so the morning open finds it cached.
+- [ ] Not done: the Log (+) page reorder for pregnancy (symptoms and prenatal first, labels under "More"). It goes with P4, which reworks the prenatal and food part of Log.
+- [ ] Not done: pre-writing tomorrow's little things and duel. Both use the day's check-in, so writing them a day early would miss it.
+
+Screenshots: `outputs/screenshots/154`–`160`.
+
+### Phases P4–P5
+
+P4 prenatal routine to nutrition, P5 pregnancy calendar where booked appointments replace the typical windows. Appointments already carry optional `time`, `place` and `kind`. "Done when" checks are in `outputs/pregnancy-plan.md`.
 
 ## Non-goals and open questions
 
