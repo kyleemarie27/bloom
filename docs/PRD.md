@@ -327,7 +327,7 @@ Screenshots: `outputs/screenshots/154`–`160`.
 - [x] Saved as a private combo ("Prenatal routine"). The label read (`source: "supplement"`) is refused to the partner (test).
 - [x] Tap "Took my prenatal" logs the routine as the day's food entry (`source: "prenatal"`); un-tap removes it (`prenatalChange`, unit-tested; checked end to end). Editing the routine after the tap redoes today's entry. Nourish fills from it.
 - [x] Log (+) page in pregnancy: voice, then "How you are" (symptoms, bleeding, cramping, warning signs, mood, prenatal), then the record (food). Vitals, water, meds and notes fold under "More" (open when filled); labels and habits fold at the bottom (open when one is logged). The Log prenatal chip adds and removes the food entry like Today's (checked end to end). Screenshot 167.
-- [ ] Not done: a routine split across the day (one tap per part).
+- [x] A routine split across the day: each product in "Your prenatal" is marked Morning or Evening. A split routine shows two taps on Today and the + page; the morning part logs at breakfast, the evening part at dinner, and each un-tap removes only its own (`prenatalChange` with a part, tests in `tests/food.test.ts`). Screenshots `172-prenatal-morning-evening.png`, `173-prenatal-two-taps.png`.
 
 Screenshots 163–165.
 
