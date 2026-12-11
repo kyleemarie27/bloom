@@ -48,7 +48,7 @@ export interface Meal {
   date: string;
   slot: MealSlot;
   items: MealItem[];
-  /** "say", "snap", "tap" (combo or library), "voice" (the day story), or "manual". */
+  /** "say", "snap", "tap" (combo or library), "voice" (the day story), "prenatal" (the prenatal tap), or "manual". */
   source: string;
   transcript?: string | null;
   /** The lowest item confidence, for the list. */
@@ -127,7 +127,7 @@ export function cleanMeal(x: any): Meal | null {
     date: x.date,
     slot: MEAL_SLOTS.includes(x.slot) ? x.slot : slotFor(new Date()),
     items,
-    source: ["say", "snap", "tap", "manual", "voice"].includes(x.source) ? x.source : "manual",
+    source: ["say", "snap", "tap", "manual", "voice", "prenatal"].includes(x.source) ? x.source : "manual",
     transcript: text(x.transcript, 1000),
     confidence: confs.length ? Math.min(...confs) : null,
   };
@@ -285,4 +285,21 @@ export function nourish(items: MealItem[]): { rows: NourishRow[]; watch: Nourish
   });
   const short = rows.filter((r) => r.pct < 1).sort((a, b) => a.pct - b.pct);
   return { rows, watch: short[0] ?? null, any: items.length > 0 };
+}
+
+/** The saved combo that holds her prenatal routine (one item per product). Combos are hers alone. */
+export const PRENATAL_COMBO = "Prenatal routine";
+
+export const prenatalRoutine = (combos: Combo[]) => combos.find((c) => c.name === PRENATAL_COMBO) ?? null;
+
+/**
+ * What tapping "Took my prenatal" does to the food log. On: log the routine as one entry for the day
+ * (source "prenatal"), unless one is already there. Off: remove that day's prenatal entries.
+ * Without a routine it changes nothing in the food log (the check-in still records the tap).
+ */
+export function prenatalChange(meals: Meal[], date: string, on: boolean, routine: Combo | null, slot: MealSlot = "breakfast"): { add: Meal | null; remove: number[] } {
+  const logged = meals.filter((m) => m.date === date && m.source === "prenatal");
+  if (!on) return { add: null, remove: logged.map((m) => m.id).filter((id): id is number => typeof id === "number") };
+  if (logged.length || !routine?.items.length) return { add: null, remove: [] };
+  return { add: { date, slot, items: routine.items, source: "prenatal" }, remove: [] };
 }

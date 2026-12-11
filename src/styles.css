@@ -553,31 +553,38 @@ details.ref .tip-grid { margin-top: 0; }
 .bites .week-tag { display: inline-block; margin-left: 4px; }
 
 /* ---------- ask tab ---------- */
-.ask-page { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 140px); min-width: 0; overflow-x: clip; }
-.ask-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+/* On a phone, Ask is exactly the visible screen: the thread scrolls inside it and always ends right
+   above the box. --vvh / --vvtop follow the visible viewport (AskBloom.tsx), so when the keyboard
+   opens the whole chat moves up with the box. */
+.ask-page { display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow-x: clip; }
+.ask-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex: none; }
 .ask-head h1 { margin: 0; }
 .ask-new { background: none; border: 0; padding: 6px 0; cursor: pointer; font: inherit; font-size: 10.5px; }
-.ask-page .ask-msgs { overflow: visible; flex: 1; gap: 12px; }
+.ask-page .ask-msgs { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.ask-page .ask-msgs > :first-child { margin-top: auto; }
 .ask-empty { padding: 4px 0; margin: 0; max-width: 34ch; }
-.ask-dock {
-  /* Clear of the floating tab bar (14 px off the bottom, 64 px tall) and the Log seal that rises above it. */
-  position: sticky; bottom: calc(112px + env(safe-area-inset-bottom)); z-index: 5;
-  display: flex; flex-direction: column; gap: 10px;
-  background: var(--bg); padding: 8px 0; box-shadow: 0 -14px 16px -8px var(--bg);
-}
-.ask-ideas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
-.ask-ideas::-webkit-scrollbar { display: none; }
-.ask-ideas .ask-chip { flex: none; border: 0; font: inherit; font-size: 13.5px; cursor: pointer; max-width: 260px; white-space: normal; text-align: left; }
+.ask-dock { flex: none; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
 .ask-input { display: flex; align-items: center; gap: 6px; border: 1px solid var(--brand); border-radius: 999px; padding: 4px 4px 4px 16px; background: var(--surface); }
 .ask-input input { flex: 1; min-width: 0; border: 0; background: none; padding: 10px 0; font-size: 16px; color: var(--ink); outline: none; box-shadow: none; }
 .ask-send { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--brand); color: var(--brand-ink); font-size: 19px; font-weight: 600; display: grid; place-items: center; cursor: pointer; }
 .ask-send:disabled { opacity: 0.4; }
-/* While typing, the tab bar hides so the box sits right on the keyboard. */
 @media (max-width: 899px) {
+  .ask-page {
+    position: fixed; left: 0; right: 0; top: var(--vvtop, 0px); height: var(--vvh, 100dvh); z-index: 1;
+    max-width: 760px; margin: 0 auto;
+    /* Clear of the floating tab bar (14 px off the bottom, 64 px tall) and the Log seal above it. */
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom));
+  }
+  .ask-page .ask-msgs { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  /* While typing, the tab bar hides and the box sits right on the keyboard. */
   body.typing .app .nav { display: none; }
-  body.typing .ask-dock { bottom: var(--kb, 0px); padding-bottom: 8px; }
+  body.typing .ask-page { padding-bottom: 8px; }
 }
-@media (min-width: 900px) { .ask-dock { bottom: 0; } }
+@media (min-width: 900px) {
+  .ask-page { min-height: calc(100dvh - 140px); }
+  .ask-page .ask-msgs { overflow: visible; }
+  .ask-dock { position: sticky; bottom: 0; padding: 8px 0; }
+}
 .msg-user { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .msg-assistant { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .chat-actions { display: flex; flex-direction: column; gap: 6px; max-width: 88%; min-width: 0; }

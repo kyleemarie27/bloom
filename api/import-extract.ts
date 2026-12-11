@@ -250,6 +250,26 @@ const FAKE_MEAL = {
   ],
 };
 
+const SUPPLEMENT_SYSTEM = `You read a prenatal vitamin or supplement for a private nutrition log: a photo of the Supplement Facts
+panel, the bottle, or just the product name typed out. Return ONE item per product (a prenatal, a DHA softgel, a choline pill...).
+name: the product as she'd say it ("Ritual Essential Prenatal"). amount: one daily serving as the label says ("2 capsules").
+Numbers are for that whole daily serving, read from the label: folate in mcg DFE (if only folic acid mcg is given, DFE = 1.7 × folic
+acid; methylfolate counts 1:1 when listed as DFE), choline mg, iron mg, omega-3 as EPA+DHA mg, protein g, kcal, carbs, fat, fiber
+(usually 0). Use 0 for anything the label doesn't list; never guess a nutrient onto a label that doesn't have it. Caffeine and
+alcohol are 0. confidence: about 0.95 when read off a clear label; under 0.6 when you only had a product name and are going from
+memory, and then ask in "question" for a photo of the label. slot "". warnings: short notes worth knowing, e.g. a label that's
+hard to read. Describe; never advise a dose.`;
+
+/** A canned read for BLOOM_FAKE_AI=1. */
+const FAKE_SUPPLEMENT = {
+  slot: "",
+  warnings: ["(demo mode)"],
+  items: [
+    { name: "Prenatal multivitamin", amount: "2 capsules", kcal: 5, proteinG: 0, carbsG: 0, fatG: 0.5, fiberG: 0, folateMcg: 1000, cholineMg: 55, ironMg: 18, omega3Mg: 0, caffeineMg: 0, alcoholG: 0, confidence: 0.95, question: "" },
+    { name: "DHA softgel", amount: "1 softgel", kcal: 10, proteinG: 0, carbsG: 0, fatG: 1, fiberG: 0, folateMcg: 0, cholineMg: 0, ironMg: 0, omega3Mg: 300, caffeineMg: 0, alcoholG: 0, confidence: 0.95, question: "" },
+  ],
+};
+
 /** Claude's items, held to sane numbers. Nothing is saved: the app shows them for review. */
 export function mealFromAi(out: { items: unknown[]; slot: string; warnings: string[] }) {
   const items = (out.items ?? []).map(cleanMealItem).filter((i): i is MealItem => !!i);
@@ -314,6 +334,7 @@ const FAKE_DAY = {
  * Returns an ImportBundle for the preview step. Nothing is saved here.
  * With source "scan" (and an optional fallback date), reads an ultrasound report instead → {scan, warnings}.
  * With source "meal" (dictated text or a photo), reads a meal → {items, slot, warnings}; photos aren't kept.
+ * With source "supplement" (a label photo or a typed product), reads a prenatal routine the same way.
  */
 export default route(async (req: VercelRequest) => {
   method(req, "POST");
@@ -337,6 +358,18 @@ export default route(async (req: VercelRequest) => {
           content: [...content, { type: "text" as const, text: `Her food library (most used first):\n${library || "(empty)"}\n\nRead this meal.` }],
         }));
     return mealFromAi(out);
+  }
+  if (source === "supplement") {
+    // Her prenatal routine: food data, main account only.
+    await requireRole(req, "me");
+    const out = fakeAi()
+      ? FAKE_SUPPLEMENT
+      : await within(40_000, askJson<{ items: unknown[]; slot: string; warnings: string[] }>({
+          system: SUPPLEMENT_SYSTEM, schema: MEAL_SCHEMA, effort: "low", maxTokens: 4000,
+          content: [...content, { type: "text" as const, text: "Read this supplement." }],
+        }));
+    const r = mealFromAi(out);
+    return { ...r, slot: null };
   }
   if (source === "day") {
     // The day story: main account only (it reads her food library and tags).

@@ -8,7 +8,7 @@ import { loadMeals, recomputeQuietly, requestToday } from "./targets.js";
  * Food (docs/PRD.md → M3). Main account only: bodyRoute checks the role before it gets here.
  *   meals    GET, POST {meal, combo?: name}, DELETE ?id
  *   foods    GET (your library, most-used first)
- *   combos   GET, POST {name, slot, items}, POST ?log=<id> {date, slot?} (one tap logs it), DELETE ?id
+ *   combos   GET, POST {name, slot, items, replace?}, POST ?log=<id> {date, slot?} (one tap logs it), DELETE ?id
  * A meal only arrives here after she tapped save on the review screen; the AI read is
  * /api/import-extract with source "meal", which saves nothing.
  */
@@ -101,6 +101,8 @@ export async function foodRoute(req: VercelRequest, kind: string) {
       const items = (Array.isArray(req.body?.items) ? req.body.items : []).map(cleanMealItem).filter(Boolean);
       if (!name || !items.length) throw new HttpError(400, "A combo needs a name and at least one item.");
       const slot = MEAL_SLOTS.includes(req.body?.slot) ? req.body.slot : null;
+      // replace: one combo per name (the prenatal routine is saved this way).
+      if (req.body?.replace === true) await q("DELETE FROM combos WHERE name=$1", [name]);
       const { rows } = await q<Combo>(`INSERT INTO combos (name, slot, items) VALUES ($1,$2,$3) RETURNING id, name, slot, items, uses`, [name, slot, JSON.stringify(items)]);
       return { combo: rows[0] };
     }
