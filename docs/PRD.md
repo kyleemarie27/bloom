@@ -70,7 +70,7 @@ These live in code and tests, not in prompts, so no AI answer can talk past them
 - **Trend, not the daily number.** Today's weight shows next to a 7-day moving average; the coach only ever talks about the average. Cycle water swings are explained, not judged.
 - **No diagnosis.** Labs and DEXA are read as "typical", "good to know" or "worth asking about", the same wording Bloom already uses for scans.
 - **Nothing saves without a tap.** Every AI read of a photo, a PDF or a dictated meal is shown for review first, as imports work today.
-- **Partner view: care shared, body private.** Ty sees and can act on doctor and care information (appointments, questions, scans, labs, medical history, care team, visit packets) so he can make calls and schedule. Weight, food, workouts, DEXA, goals and tags are never shown to the partner login, and his chats never see them. (Changed Dec 2026 at Kylee's request: labs and history used to be private.)
+- **Partner view: care shared, body private.** Ty sees and can act on doctor and care information (appointments, questions, scans, labs, medical history, care team, visit packets) so he can make calls and schedule. Weight, food, workouts, DEXA, goals and tags are never shown to the partner login, and his chats never see them. (Changed Dec 2026 at Kylee's request: labs and history used to be private.) Weight logged as a pregnancy vital (the number the doctor tracks at visits) is care information too, so Ty sees it in the visit summary; her weight trend and the body screens stay private.
 
 **Default floors and limits.** Hard-coded defaults, recalculated from each new DEXA and weigh-in. Editable in Settings, but the app warns before you lower one.
 
