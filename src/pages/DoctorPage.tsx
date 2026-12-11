@@ -7,6 +7,7 @@ import { newId, usePregnancy, useSavePregnancy } from "../lib/pregnancy";
 import { useStore } from "../lib/store";
 import { clockLabel } from "../../shared/nextup";
 import { ScansSection } from "../components/Scans";
+import { LabsCard } from "../components/LabsCard";
 
 /** #/doctor: appointments, questions, and a visit summary to print or show. */
 export function DoctorPage() {
@@ -25,6 +26,7 @@ export function DoctorPage() {
       <h1>Doctor</h1>
       <Appointments preg={preg} />
       <ScansSection preg={preg} />
+      <LabsCard />
       <Questions preg={preg} />
       <VisitSummary preg={preg} />
       {p.g.weeks < 13 && (

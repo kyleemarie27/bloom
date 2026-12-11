@@ -183,7 +183,7 @@ export default route(async (req: VercelRequest, res: VercelResponse) => {
   requireClaude();
   const client = new Anthropic({ apiKey: apiKey() });
   // The look-ups read her whole history, so only the main account's own login gets them: the role comes
-  // from the session, never from the browser's context (the partner's Ask never sees her food, weight or labs).
+  // from the session, never from the browser's context (the partner's Ask never sees her food or weight).
   const canLook = (await getSession(req))?.role === "me" && !viewerPartner;
   const system = `${partner ? PARTNER_SYSTEM : partnerCycle ? PARTNER_CYCLE_SYSTEM : pregnant ? PREGNANT_SYSTEM : SYSTEM}${partnerCycle ? "" : actionsPrompt(pregnant, today)}${partner ? "\nThe person chatting is the partner: only offer a \"log\" line when they explicitly ask to log something for the pregnant person, and write doctor questions in the pregnant person's voice." : ""}\n\n${partner ? "The pregnant person's" : partnerCycle ? "The person tracking's" : "Her"} data (JSON, as of today):\n${context}${memory}${canLook ? TOOLS_PROMPT : ""}${US_ENGLISH}`;
   const convo: Anthropic.Beta.BetaMessageParam[] = [...messages];
