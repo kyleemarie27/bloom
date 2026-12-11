@@ -21,7 +21,8 @@ export function AskChip({ q, label }: { q: string; label?: string }) {
   );
 }
 
-const RING_COLORS = ["#e59ab8", "#c77aa0", "#8fc3d6", "#e8b08a", "#b9a6e0"];
+// Five clearly different hues (folate, choline, iron, DHA, protein): rose, amber, cyan, blue, green.
+const RING_COLORS = ["#f08db4", "#f2c063", "#4fc8d6", "#7f95f5", "#9fd46e"];
 
 /**
  * Nourish: the pregnancy nutrients as concentric rings, filled by what's logged today (the prenatal
