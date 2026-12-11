@@ -57,6 +57,7 @@ export async function writeSnapshot<T>(value: T): Promise<void> {
 }
 
 export async function clearSnapshot(): Promise<void> {
+  try { localStorage.removeItem("bloom-care"); } catch { /* private mode */ }
   try {
     await tx("readwrite", (st) => st.delete(KEY));
   } catch {

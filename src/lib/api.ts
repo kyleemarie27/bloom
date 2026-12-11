@@ -5,6 +5,7 @@ import type { DuelDay, DuelPicks, DuelQuiz, DuelScores } from "../../shared/duel
 import type { Prediction, PredictionHistoryItem } from "../../shared/prediction";
 import type { EvidenceItem, LabRow } from "../../shared/labs";
 import type { Goal } from "../../shared/goals";
+import type { CareContact } from "../../shared/care";
 import type { BodyScan, WeightEntry } from "../../shared/body";
 import type { ActivityGoal, Workout } from "../../shared/workouts";
 import type { Combo, Food, Meal, MealItem, MealSlot } from "../../shared/food";
@@ -180,6 +181,10 @@ export const api = {
   settings: () => call<{ settings: Settings }>("settings"),
   saveSettings: (settings: Settings) => call<{ settings: Settings }>("settings", { method: "PUT", json: { settings } }),
   /** Main account only (the partner gets 403): goals carry weight targets. */
+  /** The care team: shared with the partner, who can edit it too (CLAUDE.md rule 4). */
+  careContacts: () => call<{ contacts: CareContact[] }>("care"),
+  saveContact: (contact: CareContact) => call<{ contact: CareContact }>("care", { method: "POST", json: { contact } }),
+  deleteContact: (id: number) => call(`care?id=${id}`, { method: "DELETE" }),
   goals: () => call<{ goals: Goal[] }>("goals"),
   saveGoals: (goals: Goal[]) => call<{ goals: Goal[] }>("goals", { method: "PUT", json: { goals } }),
   analyzeStrip: (image: string) => call<LhReading>("lh-analyze", { method: "POST", json: { image, mediaType: "image/jpeg" } }),

@@ -238,6 +238,9 @@ Goals table, `shared/goals.ts`, Settings → Goals, and a CLAUDE.md for the repo
 - [ ] "Labs you have" and "Labs you could ask about" both render from data, not hard-coded lists.
 - [ ] Biomarker spreadsheet and health timeline import with review and can be undone.
 - [ ] Care contacts, visits and documents work; follow-ups land in appointments; the visit packet prints.
+  - [x] Care contacts (first part, Dec 2026): `care_contacts` table, `/api/care` (rewritten to `/api/settings?care=1`), shared with Ty, who can add, change and remove contacts (test in `tests/privacy.test.ts`). Tap to call, email or open the portal; phone and link cleaning in `shared/care.ts` (tests in `tests/care.test.ts`). Screenshot `178-care-team.png`.
+  - [x] Calls to make: every non-optional visit or test window that's open or opens within 21 days and isn't booked, with the front desk's (else the OB's) number. On the Doctor page and on both Todays; "Booked it" opens that booking on What's coming, and booking clears the call. Screenshots `177-calls-to-make.png`, `179-ty-calls-today.png`, `180-booked-it.png`.
+  - [ ] Visits, documents, follow-ups into appointments, and the printable visit packet.
 
 ### Phase 4. Coach
 

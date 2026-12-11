@@ -7,6 +7,7 @@ import { LatestScanCard } from "../components/Scans";
 import { LittleThings } from "../components/LittleThings";
 import { MoveCard, NourishCard, ThisWeek } from "../components/PregCards";
 import { QuickCheckIn } from "../components/QuickCheckIn";
+import { CallsCard } from "../components/Care";
 import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
 import { newId, usePregnancy, useSavePregnancy, type Timeline } from "../lib/pregnancy";
@@ -27,6 +28,7 @@ export function PregnancyToday() {
         {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
         <TimelineSwitch timeline={timeline} canSwitch />
         <QuickCheckIn today={today} preg={preg} />
+        <CallsCard preg={preg} today={today} compact />
         <NourishCard today={today} />
         <MoveCard today={today} preg={preg} weeks={g.weeks} />
         <ThisWeek g={g} preg={preg} week={week} today={today} />

@@ -11,6 +11,7 @@ import { LatestScanCard } from "../components/Scans";
 import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
 import { Alerts } from "./PregnancyToday";
+import { CallsCard } from "../components/Care";
 
 /**
  * Today for the partner: the same baby, then how their person is doing (from today's check-in, with
@@ -29,6 +30,7 @@ export function PartnerToday() {
       <DuelCard />
       {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
       <HowTheyreDoing name={name} log={byDate.get(today)} yesterday={byDate.get(addDays(today, -1))} />
+      <CallsCard preg={preg} today={today} compact />
       <LatestScanCard preg={preg} today={today} />
       <YourMove key={today} name={name} today={today} g={g} preg={preg} week={week} />
 

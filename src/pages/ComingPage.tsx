@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { localToday } from "../../shared/dates";
 import { clockLabel as clock, whatsComing, type ComingItem } from "../../shared/nextup";
 import type { Appointment, Pregnancy } from "../../shared/types";
@@ -24,6 +24,7 @@ export function ComingPage() {
   const { settings } = useStore();
   const viewer = useViewer();
   const [showPast, setShowPast] = useState(false);
+  const bookId = location.hash.match(/^#\/weeks\/book\/([\w-]+)/)?.[1] ?? null;
   if (!p) return null;
   const { preg, g } = p;
   const today = localToday();
@@ -43,7 +44,7 @@ export function ComingPage() {
       </header>
       <Track items={items} now={g.totalDays / 7} />
       <ol className="coming-list">
-        {upcoming.map((i, n) => <Row key={i.id} item={i} preg={preg} open={n === 0} />)}
+        {upcoming.map((i, n) => <Row key={i.id} item={i} preg={preg} open={bookId ? i.id === bookId : n === 0} book={i.id === bookId} />)}
       </ol>
       <AddOwn preg={preg} />
       {past.length > 0 && (
@@ -99,9 +100,11 @@ function Track({ items, now }: { items: ComingItem[]; now: number }) {
   );
 }
 
-function Row({ item: i, preg, open: initial }: { item: ComingItem; preg: Pregnancy; open: boolean }) {
+function Row({ item: i, preg, open: initial, book = false }: { item: ComingItem; preg: Pregnancy; open: boolean; book?: boolean }) {
   const [open, setOpen] = useState(initial);
-  const [booking, setBooking] = useState(false);
+  const [booking, setBooking] = useState(book);
+  const rowRef = useRef<HTMLLIElement>(null);
+  useEffect(() => { if (book) rowRef.current?.scrollIntoView({ block: "center" }); }, [book]);
   const save = useSavePregnancy();
   const when = i.kind === "booked"
     ? [wday(i.from), clock(i.time), i.place].filter(Boolean).join(" · ")
@@ -111,7 +114,7 @@ function Row({ item: i, preg, open: initial }: { item: ComingItem; preg: Pregnan
   const appt = i.kind === "booked" ? preg.appointments.find((a) => a.id === i.id) : undefined;
 
   return (
-    <li className={`coming-row ck-${i.kind}${open ? " open" : ""}`}>
+    <li ref={rowRef} className={`coming-row ck-${i.kind}${open ? " open" : ""}`}>
       <span className="cr-mark" aria-hidden />
       <div className="cr-body">
         <button className="cr-head" aria-expanded={open} onClick={() => setOpen(!open)}>
