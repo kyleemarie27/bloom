@@ -283,6 +283,29 @@ Stop when every Phase N check passes and show me screenshots.
 Feedback from using Phase N-1: <paste notes here>
 ```
 
+## Pregnancy experience (added Dec 11, 2026)
+
+Planned after the positive test; full plan and mocks in `outputs/pregnancy-plan.md` and `outputs/mocks/`.
+
+### Phase P1. Fixes
+
+- [x] The duel stores the stage it was written for; a day written while trying is rewritten after a positive test if neither of you has played (`needsRewrite`, unit-tested). Its hand-written backup questions follow the stage.
+- [x] Pregnancy Today no longer shows the food rulers or the Oura row (food stays in Log, nights in Notes).
+- [x] Log's mic button takes the tap (the rings around it no longer cover it).
+
+### Phase P2. Speed
+
+- [x] Opening draws from the copy saved on the phone, then refreshes; the login check and the data load run together. The copy is the login's own (filtered) data, in IndexedDB, cleared on logout or a refused login.
+- [x] Pages other than Today load when first opened (main bundle 926 KB → 503 KB).
+- [x] Jost ships with the app and is cached offline; no Google Fonts request.
+- [x] No slide-up on open; the ring's glow is a gradient, not a blur filter.
+- [x] Measured locally at phone speed with 700 ms added per server call: a normal open goes from about 1.9 s to about 0.2–0.3 s until the hero shows; a first open with nothing cached from about 2.5 s to 1.6–2.0 s.
+- [ ] Not done: sending recent history first. The cycle model reads the whole history, so this needs its own change; with the saved copy it matters only for the first open.
+
+### Phases P3–P5
+
+P3 Today and Ask (fruit hero with days to the next milestone, copy budget, Ask nudges, Ask chat layout), P4 prenatal routine to nutrition, P5 pregnancy calendar where booked appointments replace the typical windows. "Done when" checks are in `outputs/pregnancy-plan.md`.
+
 ## Non-goals and open questions
 
 ### Not in scope

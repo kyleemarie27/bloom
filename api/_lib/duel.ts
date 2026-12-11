@@ -1,6 +1,7 @@
 import { isISODate } from "../../shared/dates.js";
 import {
-  FALLBACK_GUESS, FALLBACK_QUIZ, guessAbout, norm, other, scores, themeFor,
+  needsRewrite,
+  FALLBACK_GUESS, fallbackQuiz, guessAbout, norm, other, scores, themeFor,
   type Author, type DuelDay, type DuelGuess, type DuelPicks, type DuelQuiz, type DuelRecord, type Stage,
 } from "../../shared/duel.js";
 import { askJson, fakeAi } from "./claude.js";
@@ -112,11 +113,12 @@ async function generate(date: string, ctx: DuelContext): Promise<DuelDay> {
     }
   }
   // Fill anything missing from the hand-written bank, never reusing one already asked.
-  for (const x of FALLBACK_QUIZ) {
+  const bank = fallbackQuiz(ctx.stage);
+  for (const x of bank) {
     if (quiz.length >= 2) break;
     if (!seen.has(norm(x.q, names)) && !quiz.some((y) => norm(y.q) === norm(x.q))) quiz.push(x);
   }
-  for (const x of FALLBACK_QUIZ) if (quiz.length < 2) quiz.push(x); // bank exhausted: reuse rather than break
+  for (const x of bank) if (quiz.length < 2) quiz.push(x); // bank exhausted: reuse rather than break
   if (!guess) {
     guess = FALLBACK_GUESS.find((g) => !seen.has(norm(g.self, names))) ?? FALLBACK_GUESS[Math.abs(Number(date.replace(/-/g, ""))) % FALLBACK_GUESS.length];
     guess = { ...guess, guess: guess.guess.replace(/\{name\}/g, aboutName) };
@@ -124,6 +126,7 @@ async function generate(date: string, ctx: DuelContext): Promise<DuelDay> {
   const clip = (s: string, n: number) => s.trim().slice(0, n);
   return {
     date,
+    stage: ctx.stage,
     level: ctx.level,
     theme,
     quiz: quiz.slice(0, 2).map((x) => ({ q: clip(x.q, 200), options: x.options.map((o) => clip(o, 80)), answer: x.answer, explain: clip(x.explain ?? "", 200), topic: clip(x.topic ?? "", 40) })),
@@ -162,10 +165,18 @@ export async function duelRoute(method: string, body: any, me: Author) {
   const date = body?.date;
   if (!isISODate(date)) throw new HttpError(400, "Missing the date.");
   if (method === "POST") {
-    let { rows } = await q<{ content: DuelDay }>("SELECT content FROM duel_days WHERE date=$1", [date]);
+    const ctx = cleanContext(body?.context);
+    const { rows } = await q<{ content: DuelDay }>("SELECT content FROM duel_days WHERE date=$1", [date]);
     if (!rows[0]) {
-      const day = await generate(date, cleanContext(body?.context));
+      const day = await generate(date, ctx);
       await q("INSERT INTO duel_days (date, content) VALUES ($1,$2) ON CONFLICT (date) DO NOTHING", [date, JSON.stringify(day)]);
+    } else {
+      const played = await q<{ n: number }>("SELECT count(*)::int AS n FROM duel_picks WHERE date=$1", [date]);
+      if (needsRewrite(rows[0].content, ctx.stage, played.rows[0]?.n ?? 0)) {
+        const day = await generate(date, ctx);
+        // Only while still unplayed, so a submit racing this can't end up scored against new questions.
+        await q("UPDATE duel_days SET content=$2 WHERE date=$1 AND NOT EXISTS (SELECT 1 FROM duel_picks WHERE date=$1)", [date, JSON.stringify(day)]);
+      }
     }
     const all = await records();
     return view(all.find((r) => r.date === date)!, me, all, date);

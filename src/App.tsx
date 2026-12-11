@@ -1,22 +1,29 @@
-import { AskPage } from "./components/AskBloom";
+import { lazy, Suspense } from "react";
 import { localToday } from "../shared/dates";
 import { activePregnancy } from "../shared/pregnancy";
 import { useRoute, useStore } from "./lib/store";
-import { CalendarPage } from "./pages/Calendar";
-import { DayPage } from "./pages/DayPage";
-import { DoctorPage } from "./pages/DoctorPage";
-import { FoodPage } from "./pages/FoodPage";
-import { ImportPage } from "./pages/Import";
-import { InsightsPage } from "./pages/Insights";
 import { LoginPage } from "./pages/Login";
-import { MemoriesPage } from "./pages/MemoriesPage";
 import { PartnerToday } from "./pages/PartnerToday";
 import { PartnerCycleToday } from "./pages/PartnerCycleToday";
-import { SettingsPage } from "./pages/Settings";
 import { TodayPage } from "./pages/Today";
-import { WeekPage, WeeksPage } from "./pages/WeeksPage";
 import { WhoPage } from "./pages/WhoPage";
 import { shouldAskViewer } from "./lib/viewer";
+
+// Today ships with the app; every other page loads the first time it's opened (and is cached after),
+// so the first screen isn't waiting on code for screens she hasn't opened.
+const lazyPage = <K extends string>(load: () => Promise<Record<K, React.ComponentType<any>>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })));
+const AskPage = lazyPage(() => import("./components/AskBloom"), "AskPage");
+const CalendarPage = lazyPage(() => import("./pages/Calendar"), "CalendarPage");
+const DayPage = lazyPage(() => import("./pages/DayPage"), "DayPage");
+const DoctorPage = lazyPage(() => import("./pages/DoctorPage"), "DoctorPage");
+const FoodPage = lazyPage(() => import("./pages/FoodPage"), "FoodPage");
+const ImportPage = lazyPage(() => import("./pages/Import"), "ImportPage");
+const InsightsPage = lazyPage(() => import("./pages/Insights"), "InsightsPage");
+const MemoriesPage = lazyPage(() => import("./pages/MemoriesPage"), "MemoriesPage");
+const SettingsPage = lazyPage(() => import("./pages/Settings"), "SettingsPage");
+const WeekPage = lazyPage(() => import("./pages/WeeksPage"), "WeekPage");
+const WeeksPage = lazyPage(() => import("./pages/WeeksPage"), "WeeksPage");
 
 export function App() {
   const { loading, authed, settings, role, auth } = useStore();
@@ -60,6 +67,7 @@ export function App() {
         {link("ask", "Ask", page === "ask")}
       </nav>
       <main className={`main${isToday ? " main-today" : ""}`}>
+        <Suspense fallback={<div className="center muted" style={{ paddingTop: "20vh" }}><span className="spin" /></div>}>
         {page === "calendar" ? <CalendarPage view={arg} />
           : page === "day" ? <DayPage date={arg ?? today} />
           : page === "insights" ? <InsightsPage />
@@ -74,6 +82,7 @@ export function App() {
           : page === "partner" ? (pregnant ? <PartnerToday /> : <PartnerCycleToday />)
           : partner ? (pregnant ? <PartnerToday /> : <PartnerCycleToday />)
           : <TodayPage />}
+        </Suspense>
       </main>
     </div>
   );

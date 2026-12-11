@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Measure, PregDusk, Vitals } from "../components/Almanac";
+import { PregDusk } from "../components/Almanac";
 import { localToday, prettyDate } from "../../shared/dates";
 import { gaLabel, gaLong, type Gestation, type PregFlag } from "../../shared/pregnancy";
 import { offsetPhrase } from "../../shared/scans";
@@ -18,7 +18,9 @@ import { useTodayPlan } from "../lib/todayPlan";
 
 /**
  * Today, in the order a day goes: see the baby, read what today means, check in, do the little
- * things, then a question to end on. Each piece lives here once; the deeper layers sit in Weeks.
+ * things, then a question and the duel to end on. Each piece lives here once; the deeper layers sit
+ * in Weeks. No food rulers or Oura numbers here: in pregnancy they don't change what she does today
+ * (food stays in Log, the nights stay in Notes).
  */
 export function PregnancyToday() {
   const p = usePregnancy()!;
@@ -31,14 +33,12 @@ export function PregnancyToday() {
       <div className="paper stack">
         {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
         <TimelineSwitch timeline={timeline} canSwitch />
-        <Vitals />
-        <DuelCard />
-        <Measure />
         <TodayCard g={g} preg={preg} week={week} ai={aiEnabled} />
         <LatestScanCard preg={preg} today={today} />
         <QuickCheckIn today={today} preg={preg} />
         <LittleThings key={today} g={g} preg={preg} week={week} today={today} />
         <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
+        <DuelCard />
         <p className="tiny muted center">Bloom gives general information, not medical advice. Your doctor or midwife knows your situation best.</p>
       </div>
     </div>
