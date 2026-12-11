@@ -1167,3 +1167,5 @@ details.sub-fold[open] > summary { color: var(--ink); }
 .cr-more { gap: 10px; }
 .cr-more p { margin: 0; line-height: 1.45; }
 .coming-list.past { opacity: 0.7; }
+.when-tabs { align-self: flex-start; margin: 2px 0 4px; }
+.when-tabs button { padding: 5px 12px; font-size: 12.5px; }

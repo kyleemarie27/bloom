@@ -287,19 +287,36 @@ export function nourish(items: MealItem[]): { rows: NourishRow[]; watch: Nourish
   return { rows, watch: short[0] ?? null, any: items.length > 0 };
 }
 
-/** The saved combo that holds her prenatal routine (one item per product). Combos are hers alone. */
+/**
+ * Her prenatal routine, as private combos: one for the morning (or the whole routine), and one for the
+ * evening when she splits it. One item per product.
+ */
 export const PRENATAL_COMBO = "Prenatal routine";
+export const PRENATAL_COMBO_PM = "Prenatal routine (evening)";
 
 export const prenatalRoutine = (combos: Combo[]) => combos.find((c) => c.name === PRENATAL_COMBO) ?? null;
 
+/** Morning and evening parts; `split` when both exist (then Today shows two taps). */
+export function prenatalParts(combos: Combo[]) {
+  const am = prenatalRoutine(combos);
+  const pm = combos.find((c) => c.name === PRENATAL_COMBO_PM) ?? null;
+  return { am, pm, split: !!am && !!pm };
+}
+
+/** Which part a tap is for: the whole routine, or the morning or evening half of a split one. */
+export type PrenatalPart = "all" | "am" | "pm";
+const PART_SLOT: Record<"am" | "pm", MealSlot> = { am: "breakfast", pm: "dinner" };
+const isPart = (m: Meal, part: PrenatalPart) => part === "all" || (part === "pm" ? m.slot === "dinner" : m.slot !== "dinner");
+
 /**
  * What tapping "Took my prenatal" does to the food log. On: log the routine as one entry for the day
- * (source "prenatal"), unless one is already there. Off: remove that day's prenatal entries.
- * Without a routine it changes nothing in the food log (the check-in still records the tap).
+ * (source "prenatal"), unless that part is already there. Off: remove that part's prenatal entries.
+ * A split routine logs the morning part at breakfast and the evening part at dinner, which is how
+ * the two are told apart. Without a routine it changes nothing in the food log.
  */
-export function prenatalChange(meals: Meal[], date: string, on: boolean, routine: Combo | null, slot: MealSlot = "breakfast"): { add: Meal | null; remove: number[] } {
-  const logged = meals.filter((m) => m.date === date && m.source === "prenatal");
+export function prenatalChange(meals: Meal[], date: string, on: boolean, routine: Combo | null, slot: MealSlot = "breakfast", part: PrenatalPart = "all"): { add: Meal | null; remove: number[] } {
+  const logged = meals.filter((m) => m.date === date && m.source === "prenatal" && isPart(m, part));
   if (!on) return { add: null, remove: logged.map((m) => m.id).filter((id): id is number => typeof id === "number") };
   if (logged.length || !routine?.items.length) return { add: null, remove: [] };
-  return { add: { date, slot, items: routine.items, source: "prenatal" }, remove: [] };
+  return { add: { date, slot: part === "all" ? slot : PART_SLOT[part], items: routine.items, source: "prenatal" }, remove: [] };
 }

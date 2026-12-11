@@ -94,9 +94,14 @@ export function PregnancyEditor({ date, preg }: { date: string; preg: Pregnancy 
       <div>
         <div className="field-label">Prenatal vitamin</div>
         <div className="chips">
-          <button type="button" className="chip cm" aria-pressed={!!p.prenatal} onClick={() => { const on = !p.prenatal; setP({ prenatal: on }); prenatalFood.apply(date, on); }}>
-            💊 {p.prenatal ? "Taken today" : "Tap when taken"}
-          </button>
+          {prenatalFood.taps.map((t) => {
+            const on = !!p[t.flag];
+            return (
+              <button key={t.part} type="button" className="chip cm" aria-pressed={on} onClick={() => { setP({ [t.flag]: !on }); prenatalFood.apply(date, !on, t); }}>
+                {t.part === "pm" ? "🌙" : "💊"} {t.part === "all" ? (on ? "Taken today" : "Tap when taken") : `${t.part === "am" ? "Morning" : "Evening"}${on ? " ✓" : ""}`}
+              </button>
+            );
+          })}
         </div>
       </div>
 

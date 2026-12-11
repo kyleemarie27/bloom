@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanMeal, cleanMealItem, foodKey, intakeByDay, nourish, nutrientRefs, PRENATAL_COMBO, prenatalChange, scaleItem, topFoods, totals, type Food, type MealItem } from "../shared/food";
+import { cleanMeal, cleanMealItem, foodKey, intakeByDay, nourish, nutrientRefs, PRENATAL_COMBO, PRENATAL_COMBO_PM, prenatalChange, prenatalParts, scaleItem, topFoods, totals, type Food, type MealItem } from "../shared/food";
 
 const egg = { name: "Egg", amount: "1 large", kcal: 72, proteinG: 6.3, carbsG: 0.4, fatG: 4.8, fiberG: 0, cholineMg: 147, folateMcg: 24, ironMg: 0.9, confidence: 0.95 };
 
@@ -94,5 +94,25 @@ describe("prenatal tap", () => {
     const n = nourish([pill]);
     expect(n.rows.find((r) => r.short === "Folate")!.pct).toBe(1);
     expect(n.watch?.short).toBe("Protein");
+  });
+});
+
+describe("split prenatal routine", () => {
+  const pill = (name: string, omega3Mg = 0) => ({ name, amount: "1", kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, micros: { omega3Mg }, confidence: 1 } as MealItem);
+  const am = { id: 1, name: PRENATAL_COMBO, slot: null, items: [pill("Prenatal")], uses: 0 };
+  const pm = { id: 2, name: PRENATAL_COMBO_PM, slot: null, items: [pill("DHA", 300)], uses: 0 };
+  it("knows when it's split", () => {
+    expect(prenatalParts([am, pm]).split).toBe(true);
+    expect(prenatalParts([am]).split).toBe(false);
+  });
+  it("morning logs at breakfast, evening at dinner, and each un-tap removes only its own", () => {
+    const a = prenatalChange([], "2026-12-11", true, am, "lunch", "am").add!;
+    const b = prenatalChange([], "2026-12-11", true, pm, "lunch", "pm").add!;
+    expect([a.slot, b.slot]).toEqual(["breakfast", "dinner"]);
+    const meals = [{ ...a, id: 10 }, { ...b, id: 11 }];
+    expect(prenatalChange(meals, "2026-12-11", false, pm, "lunch", "pm").remove).toEqual([11]);
+    expect(prenatalChange(meals, "2026-12-11", false, am, "lunch", "am").remove).toEqual([10]);
+    // Tapping the evening part again doesn't add a second one.
+    expect(prenatalChange(meals, "2026-12-11", true, pm, "lunch", "pm").add).toBeNull();
   });
 });
