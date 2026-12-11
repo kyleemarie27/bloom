@@ -9,7 +9,7 @@ import type { DayLog, Nausea, PregBleeding, PregLog, PregPain, Scan } from "../.
  */
 export type ChatAction =
   | { type: "question"; text: string }
-  | { type: "appointment"; date: string; title: string }
+  | { type: "appointment"; date: string; title: string; time?: string | null; place?: string | null }
   | { type: "scan"; scan: Scan }
   /** Something she told Bloom that should inform the prediction (an observation, a strip read by eye, a lab value). */
   | { type: "note"; date: string; text: string }
@@ -41,7 +41,8 @@ function clean(raw: unknown): ChatAction | null {
   }
   if (a.type === "appointment") {
     const title = str(a.title, 120);
-    return title && isISODate(a.date) ? { type: "appointment", date: a.date as string, title } : null;
+    const time = typeof a.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(a.time) ? a.time : null;
+    return title && isISODate(a.date) ? { type: "appointment", date: a.date as string, title, time, place: str(a.place, 120) ?? null } : null;
   }
   if (a.type === "note" && isISODate(a.date)) {
     const text = str(a.text, 600);

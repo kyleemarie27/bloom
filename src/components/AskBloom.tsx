@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { addDays, localToday } from "../../shared/dates";
+import { addDays, localToday, prettyDate } from "../../shared/dates";
+import { upsertAppointment } from "../../shared/nextup";
 import { activePregnancy } from "../../shared/pregnancy";
 import { api, askBloom, type ChatMsg } from "../lib/api";
 import { actionLabel, mergeLog, parseAnswer, type ChatAction } from "../lib/chatActions";
@@ -256,6 +257,8 @@ function ActionButton({ action, saved, onSaved }: { action: ChatAction; saved: b
   const [err, setErr] = useState("");
   // Logging is the main account's; the partner can still save doctor questions and appointments.
   if ((action.type === "log" || action.type === "scan" || action.type === "note") && role === "partner") return null;
+  const moves = action.type === "appointment" && preg ? upsertAppointment(preg.appointments, { date: action.date, title: action.title }, "").moved : null;
+  const label = moves && action.type === "appointment" ? `Move ${moves.title} to ${prettyDate(action.date)}` : actionLabel(action);
   const apply = async () => {
     setErr("");
     try {
@@ -267,20 +270,20 @@ function ActionButton({ action, saved, onSaved }: { action: ChatAction; saved: b
       } else if (!preg) return;
       else if (action.type === "question") await savePreg({ questions: [...preg.questions, { id: newId(), text: action.text, created: localToday(), done: null }] });
       else if (action.type === "scan") await savePreg({ scans: [...(preg.scans ?? []), { ...action.scan, id: newId() }].sort((a, b) => a.date.localeCompare(b.date)) });
-      else await savePreg({ appointments: [...preg.appointments, { id: newId(), date: action.date, title: action.title, notes: null }] });
+      else await savePreg({ appointments: upsertAppointment(preg.appointments, { date: action.date, title: action.title, notes: null, time: action.time, place: action.place }, newId()).list });
       onSaved();
     } catch (e) {
       setErr((e as Error).message);
     }
   };
   if (action.type !== "log" && action.type !== "note" && !preg) return null;
-  const where = action.type === "log" ? `#/day/${action.date}` : action.type === "note" ? "#/today" : "#/doctor";
+  const where = action.type === "log" ? `#/day/${action.date}` : action.type === "note" ? "#/today" : action.type === "appointment" ? "#/weeks" : "#/doctor";
   return (
     <div className="chat-action">
       {saved ? (
-        <a className="btn ghost small done" href={where}>✓ {actionLabel(action).replace(/^Add to doctor questions/, "Added to doctor questions").replace(/^Add appointment/, "Added appointment").replace(/^Log for/, "Logged for").replace(/^Save scan results/, "Saved scan results").replace(/^Add to evidence/, "Added to evidence")} ›</a>
+        <a className="btn ghost small done" href={where}>✓ {label.replace(/^Move /, "Moved ").replace(/^Add to doctor questions/, "Added to doctor questions").replace(/^Add appointment/, "Added appointment").replace(/^Log for/, "Logged for").replace(/^Save scan results/, "Saved scan results").replace(/^Add to evidence/, "Added to evidence")} ›</a>
       ) : (
-        <button className="btn small" onClick={apply}><span aria-hidden>{ICON[action.type]}</span> {actionLabel(action)}</button>
+        <button className="btn small" onClick={apply}><span aria-hidden>{ICON[action.type]}</span> {label}</button>
       )}
       {err && <span className="tiny muted">Couldn't save: {err}</span>}
     </div>

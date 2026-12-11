@@ -1,10 +1,11 @@
 import type { VercelRequest } from "@vercel/node";
+import { cleanAppointment } from "../shared/nextup.js";
 import { isISODate } from "../shared/dates.js";
 import { cleanScan } from "../shared/scans.js";
 import { cleanGoals } from "../shared/goals.js";
 import { loadGoals, saveGoals } from "./_lib/goals.js";
 import { recomputeTargets, requestToday } from "./_lib/targets.js";
-import { DEFAULT_SETTINGS, type Pregnancy, type Scan, type Settings } from "../shared/types.js";
+import { DEFAULT_SETTINGS, type Appointment, type Pregnancy, type Scan, type Settings } from "../shared/types.js";
 import { getSession, method, requireRole, route } from "./_lib/auth.js";
 import { HttpError, q } from "./_lib/db.js";
 
@@ -35,9 +36,9 @@ function cleanPregnancy(p: any): Pregnancy | null {
       done: isISODate(x.done) ? x.done : null,
     }));
   const appointments = (Array.isArray(p.appointments) ? p.appointments : [])
-    .filter((x: any) => isISODate(x?.date) && text(x?.title))
     .slice(0, 200)
-    .map((x: any) => ({ id: id(x.id), date: x.date, title: text(x.title, 120)!, notes: text(x.notes) }));
+    .map((x: any) => cleanAppointment(x, id(x?.id)))
+    .filter((x: Appointment | null): x is Appointment => !!x);
   return {
     positiveTestDate: p.positiveTestDate, lmp: p.lmp, dueDate: p.dueDate, dueDateSource: source, ended, questions, appointments,
     momName: text(p.momName, 40), partnerName: text(p.partnerName, 40),

@@ -1134,3 +1134,36 @@ details.sub-fold[open] > summary { color: var(--ink); }
 .log-more > summary .muted { font-size: 12.5px; }
 .labels-more > summary { font-family: var(--sans); font-weight: 300; font-size: 22px; border-top-color: var(--ink); }
 .labels-more > summary em { color: var(--clay, var(--brand)); font-style: normal; }
+
+/* ---------- What's coming (ComingPage.tsx) ---------- */
+.weeks-tabs { align-self: flex-start; }
+.coming-page .display em { color: var(--clay, var(--brand)); font-style: normal; }
+.coming-track { display: block; overflow: visible; }
+.ct-line { stroke: var(--line); stroke-width: 2; }
+.ct-done { stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; }
+.ct-turn { stroke: var(--muted); stroke-width: 1; opacity: 0.5; }
+.ct-tri { fill: var(--muted); font-size: 9px; letter-spacing: 2px; }
+.ct-label { fill: var(--muted); font-size: 9px; }
+.ct-mark circle, .ct-mark rect { fill: var(--bg); stroke: var(--ink); stroke-width: 1.4; }
+.ct-mark.booked circle { fill: var(--brand); stroke: var(--brand); }
+.ct-mark.milestone rect { fill: var(--bg); stroke: var(--clay, var(--brand)); }
+.ct-mark.past circle, .ct-mark.past rect { opacity: 0.45; }
+.ct-now { fill: #fbf6fc; stroke: var(--brand); stroke-width: 3; }
+.coming-list { list-style: none; margin: 0; padding: 0; position: relative; }
+.coming-list::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 1px; background: var(--line); }
+.coming-row { display: grid; grid-template-columns: 14px 1fr; gap: 14px; padding: 4px 0; }
+.cr-mark { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--muted); background: var(--bg); margin-top: 16px; position: relative; }
+.coming-row.ck-booked .cr-mark { background: var(--brand); border-color: var(--brand); }
+.coming-row.ck-milestone .cr-mark { border-radius: 2px; transform: rotate(45deg) scale(0.85); border-color: var(--clay, var(--brand)); }
+.cr-body { min-width: 0; border-radius: 16px; }
+.coming-row.open .cr-body { background: var(--surface); padding: 0 14px 14px; margin-left: -6px; }
+.cr-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; text-align: left; background: none; border: 0; padding: 12px 0 8px; color: var(--ink); font: inherit; cursor: pointer; }
+.cr-title { font-size: 17px; }
+.coming-row.ck-milestone .cr-title { color: var(--clay, var(--brand)); }
+.cr-opt { color: var(--muted); font-size: 12px; }
+.cr-wk { font-size: 11px; letter-spacing: 0.12em; color: var(--muted); align-self: baseline; }
+.cr-when { grid-column: 1 / -1; font-size: 13.5px; color: var(--muted); }
+.cr-when b { font-weight: 500; color: var(--ink); }
+.cr-more { gap: 10px; }
+.cr-more p { margin: 0; line-height: 1.45; }
+.coming-list.past { opacity: 0.7; }

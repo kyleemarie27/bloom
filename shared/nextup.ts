@@ -89,3 +89,92 @@ export function nextUp(preg: Pregnancy, today: string, schedule: ScheduleItem[] 
 }
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+const KINDS = new Set(["call-ob", "first-visit", "nipt", "nt", "afp", "anatomy", "glucose", "rhogam", "tdap", "rsv", "every2", "gbs", "weekly"]);
+
+/** An appointment as stored: date and title required; time ("HH:MM"), place and kind optional. */
+export function cleanAppointment(x: any, id: string): Appointment | null {
+  const str = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
+  if (!x || typeof x.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return null;
+  const title = str(x.title, 120);
+  if (!title) return null;
+  const time = typeof x.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : null;
+  return { id, date: x.date, title, notes: str(x.notes, 500), time, place: str(x.place, 120), kind: KINDS.has(x.kind) ? x.kind : null };
+}
+
+/** One row of "What's coming": a booked appointment, a typical window, or a milestone. */
+export interface ComingItem {
+  id: string;
+  kind: "booked" | "window" | "milestone";
+  /** The schedule item it is, when known (first-visit, nt...). */
+  sched: string | null;
+  title: string;
+  what: string | null;
+  from: string;
+  to: string;
+  weekFrom: number;
+  weekTo: number;
+  time?: string | null;
+  place?: string | null;
+  optional?: boolean;
+  /** Days from today to its start (negative once started). */
+  days: number;
+  past: boolean;
+}
+
+const MILESTONE_ROWS: { id: string; week: number; title: string; what: string }[] = [
+  { id: "t2", week: 14, title: "Second trimester", what: "The first trimester ends with week 13. For many, the nausea and tiredness start to ease." },
+  { id: "halfway", week: 20, title: "Halfway", what: "Twenty weeks: halfway to the due date." },
+  { id: "t3", week: 28, title: "Third trimester", what: "The last stretch. Visits usually move to every two weeks." },
+  { id: "term", week: 37, title: "Full term", what: "From 37 weeks, baby counts as full term." },
+  { id: "due", week: 40, title: "Due date", what: "Only about 1 in 20 babies arrive on the day; anywhere from 37 to 42 weeks is typical." },
+];
+
+/**
+ * Everything on the pregnancy calendar, in date order: booked appointments (they replace the typical
+ * window of the same kind, whatever week they fall in), the windows not yet booked, and milestones.
+ * Calling to book is left out: an unbooked first visit carries that nudge.
+ */
+export function whatsComing(preg: Pregnancy, today: string, schedule: ScheduleItem[] = standardSchedule(preg)): ComingItem[] {
+  const lmp = lmpForDueDate(preg.dueDate);
+  const weekOf = (d: string) => Math.floor(diffDays(d, lmp) / 7);
+  const byId = new Map(schedule.map((s) => [s.id, s]));
+  const booked = (preg.appointments ?? []).map((a) => ({ a, k: kindOf(a) }));
+  const bookedKinds = new Set(booked.map((b) => b.k).filter(Boolean));
+  const items: ComingItem[] = [];
+  for (const { a, k } of booked) {
+    const s = k ? byId.get(k) : undefined;
+    const w = weekOf(a.date);
+    items.push({
+      id: a.id, kind: "booked", sched: k, title: s ? cap(SHORT[k!]) : a.title, what: s?.what ?? a.notes ?? null,
+      from: a.date, to: a.date, weekFrom: w, weekTo: w, time: a.time, place: a.place, days: diffDays(a.date, today), past: a.date < today,
+    });
+  }
+  for (const s of schedule) {
+    if (s.id === "call-ob" || bookedKinds.has(s.id)) continue;
+    items.push({
+      id: s.id, kind: "window", sched: s.id, title: s.title, what: s.what, from: s.from, to: s.to, weekFrom: s.fromWeek, weekTo: s.toWeek,
+      optional: s.optional, days: diffDays(s.from, today), past: s.to < today,
+    });
+  }
+  for (const m of MILESTONE_ROWS) {
+    const d = addDays(lmp, m.week * 7);
+    items.push({ id: m.id, kind: "milestone", sched: null, title: m.title, what: m.what, from: d, to: d, weekFrom: m.week, weekTo: m.week, days: diffDays(d, today), past: d < today });
+  }
+  return items.sort((x, y) => x.from.localeCompare(y.from) || (x.kind === "booked" ? -1 : 0) - (y.kind === "booked" ? -1 : 0));
+}
+
+/**
+ * Ask's "add appointment", applied: when an appointment of the same kind is already saved (she says
+ * "the first visit moved to the 13th"), it's moved rather than added twice. Returns the new list and
+ * whether it moved one.
+ */
+export function upsertAppointment(list: Appointment[], next: Omit<Appointment, "id">, newId: string): { list: Appointment[]; moved: Appointment | null } {
+  const k = kindOf(next);
+  const same = k ? list.find((a) => kindOf(a) === k) : undefined;
+  if (same) {
+    const moved = { ...same, date: next.date, time: next.time ?? same.time ?? null, place: next.place ?? same.place ?? null, kind: same.kind ?? k };
+    return { list: list.map((a) => (a.id === same.id ? moved : a)), moved: same };
+  }
+  return { list: [...list, { ...next, id: newId, kind: next.kind ?? k }], moved: null };
+}

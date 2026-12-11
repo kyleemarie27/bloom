@@ -326,13 +326,20 @@ Screenshots: `outputs/screenshots/154`–`160`.
 - [x] "Your prenatal": snap the Supplement Facts label or type the product, one row per product with folate (mcg DFE), choline, iron and DHA per daily serving; nothing saves until "Save my prenatal" (review shown, routine not stored before save: checked end to end). From Today's check-in or Settings → Pregnancy.
 - [x] Saved as a private combo ("Prenatal routine"). The label read (`source: "supplement"`) is refused to the partner (test).
 - [x] Tap "Took my prenatal" logs the routine as the day's food entry (`source: "prenatal"`); un-tap removes it (`prenatalChange`, unit-tested; checked end to end). Editing the routine after the tap redoes today's entry. Nourish fills from it.
-- [ ] Not done: a routine split across the day (one tap per part), and the Log (+) page reorder.
+- [x] Log (+) page in pregnancy: voice, then "How you are" (symptoms, bleeding, cramping, warning signs, mood, prenatal), then the record (food). Vitals, water, meds and notes fold under "More" (open when filled); labels and habits fold at the bottom (open when one is logged). The Log prenatal chip adds and removes the food entry like Today's (checked end to end). Screenshot 167.
+- [ ] Not done: a routine split across the day (one tap per part).
 
 Screenshots 163–165.
 
-### Phase P5
+### P5. Pregnancy calendar (Dec 11, 2026)
 
-P5 pregnancy calendar where booked appointments replace the typical windows. Appointments already carry optional `time`, `place` and `kind`. "Done when" checks are in `outputs/pregnancy-plan.md`.
+- [x] Weeks opens on "What's coming" (`#/weeks`; the week grid is `#/weeks/all`): a 40-week track, then a list (`whatsComing` in `shared/nextup.ts`, unit-tested) of booked appointments, typical windows and milestones in date order, with only the next one open. Each opens to what it is, "Book it" (the primary button within four weeks of an unbooked window) or Change/Remove, and an Ask chip. Earlier items fold away. "+ Add an appointment" for anything else.
+- [x] Appointments keep time, place and kind (`cleanAppointment`, unit-tested; they were dropped on save before). A booked appointment replaces its window, whatever week, and the hero line follows it ("26 days to your first visit · Wed, Jan 6, 9:30am"; checked end to end).
+- [x] Ty sees the same list and hero and can book too. The partner gets appointments and scans but no labs (test in `tests/privacy.test.ts`).
+- [x] Telling Ask a saved appointment moved offers "Move first visit to Jan 13" and moves it rather than adding a second (`upsertAppointment`, unit-tested). Ask can pass a time and place.
+
+Screenshots 168–171.
+
 
 ## Non-goals and open questions
 

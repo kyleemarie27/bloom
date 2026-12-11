@@ -9,6 +9,7 @@ const HEALTH_KEY = "bloom_test-key-abcdefghijklmnopqrstuvwxyz";
  * The database is faked: a session lookup answers with `role`, everything else with canned rows.
  */
 let role: "me" | "partner" = "partner";
+let mainSettings: Record<string, unknown> = { heightIn: 65 };
 const queries: string[] = [];
 
 vi.mock("../api/_lib/db", () => {
@@ -30,7 +31,7 @@ vi.mock("../api/_lib/db", () => {
       if (text.includes("key='health_import'") && text.startsWith("SELECT")) {
         return { rows: [{ value: { hash: createHash("sha256").update("bloom_test-key-abcdefghijklmnopqrstuvwxyz").digest("hex"), createdAt: "2026-12-01", lastUsed: null, lastCount: null } }] };
       }
-      if (text.includes("FROM settings WHERE key='main'")) return { rows: [{ value: { heightIn: 65 } }] };
+      if (text.includes("FROM settings WHERE key='main'")) return { rows: [{ value: mainSettings }] };
       if (text.includes("oura_tokens") || text.includes("FROM settings")) return { rows: [] };
       return { rows: [] };
     },
@@ -55,6 +56,7 @@ function call(handler: (req: any, res: any) => unknown, query: Record<string, st
 
 beforeEach(() => {
   queries.length = 0;
+  mainSettings = { heightIn: 65 };
 });
 
 describe("partner view privacy", () => {
@@ -74,6 +76,25 @@ describe("partner view privacy", () => {
     expect((await call(settings, {})).body.settings.heightIn).toBeNull();
     role = "me";
     expect((await call(settings, {})).body.settings.heightIn).toBe(65);
+  });
+
+  it("gives the partner the pregnancy calendar (appointments with time and place, scans) but no labs", async () => {
+    mainSettings = {
+      heightIn: 65,
+      pregnancy: {
+        positiveTestDate: "2026-12-11", lmp: "2026-11-07", dueDate: "2027-08-14", dueDateSource: "lmp", questions: [],
+        appointments: [{ id: "a", date: "2027-01-06", title: "First visit", time: "09:30", place: "Dr. Lee", kind: "first-visit" }],
+        scans: [{ id: "s", date: "2027-01-06", kind: "dating" }],
+      },
+    };
+    role = "partner";
+    const { default: settings } = await import("../api/settings");
+    const preg = (await call(settings, {})).body.settings.pregnancy;
+    expect(preg.appointments[0]).toMatchObject({ date: "2027-01-06", time: "09:30", place: "Dr. Lee", kind: "first-visit" });
+    expect(preg.scans).toHaveLength(1);
+    const { default: logs } = await import("../api/logs");
+    expect((await call(logs, {})).body.labs).toEqual([]);
+    expect(queries.some((x) => /FROM lab_results/.test(x))).toBe(false);
   });
 
   it("serves goals to the main account", async () => {
