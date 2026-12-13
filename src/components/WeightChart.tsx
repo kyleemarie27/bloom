@@ -37,7 +37,7 @@ export function WeightCard() {
         </div>
       </div>
       {weights.length === 0 ? (
-        <p className="muted small">Log your weight on Today a few mornings a week and your trend shows up here.</p>
+        <p className="muted small">No weigh-ins yet.</p>
       ) : (
         <>
           <p className="small">

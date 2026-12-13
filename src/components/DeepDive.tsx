@@ -126,7 +126,7 @@ export function DeepDive({ g, preg, week }: { g: Gestation; preg: Pregnancy; wee
   return (
     <article className="deep-dive stack dive-in">
       <div>
-        <div className="tiny muted">Today's deep dive · grab a tea, about {dive.minutes || 4} min</div>
+        <div className="tiny muted">About {dive.minutes || 4} min</div>
         <h3 className="dive-title">{dive.title}</h3>
       </div>
       {dive.opener && <p className="dive-opener">{dive.opener}</p>}

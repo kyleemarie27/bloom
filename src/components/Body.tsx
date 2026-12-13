@@ -105,7 +105,7 @@ export function WeightSheet({ onClose }: { onClose: () => void }) {
           <span className="muted">Date</span>
           <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value || today)} style={{ width: "auto" }} />
         </label>
-        <p className="tiny muted">Bloom uses the first reading of each morning and only talks about the 7-day average, so one day's number never matters much.</p>
+        <p className="tiny muted">Only the 7-day average counts, so one day never matters much.</p>
         {err && <div className="notice err small">{err}</div>}
         <button className="btn primary" disabled={!lb || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
       </div>
@@ -156,7 +156,7 @@ export function WorkoutSheet({ onClose, date: initialDate }: { onClose: () => vo
             </button>
           ))}
         </div>
-        <p className="tiny muted">If Oura or Apple Health has the same session, Bloom merges them instead of counting it twice.</p>
+        
         {err && <div className="notice err small">{err}</div>}
       </div>
     </div>
@@ -173,7 +173,7 @@ export function ActivityGoalsSettings() {
   const set = (kind: ActivityGoal["kind"], patch: Partial<ActivityGoal>) => setForm(list.map((g) => (g.kind === kind ? { ...g, ...patch } : g)));
   return (
     <Fold title="Movement goals">
-      <p className="muted small">Per week, Sunday to Saturday. A session counts when it's logged (here, in Oura or in Apple Health) as that type, with no minimum length. Walks add to calories burned but never tick off a goal.</p>
+      <p className="muted small">Sunday to Saturday. Walks count toward calories, not goals.</p>
       {list.map((g) => (
         <div key={g.kind} className="row between" style={{ gap: 10 }}>
           <label className="row" style={{ gap: 8, flex: 1 }}>

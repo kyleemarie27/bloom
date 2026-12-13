@@ -44,8 +44,8 @@ export function EvidenceLog() {
     <Fold title="Evidence log" id="evidence" meta={`${evidence.length} ${evidence.length === 1 ? "entry" : "entries"}`}>
       {(
         <>
-          <p className="tiny muted">Notes, events and analyses the ovulation prediction reads alongside your strips and check-ins. Fix or remove anything that's wrong; the prediction updates after.</p>
-          {evidence.length === 0 && <p className="small muted">Nothing here yet. Notes you add with + Add, or from Ask, show up here.</p>}
+          <p className="tiny muted">What the ovulation prediction reads besides strips and check-ins.</p>
+          {evidence.length === 0 && <p className="small muted">Nothing yet.</p>}
           <div className="ledger evidence">
             {evidence.map((e) => editing === e.id ? (
               <div key={e.id} className="stack" style={{ gap: 8, alignItems: "stretch" }}>

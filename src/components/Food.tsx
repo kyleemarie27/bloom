@@ -97,7 +97,7 @@ export function FoodCard() {
           <RangeBar value={eaten.kcal} low={t.rangeLow} high={t.rangeHigh} label="Calories" />
           <MacroBar value={eaten.proteinG} target={t.proteinG} floor={t.proteinFloorG} label="Protein" />
         </>
-      ) : <p className="muted small">Log your weight once and Bloom sets a calorie range from it.</p>}
+      ) : <p className="muted small">Your calorie range shows after a weigh-in.</p>}
       {t && <TodayLine t={t} at={targets?.today?.changedAt} />}
       {t?.gain && <p className="small">{t.gain.line}</p>}
       {moved && !(targets?.review && /weekly review/.test(moved)) && <p className="tiny muted">{moved}</p>}
@@ -114,7 +114,7 @@ export function TodayLine({ t, at }: { t: NonNullable<TargetsView["today"]>["inp
   const when = at ? new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
   const line = adj < 20 ? "A typical day of movement so far."
     : `You've moved more than usual today: +${fmt(adj)} kcal.`;
-  return <p className="tiny muted">{line} Goes up through the day as Oura syncs, never down{when ? ` · last change ${when}` : ""}.</p>;
+  return <p className="tiny muted">{line}{when ? ` · updated ${when}` : ""}</p>;
 }
 
 type Tab = "say" | "snap" | "tap";
@@ -214,7 +214,7 @@ export function FoodSheet({ date: initialDate, onClose }: { date: string; onClos
             )}
             {tab === "snap" && (
               <div className="stack">
-                <p className="small muted">A photo of the plate. Bloom estimates each item and its portion, and asks if it's unsure. The photo isn't kept.</p>
+                <p className="small muted">The photo isn't kept.</p>
                 <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
@@ -245,7 +245,7 @@ export function FoodSheet({ date: initialDate, onClose }: { date: string; onClos
                   </>
                 )}
                 <div className="field-label">Your most-logged foods</div>
-                {foods.length === 0 ? <p className="small muted">Foods you log join your library and show up here.</p> : (
+                {foods.length === 0 ? <p className="small muted">Foods you log show up here.</p> : (
                   <div className="chips">
                     {topFoods(foods).map((f) => (
                       <button key={f.id} className="chip" onClick={() => { setItems([itemFromFood(f)]); setSource("tap"); }}>{f.name}</button>

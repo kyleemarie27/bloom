@@ -88,8 +88,8 @@ function PartnerLogin({ name, exists, onDone }: { name: string; exists: boolean;
       <div className="field-label" style={{ marginBottom: 0 }}>{Name}'s login</div>
       <p className="small muted">
         {exists
-          ? `${Name} has a separate password. ${Name} can see your check-ins and add doctor questions, but can't change your logs or settings.`
-          : `Give ${name} a separate password, so yours stays yours. ${Name} will see your check-ins and can add doctor questions, but can't change your logs or settings.`}
+          ? `${Name} can see your check-ins and care, but can't change your logs or settings.`
+          : `${Name} will see your check-ins and care, but can't change your logs or settings.`}
       </p>
       <div className="row" style={{ gap: 8 }}>
         <input type={show ? "text" : "password"} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={exists ? `New password for ${name}` : `${Name}'s password (10+ characters)`} value={pw} onChange={(e) => setPw(e.target.value)} aria-label={`${Name}'s password`} style={{ flex: 1, minWidth: 0 }} />

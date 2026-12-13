@@ -26,7 +26,7 @@ export function PregnancySettings() {
   if (!preg) {
     return (
       <Fold title="Pregnancy">
-        {endedMsg ? <div className="notice">{endedMsg}</div> : <p className="muted small">Got a positive test? Bloom switches to a week-by-week pregnancy guide, symptom tracking for your doctor, and appointment planning.</p>}
+        {endedMsg ? <div className="notice">{endedMsg}</div> : null}
         <button className="btn primary" onClick={() => setSheet(true)}>I got a positive test</button>
         {sheet && <PositiveTestSheet onClose={() => setSheet(false)} />}
       </Fold>
@@ -65,7 +65,7 @@ export function PregnancySettings() {
       {role !== "partner" && (
         <div className="stack" style={{ gap: 8 }}>
           <div className="field-label" style={{ marginBottom: 0 }}>Your prenatal</div>
-          <p className="small muted">{parts.split ? `Morning: ${list(parts.am!.items)}. Evening: ${list(parts.pm!.items)}.` : routine ? list(routine.items) : "Snap the label once; then \"Took my prenatal\" on Today adds its folate, iron, choline and DHA to Nourish."}</p>
+          <p className="small muted">{parts.split ? `Morning: ${list(parts.am!.items)}. Evening: ${list(parts.pm!.items)}.` : routine ? list(routine.items) : "Counts toward Nourish when you tap it on Today."}</p>
           <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => setPrenatalOpen(true)}>{routine ? "Change" : "Add your prenatal"}</button>
           {prenatalOpen && <PrenatalSetup onClose={() => setPrenatalOpen(false)} />}
         </div>
@@ -73,7 +73,6 @@ export function PregnancySettings() {
 
       <div className="stack partner-settings">
         <div className="field-label" style={{ marginBottom: 0 }}>You and your partner</div>
-        <p className="small muted">Your partner logs in on their own phone with their own password (see <i>Security</i> below). Bloom opens to a page for them: how you're doing, how to help, one thing to do each day.</p>
         <div className="grid2">
           <label><div className="field-label">Your first name</div><input type="text" maxLength={40} value={names.mom} onChange={(e) => setNames({ ...names, mom: e.target.value })} /></label>
           <label><div className="field-label">Partner's first name</div><input type="text" maxLength={40} value={names.partner} onChange={(e) => setNames({ ...names, partner: e.target.value })} /></label>

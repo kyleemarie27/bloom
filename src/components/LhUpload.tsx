@@ -240,7 +240,7 @@ function LhSheet({ photo, defaultDate, onClose, onSaved }: { photo: string | nul
         )}
 
         {auto === "both" && m && m.quality === "good" && !seenBefore && <p className="tiny muted">Bloom found both lines. If C and T are the wrong way round, tap Swap.</p>}
-        {auto === "none" && !taps.c && <p className="tiny muted">Couldn't find the lines on its own, so tap them.</p>}
+        {auto === "none" && !taps.c && <p className="tiny muted">Tap the two lines.</p>}
         {m && m.quality !== "good" && <div className="notice warn small">{QUALITY[m.quality]}</div>}
         {seenBefore && <div className="notice small">Same photo as your {prettyDate(seenBefore.date)} reading, so the same measurement.</div>}
 
@@ -429,7 +429,7 @@ export function ReferenceSettings() {
   const [ref, setRef] = useReference();
   return (
     <div className="stack">
-      <p className="small muted">Shown next to every strip you add, so you can compare by eye. Use a screenshot from the Premom app or a photo of the chart in your box.</p>
+      <p className="small muted">Shown beside each strip for comparing by eye.</p>
       {ref && <img className="ref-preview" src={ref} alt="Your Premom reference chart" />}
       <div className="row wrap">
         <ReferencePicker label={ref ? "Replace" : "Add Premom chart"} />

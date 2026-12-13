@@ -55,7 +55,7 @@ export function WhoPage() {
     <div className="stack" style={{ maxWidth: 460, margin: "0 auto", paddingTop: "8vh" }}>
       <div className="card stack">
         <h1>Who's using Bloom on this phone?</h1>
-        <p className="muted small">Each of you gets your own login, so Bloom can show you what's useful and keep your answers to yourselves until you've both written one.</p>
+        <p className="muted small">Each of you gets your own login.</p>
         <div className="who-choices">
           <button className="who" aria-pressed={who === "me"} onClick={() => setWho("me")}>
             <span aria-hidden>🤰</span><b>I'm pregnant</b><span className="tiny muted">Tracking, check-ins, the full guide</span>

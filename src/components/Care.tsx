@@ -13,7 +13,7 @@ const fmt = (d: string) => new Date(d + "T12:00:00").toLocaleDateString(undefine
 export function CallsCard({ preg, today, compact = false }: { preg: Pregnancy; today: string; compact?: boolean }) {
   const { contacts } = useCare();
   const calls = callsToMake(preg, contacts, today);
-  if (compact && calls.length === 0) return null;
+  if (calls.length === 0) return null;
   const shown = compact ? calls.slice(0, 2) : calls;
   return (
     <section className="card stack calls" aria-label="Calls to make">
@@ -21,7 +21,6 @@ export function CallsCard({ preg, today, compact = false }: { preg: Pregnancy; t
         <h3 className="card-h">Calls to make</h3>
         {compact && <a className="cap-link" href="#/doctor">Care team ›</a>}
       </div>
-      {calls.length === 0 && <p className="small muted" style={{ margin: 0 }}>Nothing to book right now. Calls show up here three weeks before a visit or test window opens.</p>}
       {shown.map((c) => {
         const tel = telHref(c.contact?.phone);
         return (
@@ -61,9 +60,6 @@ export function CareTeam() {
         <div className="section-title"><span className="ico" aria-hidden>👥</span>Care team</div>
         {!editing && <button className="btn ghost small" onClick={() => setEditing({ ...EMPTY, role: contacts.some((c) => c.role === "ob") ? "office" : "ob" })}>+ Add</button>}
       </div>
-      {loaded && list.length === 0 && !editing && (
-        <p className="small muted">Add your OB or midwife and the front desk number. Then either of you can call from here, and the calls to make know who to ring.</p>
-      )}
       {list.map((c) => editing?.id === c.id ? null : (
         <div key={c.id} className="care-row">
           <span className="care-ico" aria-hidden>{roleIcon(c.role)}</span>

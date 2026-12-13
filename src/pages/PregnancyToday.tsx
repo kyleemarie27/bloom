@@ -37,7 +37,7 @@ export function PregnancyToday() {
         <LatestScanCard preg={preg} today={today} />
         <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
         <DuelCard />
-        <p className="tiny muted center">Bloom gives general information, not medical advice. Your doctor or midwife knows your situation best.</p>
+        <p className="tiny muted center">General information, not medical advice.</p>
       </div>
     </div>
   );

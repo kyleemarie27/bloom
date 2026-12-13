@@ -47,7 +47,7 @@ function LimitsSummary({ s }: { s: GoalState }) {
           {l.leanEstimated && <span className="muted"> Lean mass is estimated at 20% body fat until a DEXA is loaded.</span>}
         </span>
       )}
-      <span className="tiny muted">These floors live in Bloom's code. Coach and AI suggestions are held to them.</span>
+      <span className="tiny muted">AI suggestions are held to these.</span>
     </div>
   );
 }
@@ -74,7 +74,7 @@ function HeightField() {
         <label><span className="tiny muted">feet</span><input type="number" inputMode="numeric" min={4} max={7} value={ft} onChange={(e) => setFt(e.target.value)} onBlur={commit} /></label>
         <label><span className="tiny muted">inches</span><input type="number" inputMode="decimal" step="0.5" min={0} max={11.5} value={inch} onChange={(e) => setInch(e.target.value)} onBlur={commit} /></label>
       </div>
-      <span className="tiny muted">Used for the healthy weight-gain range if you're pregnant. Never shown to your partner.</span>
+      <span className="tiny muted">Never shown to your partner.</span>
     </div>
   );
 }
@@ -120,10 +120,9 @@ export function GoalsSettings() {
   return (
     <Fold title="Goals" id="goals" className="goals-card">
       <p className="muted small">
-        Ranked: a higher goal can pause a lower one, never the reverse. Conceiving always comes first, so the cycle decides which days can be
-        deficit days. Bloom works out each goal's mode every day; everything else reads from it.
+        A higher goal can pause a lower one, never the reverse.
       </p>
-      {goalInfo && <p className="small"><b>Today: {goalInfo.headline}.</b> {goalInfo.line}</p>}
+      {goalInfo && goalInfo.weightMode !== "pregnancy" && <p className="small"><b>Today: {goalInfo.headline}.</b> {goalInfo.line}</p>}
 
       {stop && (
         <div className="notice warn stack" style={{ gap: 8 }}>

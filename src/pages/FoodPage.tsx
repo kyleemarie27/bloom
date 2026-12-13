@@ -48,7 +48,7 @@ export function FoodPage({ date: arg }: { date?: string }) {
             <MacroBar value={eaten.fatG} target={t.fatG} floor={t.fatFloorG} label="Fat" />
             <p className="small coach-line">{foodLine(t, eaten, new Date().getHours())}</p>
             <TodayLine t={t} at={row?.changedAt} />
-            <p className="tiny muted">{goalInfo?.headline}. {phaseLean(mode, phase, goalInfo?.firstCycleAfterLoss)}</p>
+            {mode !== "pregnancy" && <p className="tiny muted">{goalInfo?.headline}. {phaseLean(mode, phase, goalInfo?.firstCycleAfterLoss)}</p>}
           </>
         ) : past ? (
           <>
@@ -57,15 +57,14 @@ export function FoodPage({ date: arg }: { date?: string }) {
             <p className="tiny muted">That day's target: {fmt(past.kcal)} kcal ({past.mode}).</p>
           </>
         ) : (
-          <p className="small muted">{date === today ? "Log your weight once and Bloom sets a calorie range from it." : `${fmt(eaten.kcal)} kcal · ${fmt(eaten.proteinG)} g protein`}</p>
+          <p className="small muted">{date === today ? "Your calorie range shows after a weigh-in." : `${fmt(eaten.kcal)} kcal · ${fmt(eaten.proteinG)} g protein`}</p>
         )}
         {date === today && targets?.review && <ReviewNotice review={targets.review} onChange={setTargets} />}
       </div>
 
       <div className="card stack">
         <div className="row between"><h2>Meals</h2><button className="btn primary" onClick={() => setOpen(true)}>Log food</button></div>
-        {dayMeals.length === 0 && <p className="muted small">Nothing logged{date === today ? " yet" : ""}.</p>}
-        {MEAL_SLOTS.map((slot) => {
+          {MEAL_SLOTS.map((slot) => {
           const list = dayMeals.filter((m) => m.slot === slot);
           if (!list.length) return null;
           return (
@@ -144,7 +143,7 @@ function Nutrients({ refs, eaten }: { refs: NutrientRef[]; eaten: Totals }) {
   return (
     <div className="card stack">
       <h2>Good to know today</h2>
-      <p className="tiny muted">Typical daily amounts for where you are, not orders. Unknown means no item had a number for it.</p>
+      <p className="tiny muted">Typical daily amounts, not orders.</p>
       {refs.map((r) => {
         const known = r.key === "fiberG" || eaten.known.includes(r.key);
         const v = r.key === "fiberG" ? eaten.fiberG : eaten.micros[r.key];

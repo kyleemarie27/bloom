@@ -80,7 +80,7 @@ export function TodaysQuestion({ g, preg, today }: { g: Gestation; preg: Pregnan
 /** The other person's answer for today: hidden until you've written yours. */
 function TheirAnswer({ name, theirs, answered, sameQuestion }: { name: string; theirs?: JournalEntry; answered: boolean; sameQuestion: boolean }) {
   if (!theirs) {
-    return answered ? <p className="tiny muted their-wait">{name} hasn't answered yet today. It'll show up here.</p> : null;
+    return answered ? <p className="tiny muted their-wait">{name} hasn't answered yet.</p> : null;
   }
   if (theirs.locked) {
     return <p className="their-locked small">🔒 {name} answered today. Add yours to see it.</p>;
@@ -124,7 +124,7 @@ function BumpRow({ g, preg, today, has, onPick }: {
       <span className="stack" style={{ gap: 0, flex: 1, minWidth: 0 }}>
         <b className="small">{has ? `Week ${g.weeks} bump photo` : bumpDay ? "It's bump day!" : `Week ${g.weeks} bump photo`}</b>
         <span className="tiny muted">
-          {has ? `Taken ${prettyDate(has.date)}${has.date === today ? " · today" : ""}` : "Same spot, same pose each week makes a lovely flip-book."}
+          {has ? `Taken ${prettyDate(has.date)}${has.date === today ? " · today" : ""}` : "Same spot, same pose each week."}
         </span>
         {err && <span className="tiny" style={{ color: "var(--period)" }}>Couldn't save: {err}</span>}
       </span>

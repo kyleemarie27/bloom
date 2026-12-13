@@ -33,7 +33,7 @@ export function BabySize({ g, header, footer, href, className = "" }: {
             <svg viewBox="0 0 100 100" width={Math.max(4, size.lengthMm * PX_PER_MM * 1.4)} height={Math.max(4, size.lengthMm * PX_PER_MM * 1.4)} aria-label="Baby at actual size">
               <BabyArt days={days} />
             </svg>
-            <div className="tiny muted">Roughly actual size on your screen.</div>
+            <div className="tiny muted">Roughly actual size.</div>
           </div>
         ) : (
           <a className="size-pair" href={href} aria-label={href ? "Open this week's guide" : undefined}>

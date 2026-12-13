@@ -41,8 +41,7 @@ export function HealthSettings() {
   return (
     <Fold title="Apple Health" id="apple-health">
       <p className="muted small">
-        Workouts and meditation saved to Apple Health (Ladder, Waking Up, your Watch) can come into Bloom on their own.
-        A website can't read Apple Health, so an app on your iPhone sends them.
+        Workouts and meditation come in from an iPhone Shortcut.
       </p>
       {status?.set && !key && (
         <p className="small">
@@ -82,7 +81,7 @@ export function HealthSettings() {
               <li>Do the same again with <b>Mindful Minutes</b>, and <b>type</b> set to the word <b>Mindful</b>.</li>
             </ol>
           </details>
-          <p className="tiny muted">The key only lets your phone add workouts and meditation. It can't read anything from Bloom. Sending the same days again never doubles anything, and a session Oura also logged is kept once. Each meditation puts a ★ on that day in Calendar → Movement.</p>
+          <p className="tiny muted">The key can only add workouts and meditation; it can't read anything.</p>
         </div>
       )}
       <div className="row wrap">

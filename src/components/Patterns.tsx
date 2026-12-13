@@ -126,7 +126,7 @@ export function Noticed({ skip, result }: { skip?: Pattern; result: ReturnType<t
         <p className="note" style={{ marginTop: 0 }}>
           {ready > 0
             ? `Nothing stands out yet across ${ready} labels.`
-            : `Tap labels in your check-in to see what moves these. ${MIN_WITH} days each.`}
+            : `Shows up once a label has ${MIN_WITH} days.`}
         </p>
       )}
       {building.length > 0 && (

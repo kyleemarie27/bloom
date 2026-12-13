@@ -123,8 +123,7 @@ export function WeekGuide({ week, preg, seed, recentSymptoms = [], deepDive, ini
             {deep.decisions?.length ? (
               <details className="ref" open>
                 <summary>Decisions coming up</summary>
-                <p className="small muted">There's no wrong answer; these are yours to talk through with your doctor.</p>
-                <Cards items={deep.decisions} />
+                        <Cards items={deep.decisions} />
               </details>
             ) : null}
             {viewer === "partner" ? (

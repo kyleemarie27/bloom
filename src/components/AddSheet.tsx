@@ -185,7 +185,6 @@ function LabForm({ onDone }: { onDone: () => void }) {
   const setDate = (from: string, to: string) => setImp((cur) => cur && { ...cur, rows: cur.rows.map((r) => (r.date === from ? { ...r, date: to } : r)) });
   return (
     <div className="stack">
-      <p className="small muted">Check each value; tap to fix, ✕ to drop. Nothing is saved until you tap Save.</p>
       {imp.warnings.map((w) => <div key={w} className="notice warn small">{w}</div>)}
       <div className="lab-group">
         <label className="row between small">

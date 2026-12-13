@@ -35,7 +35,7 @@ export function NourishCard({ today }: { today: string }) {
   const { meals } = useStore();
   const n = nourish(dayItems(meals, today));
   const size = 112, c = size / 2;
-  const line = !n.any ? "Fills in as you log food and your prenatal."
+  const line = !n.any ? ""
     : n.watch ? `${n.watch.label} is the one to watch today.`
     : "All five covered today.";
   return (
@@ -60,7 +60,7 @@ export function NourishCard({ today }: { today: string }) {
           </svg>
         </a>
         <div className="stack" style={{ gap: 10, minWidth: 0 }}>
-          <p className="nourish-line">{line}</p>
+          {line && <p className="nourish-line">{line}</p>}
           <div className="nourish-key">
             {n.rows.map((r, i) => <span key={r.key}><i style={{ background: RING_COLORS[i] }} />{r.short}</span>)}
           </div>
@@ -110,7 +110,7 @@ export function MoveCard({ today, preg, weeks }: { today: string; preg: Pregnanc
   const pct = Math.min(1, m.minutes / m.target);
   const asked = preg.questions.some((q) => q.text === OB_QUESTION);
   const line = m.hit ? "About 150 minutes this week ✓"
-    : m.minutes === 0 ? "Walks, swims, rides and hikes all count."
+    : m.minutes === 0 ? ""
     : `${m.target - m.minutes} minutes to about 150 this week.`;
   return (
     <section className="card move" aria-label="Move">
@@ -120,7 +120,7 @@ export function MoveCard({ today, preg, weeks }: { today: string; preg: Pregnanc
       </div>
       <div className="move-num"><b>{m.minutes}</b> <span className="muted">of ~{m.target} min this week</span></div>
       <div className="move-bar" aria-hidden><i style={{ width: `${pct * 100}%` }} /></div>
-      <p className="move-line">{line}</p>
+      {line && <p className="move-line">{line}</p>}
       <div className="chips">
         {m.extras.map((e) => (
           <span key={e.kind} className={`chip static${e.hit ? " hit" : ""}`}>{e.hit ? "✓ " : ""}{WORKOUT_LABEL[e.kind]} {Math.min(e.done, 9)}/{e.target}</span>
@@ -166,7 +166,7 @@ export function EnergyCard({ today }: { today: string }) {
           {t.gain && <p className="small energy-gain">{t.gain.line}{!t.gain.heightKnown && " Add your height in Settings for your own range."}</p>}
         </div>
       ) : (
-        <p className="small muted" style={{ margin: "6px 0 0" }}>Log a weigh-in and Bloom sets your calorie range: about what you burn now, a little more from the second trimester.</p>
+        <p className="small muted" style={{ margin: "6px 0 0" }}>Your calorie range shows after a weigh-in.</p>
       )}
       <div className="row energy-acts">
         <button className="btn small primary" onClick={() => setSheet("food")}>Log food</button>

@@ -77,7 +77,7 @@ export function PrenatalSetup({ onClose, afterSave }: { onClose: () => void; aft
     <div className="backdrop" onClick={onClose}>
       <div className="sheet stack prenatal-setup" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Your prenatal">
         <div className="row between"><h2>Your prenatal</h2><button className="btn ghost" onClick={onClose} aria-label="Close">✕</button></div>
-        <p className="small muted">Snap the Supplement Facts label, or type the product. Add each thing you take (a prenatal, DHA, choline…). Bloom reads it; you check it before it's saved. Split across the day? Mark each one morning or evening and you'll get a tap for each.</p>
+        <p className="small muted">Add each thing you take. Mark morning or evening to get a tap for each.</p>
 
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => {
           const f = e.target.files?.[0];

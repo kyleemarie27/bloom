@@ -43,7 +43,7 @@ export function AskBloomCard({ suggestions }: { suggestions: string[] }) {
     <div className="card stack ask-card">
       <div>
         <h2>Ask Bloom</h2>
-        <p className="muted small">{role === "partner" && !pregnant ? "Ask about timing, the cycle, or how to help. Bloom knows what's been logged lately." : pregnant ? "Questions about your pregnancy, symptoms, food and medicine safety, or what's coming next." : "Questions about your cycle, your data or trying to conceive. Answers use your history."}</p>
+        
       </div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); start(draft); }}>
         <input type="text" placeholder="Ask anything…" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your question" />
@@ -194,13 +194,6 @@ export function AskPage({ first }: { first: string | null }) {
       </div>
 
       <div className="ask-msgs" ref={msgsRef}>
-        {msgs.length === 0 && (
-          <p className="muted ask-empty">{partner
-            ? "Ask anything about what's going on, or how to help."
-            : pregnant
-            ? "Ask anything. Tell Bloom how you feel and it can log it, or save a question for your doctor."
-            : "Ask about your cycle, symptoms, LH tests or timing. Answers use your history."}</p>
-        )}
         {msgs.map((m, i) => {
           if (m.role === "user") {
             return (
