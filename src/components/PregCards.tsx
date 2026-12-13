@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { dayItems, nourish } from "../../shared/food";
+import { dayItems, nourish, totals } from "../../shared/food";
 import type { Gestation } from "../../shared/pregnancy";
 import type { Pregnancy } from "../../shared/types";
 import type { WeekContent } from "../content/pregnancy";
 import { pregMovement, WORKOUT_LABEL } from "../../shared/workouts";
-import { newId, recentSymptoms, useSavePregnancy } from "../lib/pregnancy";
-import { WorkoutSheet } from "./Body";
+import { newId, useSavePregnancy } from "../lib/pregnancy";
+import { WeightSheet, WorkoutSheet } from "./Body";
+import { FoodSheet, MacroBar, RangeBar } from "./Food";
 import { useStore } from "../lib/store";
 import { useDeepDive } from "./DeepDive";
 
@@ -71,38 +72,13 @@ export function NourishCard({ today }: { today: string }) {
   );
 }
 
-/**
- * This week: the week's headline, then a fold with the baby and you lines. Today's read sits at the
- * bottom, and the chips take questions to Ask.
- */
-export function ThisWeek({ g, preg, week, today }: { g: Gestation; preg: Pregnancy; week: WeekContent; today: string }) {
-  const { aiEnabled, dayLogs } = useStore();
-  const [open, setOpen] = useState(false);
-  const symptom = recentSymptoms(dayLogs, today, 2)[0];
-  const baby = week.baby[0]?.t;
-  const you = week.body[0]?.t;
+/** Today's read ("Week 4, Day 1 …") as one row: one tap opens it. The week's guide is on the Weeks tab. */
+export function DailyRead({ g, preg, week }: { g: Gestation; preg: Pregnancy; week: WeekContent }) {
+  const { aiEnabled } = useStore();
+  if (!aiEnabled) return null;
   return (
-    <section className="card stack this-week" aria-label="This week">
-      <div className="row between" style={{ alignItems: "baseline" }}>
-        <h3 className="card-h">This week</h3>
-        <a className="cap-link" href={`#/week/${g.weeks}`}>Week {g.weeks} ›</a>
-      </div>
-      <button className="tw-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{week.headline}</span>
-        <span className="tw-chev" aria-hidden>›</span>
-      </button>
-      {open && (
-        <dl className="tw-lines">
-          {baby && <><dt>Baby</dt><dd>{baby}</dd></>}
-          {you && <><dt>You</dt><dd>{you}</dd></>}
-        </dl>
-      )}
-      {aiEnabled && <ReadRow g={g} preg={preg} week={week} />}
-      <div className="chip-row">
-        <AskChip q={`What's typical in week ${g.weeks}?`} label={`Typical in week ${g.weeks}?`} />
-        <AskChip q={symptom ? `Is ${symptom.toLowerCase()} normal at ${g.weeks} weeks?` : `What should I watch for in week ${g.weeks}?`}
-          label={symptom ? `Is ${symptom.toLowerCase()} normal?` : "What to watch for?"} />
-      </div>
+    <section className="card daily-read" aria-label="Today's read">
+      <ReadRow g={g} preg={preg} week={week} />
     </section>
   );
 }
@@ -161,3 +137,44 @@ export function MoveCard({ today, preg, weeks }: { today: string; preg: Pregnanc
     </section>
   );
 }
+
+/**
+ * Energy: today's calories and protein against the pregnancy target (shared/targets.ts: burn plus the
+ * trimester extra, never below burn, never a deficit), and how weight gain is tracking against the
+ * typical range for her starting BMI (shared/pregnancyGain.ts). Hers only: the partner never sees it.
+ */
+export function EnergyCard({ today }: { today: string }) {
+  const { goals, meals, targets } = useStore();
+  const [sheet, setSheet] = useState<"" | "food" | "weight">("");
+  if (!goals) return null;
+  const eaten = totals(dayItems(meals, today));
+  const t = targets?.today?.inputs ?? null;
+  const extra = t ? t.parts.modeAdjustKcal : 0;
+  return (
+    <section className="card energy" aria-label="Energy">
+      <div className="row between" style={{ alignItems: "baseline" }}>
+        <h3 className="card-h">Energy</h3>
+        <a className="cap-link" href="#/food">Food ›</a>
+      </div>
+      {t ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <RangeBar value={eaten.kcal} low={t.rangeLow} high={t.rangeHigh} label="Calories" />
+          <MacroBar value={eaten.proteinG} target={t.proteinG} floor={t.proteinFloorG} label="Protein" />
+          <p className="tiny muted energy-line">
+            Burning about {fmtK(t.parts.burnKcal)} a day{extra > 0 ? ` · +${fmtK(extra)} for baby` : " · no extra needed yet this trimester"}
+          </p>
+          {t.gain && <p className="small energy-gain">{t.gain.line}{!t.gain.heightKnown && " Add your height in Settings for your own range."}</p>}
+        </div>
+      ) : (
+        <p className="small muted" style={{ margin: "6px 0 0" }}>Log a weigh-in and Bloom sets your calorie range: about what you burn now, a little more from the second trimester.</p>
+      )}
+      <div className="row energy-acts">
+        <button className="btn small primary" onClick={() => setSheet("food")}>Log food</button>
+        <button className="btn small ghost" onClick={() => setSheet("weight")}>Log weight</button>
+      </div>
+      {sheet === "food" && <FoodSheet date={today} onClose={() => setSheet("")} />}
+      {sheet === "weight" && <WeightSheet onClose={() => setSheet("")} />}
+    </section>
+  );
+}
+const fmtK = (v: number) => Math.round(v).toLocaleString("en-US");

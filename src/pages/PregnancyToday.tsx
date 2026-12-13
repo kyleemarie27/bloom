@@ -5,7 +5,7 @@ import { offsetPhrase } from "../../shared/scans";
 import type { Pregnancy } from "../../shared/types";
 import { LatestScanCard } from "../components/Scans";
 import { LittleThings } from "../components/LittleThings";
-import { MoveCard, NourishCard, ThisWeek } from "../components/PregCards";
+import { DailyRead, EnergyCard, MoveCard, NourishCard } from "../components/PregCards";
 import { QuickCheckIn } from "../components/QuickCheckIn";
 import { CallsCard } from "../components/Care";
 import { TodaysQuestion } from "../components/TodaysQuestion";
@@ -13,9 +13,9 @@ import { DuelCard } from "../components/DuelCard";
 import { newId, usePregnancy, useSavePregnancy, type Timeline } from "../lib/pregnancy";
 
 /**
- * Today, in the order of the mocks (outputs/mocks/pregnancy-mocks.png): baby ≈ fruit and the next
- * thing, check in, Nourish, this week, the little things, then a question and the duel. One line per
- * card; the rest sits in a fold or one tap away in Ask. No calories or Oura numbers here.
+ * Today is for the daily check-in: a short baby line at the top, then check-in (mood, symptoms,
+ * prenatal, habits), energy, Nourish and Move, any calls to make, today's read, and one thing to do.
+ * Energy, Nourish, Move and habits are hers alone (the partner has PartnerToday).
  */
 export function PregnancyToday() {
   const p = usePregnancy()!;
@@ -28,12 +28,13 @@ export function PregnancyToday() {
         {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
         <TimelineSwitch timeline={timeline} canSwitch />
         <QuickCheckIn today={today} preg={preg} />
-        <CallsCard preg={preg} today={today} compact />
+        <EnergyCard today={today} />
         <NourishCard today={today} />
         <MoveCard today={today} preg={preg} weeks={g.weeks} />
-        <ThisWeek g={g} preg={preg} week={week} today={today} />
-        <LatestScanCard preg={preg} today={today} />
+        <CallsCard preg={preg} today={today} compact />
+        <DailyRead g={g} preg={preg} week={week} />
         <LittleThings key={today} g={g} preg={preg} week={week} today={today} />
+        <LatestScanCard preg={preg} today={today} />
         <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
         <DuelCard />
         <p className="tiny muted center">Bloom gives general information, not medical advice. Your doctor or midwife knows your situation best.</p>

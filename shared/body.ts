@@ -110,6 +110,17 @@ export function weightSummary(entries: WeightEntry[], today: string): WeightSumm
   return { last: days.at(-1) ?? null, avg: movingAverage(days, today), rate: weeklyRate(entries, today) };
 }
 
+/**
+ * The weight to plan from: the 7-day average once there are enough mornings, otherwise the latest
+ * weigh-in if it's from the last three weeks. One weigh-in is enough to set a calorie range; the
+ * average takes over as more come in.
+ */
+export function workingWeight(s: WeightSummary, today: string): number | null {
+  if (s.avg !== null) return s.avg;
+  if (s.last && diffDays(today, s.last.date) <= 21) return s.last.lb;
+  return null;
+}
+
 /** A DEXA scan, as reported (pounds and percent). */
 export interface BodyScan {
   id?: number;

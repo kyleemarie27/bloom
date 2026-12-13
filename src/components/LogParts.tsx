@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { localToday } from "../../shared/dates";
 import { cleanDayEntry, type DayEntry, type DayFields } from "../../shared/dayEntry";
 import { MEAL_SLOTS, SLOT_LABEL, totals, type MealItem } from "../../shared/food";
-import { normTag, tagAmount, tagChoices, tagDef, type Tag } from "../../shared/tags";
+import { normTag, tagAmount, tagChoices, tagDef, topTags, type Tag } from "../../shared/tags";
 import { WORKOUT_TYPES } from "../../shared/workouts";
 import { api, dictationError } from "../lib/api";
 import { useStore } from "../lib/store";
@@ -424,6 +424,46 @@ export function MealsCard({ date }: { date: string }) {
       )}
       <a className="small" href={`#/food/${date}`}>Targets and nutrients →</a>
       {open && <FoodSheet date={date} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/**
+ * Habits on Today: her six most-used labels as one-tap chips for today (shared/tags.ts → topTags).
+ * Tap to log; a counted one (water, say) goes up by its step and shows − to take one off; tap a
+ * logged plain one to undo. The full shelf is on the Log page.
+ */
+export function HabitChips({ date, pregnant = false }: { date: string; pregnant?: boolean }) {
+  const { tags, addTag, removeTag } = useStore();
+  const [err, setErr] = useState("");
+  const today = localToday();
+  const names = topTags(tags, today, 6, pregnant ? NOT_IN_PREGNANCY : new Set());
+  const run = (fn: () => Promise<void>) => fn().then(() => setErr("")).catch((e) => setErr((e as Error).message));
+  return (
+    <div className="habits">
+      <div className="habits-head"><span className="field-label">Habits</span><a className="tiny muted" href={`#/day/${date}`}>All ›</a></div>
+      <div className="chips">
+        {names.map((name) => {
+          const def = tagDef(name);
+          const t = tags.find((x) => x.date === date && x.name === name);
+          const stepBy = def?.step ?? 1;
+          const tap = () => {
+            if (!t) return run(() => addTag({ date, name, amount: def?.unit ? stepBy : null, at: date === today ? new Date().toISOString() : null }));
+            if (def?.unit) return run(() => addTag({ ...t, amount: (t.amount ?? 0) + stepBy }));
+            return run(() => removeTag(t.id!));
+          };
+          const less = () => t && ((t.amount ?? 0) - stepBy <= 0 ? run(() => removeTag(t.id!)) : run(() => addTag({ ...t, amount: (t.amount ?? 0) - stepBy })));
+          return (
+            <span key={name} className={`habit${t ? " on" : ""}`}>
+              {t && def?.unit && <button className="habit-less" onClick={less} aria-label={`Less ${name}`}>−</button>}
+              <button className="habit-tap" onClick={tap} aria-pressed={!!t} aria-label={t && def?.unit ? `More ${name}` : name}>
+                {def?.emoji ? `${def.emoji} ` : ""}{name}{t && def?.unit ? ` ${t.amount ?? 0}` : t ? " ✓" : ""}
+              </button>
+            </span>
+          );
+        })}
+      </div>
+      {err && <p className="tiny">{err}</p>}
     </div>
   );
 }

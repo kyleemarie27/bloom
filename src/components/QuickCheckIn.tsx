@@ -2,6 +2,7 @@ import { useState } from "react";
 import { addDays } from "../../shared/dates";
 import { usePrenatalFood, type PrenatalTap } from "../lib/prenatal";
 import { PrenatalSetup } from "./PrenatalSetup";
+import { HabitChips } from "./LogParts";
 import type { DayLog, Pregnancy } from "../../shared/types";
 import { useStore } from "../lib/store";
 import { SymptomPicker } from "./SymptomPicker";
@@ -54,6 +55,7 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
         ))}
       </div>
       <SymptomPicker log={log} since={preg.lmp} onChange={saveDay} label="" compact />
+      <div className={`prenatal-taps${prenatalFood.taps.length > 1 ? " two" : ""}`}>
       {prenatalFood.taps.map((t) => {
         const on = !!log.preg?.[t.flag];
         const title = t.part === "all" ? (on ? "Prenatal taken" : "Took my prenatal") : `${t.label}${on ? " taken" : ""}`;
@@ -66,9 +68,11 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
           </button>
         );
       })}
+      </div>
       {parts.am || parts.pm
         ? <button className="link-btn small" onClick={() => setSetup(true)}>Edit your prenatal</button>
         : <button className="btn prenatal-add" onClick={() => setSetup(true)}>💊 Add your prenatal<small>Snap the label once; each tap then counts toward Nourish</small></button>}
+      <HabitChips date={today} pregnant />
       {setup && <PrenatalSetup onClose={() => setSetup(false)} afterSave={(am, pm) => prenatalFood.relog(today, log.preg, am, pm)} />}
       {!byDate.has(yesterday) && <a className="small muted" href={`#/day/${yesterday}`}>Log yesterday ›</a>}
     </section>

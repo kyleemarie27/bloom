@@ -9,7 +9,7 @@ import { activePregnancy } from "../../shared/pregnancy";
 import type { Prediction } from "../../shared/prediction";
 import { namesOf } from "../../shared/types";
 import { clockLabel as clock, nextUp, type NextUp } from "../../shared/nextup";
-import { BabyArt, SizeArt } from "./art";
+import { SizeArt } from "./art";
 import { readingFor } from "../content/reading";
 import type { WeekContent } from "../content/pregnancy/types";
 import type { Gestation } from "../../shared/pregnancy";
@@ -346,13 +346,12 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
   const initial = ((role === "partner" ? names.partner : names.me) || "B").trim()[0].toUpperCase();
   const today = localToday();
   // A thin 40-week arc around the picture: where she is, and the two trimester turns.
-  const size = 248, c = size / 2, r = size / 2 - 10;
+  const size = 112, c = size / 2, r = size / 2 - 6;
   const ang = (w: number) => ((-90 + (w * 360) / 40) * Math.PI) / 180;
   const pt = (w: number, rr = r) => [c + rr * Math.cos(ang(w)), c + rr * Math.sin(ang(w))] as const;
   const at = Math.max(0.4, Math.min(40, g.totalDays / 7));
   const [tx, ty] = pt(at);
   const [ax, ay] = pt(0);
-  const days = Math.max(28, g.totalDays);
   const fruit = week.size.fruit;
   const due = new Date(preg.dueDate + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
   const next = nextUp(preg, today);
@@ -362,6 +361,7 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
         <span>{longDate(today)}</span>
         <a className="mono" href="#/settings" aria-label="You and settings">{initial}</a>
       </div>
+      <div className="preg-row">
       <a className="preg-orbit" href={`#/week/${g.weeks}`} aria-label={`Week ${g.weeks}: open the week`} style={{ width: size, height: size }}>
         <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
           <defs><radialGradient id="pglow"><stop offset="0" stopColor="#fbf6fc" stopOpacity="0.45" /><stop offset="1" stopColor="#fbf6fc" stopOpacity="0" /></radialGradient></defs>
@@ -371,11 +371,7 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
           <circle cx={tx} cy={ty} r={14} className="orbit-glow" fill="url(#pglow)" />
           <circle cx={tx} cy={ty} r={4.5} className="orbit-now" />
         </svg>
-        <span className="po-pair">
-          <span className="po-bubble baby"><svg viewBox="0 0 100 100"><BabyArt days={days} /></svg></span>
-          <span className="po-eq">≈</span>
-          <span className="po-bubble"><SizeArt theme="fruit" art={fruit.art} size={92} title={fruit.name} /></span>
-        </span>
+        <span className="po-bubble"><SizeArt theme="fruit" art={fruit.art} size={72} title={fruit.name} /></span>
       </a>
       <div className="preg-ga">
         <h1>{partner && <span className="po-who">{names.me || "She"} is </span>}{g.weeks} {g.weeks === 1 ? "week" : "weeks"}{g.days > 0 && <small> + {g.days} {g.days === 1 ? "day" : "days"}</small>}</h1>
@@ -384,6 +380,7 @@ export function PregDusk({ g, preg, week, partner = false }: { g: Gestation; pre
         {partner
           ? <div className="po-due">Due {due} · Trimester {["", "I", "II", "III"][g.trimester]}</div>
           : <a className="po-due" href="#/settings/pregnancy" aria-label={`Due ${due}. Change how it's set`}>Due {due} · Trimester {["", "I", "II", "III"][g.trimester]} <span aria-hidden>✎</span></a>}
+      </div>
       </div>
     </section>
   );
@@ -396,7 +393,7 @@ function NextPill({ next }: { next: NextUp }) {
   const n = next;
   const body = n.state === "today" ? <><b>Today</b> {n.title}{n.time ? ` at ${clock(n.time)}` : ""}</>
     : n.state === "now" ? <>{n.title} window is open · <b>book it</b></>
-    : n.state === "booked" ? <><b>{n.days}</b> {n.days === 1 ? "day" : "days"} to your {lower(n.title)} · {shortDay(n.date)}{n.time ? `, ${clock(n.time)}` : ""}</>
+    : n.state === "booked" ? <><b>{n.days}</b> {n.days === 1 ? "day" : "days"} to {lower(n.title)} · {shortDay(n.date).replace(/^\w+, /, "")}</>
     : n.state === "window" ? <><b>{n.days}</b> {n.days === 1 ? "day" : "days"} to your {lower(n.title).replace("first visit", "first-visit")} window</>
     : <><b>{n.days}</b> {n.days === 1 ? "day" : "days"} to {n.id === "halfway" ? "halfway" : `your ${lower(n.title)}`}</>;
   return <a className="next-pill" href="#/weeks">{body}<span aria-hidden> ›</span></a>;
