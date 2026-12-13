@@ -52,8 +52,17 @@ const MILESTONES: { id: string; week: number; title: string }[] = [
   { id: "due", week: 40, title: "due date" },
 ];
 
+/**
+ * Appointments that belong to this pregnancy: on or after the positive test (or the last period, when
+ * there's no test date). An older visit saved alongside, from a past cycle, is never "your first visit".
+ */
+export function thisPregnancyAppointments(preg: Pregnancy) {
+  const from = preg.positiveTestDate || lmpForDueDate(preg.dueDate);
+  return (preg.appointments ?? []).filter((a) => a.date >= from);
+}
+
 export function nextUp(preg: Pregnancy, today: string, schedule: ScheduleItem[] = standardSchedule(preg)): NextUp | null {
-  const appts = (preg.appointments ?? []).map((a) => ({ ...a, k: kindOf(a) }));
+  const appts = thisPregnancyAppointments(preg).map((a) => ({ ...a, k: kindOf(a) }));
   const bookedKinds = new Set(appts.map((a) => a.k).filter(Boolean));
 
   const options: NextUp[] = [];
@@ -139,7 +148,7 @@ export function whatsComing(preg: Pregnancy, today: string, schedule: ScheduleIt
   const lmp = lmpForDueDate(preg.dueDate);
   const weekOf = (d: string) => Math.floor(diffDays(d, lmp) / 7);
   const byId = new Map(schedule.map((s) => [s.id, s]));
-  const booked = (preg.appointments ?? []).map((a) => ({ a, k: kindOf(a) }));
+  const booked = thisPregnancyAppointments(preg).map((a) => ({ a, k: kindOf(a) }));
   const bookedKinds = new Set(booked.map((b) => b.k).filter(Boolean));
   const items: ComingItem[] = [];
   for (const { a, k } of booked) {

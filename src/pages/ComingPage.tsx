@@ -2,17 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
 import { clockLabel as clock, whatsComing, type ComingItem } from "../../shared/nextup";
 import type { Appointment, Pregnancy } from "../../shared/types";
-import { namesOf } from "../../shared/types";
 import { AskChip } from "../components/PregCards";
 import { newId, usePregnancy, useSavePregnancy } from "../lib/pregnancy";
-import { useStore } from "../lib/store";
-import { useViewer } from "../lib/viewer";
 
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(d + "T12:00:00").toLocaleDateString(undefined, o);
 const day = (d: string) => fmt(d, { month: "short", day: "numeric" });
 const wday = (d: string) => fmt(d, { weekday: "short", month: "short", day: "numeric" });
 const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
-const weeks = (i: ComingItem) => (i.weekFrom === i.weekTo ? `Wk ${i.weekFrom}` : `Wk ${i.weekFrom}–${i.weekTo}`);
 
 /**
  * #/weeks: what's coming in the pregnancy. Appointments, scans and milestones on a 40-week track,
@@ -21,27 +17,19 @@ const weeks = (i: ComingItem) => (i.weekFrom === i.weekTo ? `Wk ${i.weekFrom}` :
  */
 export function ComingPage() {
   const p = usePregnancy();
-  const { settings } = useStore();
-  const viewer = useViewer();
   const [showPast, setShowPast] = useState(false);
   const bookId = location.hash.match(/^#\/weeks\/book\/([\w-]+)/)?.[1] ?? null;
   if (!p) return null;
   const { preg, g } = p;
   const today = localToday();
   const items = whatsComing(preg, today);
-  const upcoming = items.filter((i) => !i.past);
+  // The trimester starts and halfway are on the track above; the list keeps what she acts on.
+  const upcoming = items.filter((i) => !i.past && (i.kind !== "milestone" || i.id === "due" || i.id === "term"));
   const past = items.filter((i) => i.past);
-  const names = namesOf(settings);
-  const other = viewer === "partner" ? (preg.momName || names.me) : (preg.partnerName || names.partner);
 
   return (
     <div className="stack coming-page" style={{ gap: 18 }}>
       <WeeksTabs on="coming" />
-      <header>
-        <div className="cap">Your pregnancy</div>
-        <h1 className="display">What's <em>coming</em></h1>
-        {other && <p className="small muted" style={{ margin: "6px 0 0" }}>👥 {viewer === "partner" ? `Shared with ${other}` : `${other} sees this too`}</p>}
-      </header>
       <Track items={items} now={g.totalDays / 7} dueDate={preg.dueDate} />
       <ol className="coming-list">
         {upcoming.map((i, n) => <Row key={i.id} item={i} preg={preg} open={bookId ? i.id === bookId : n === 0} book={i.id === bookId} />)}
@@ -93,14 +81,14 @@ function Track({ items, now, dueDate }: { items: ComingItem[]; now: number; dueD
   // The last day of weeks 13 and 27, and the due date.
   const ends = [14, 28, 40].map((w) => addDays(dueDate, -(280 - w * 7) - (w < 40 ? 1 : 0)));
   const tri = [
-    { name: "1st trimester", from: 0, to: 14, end: ends[0] },
+    { name: "1st", from: 0, to: 14, end: ends[0] },
     { name: "2nd", from: 14, to: 28, end: ends[1] },
     { name: "3rd", from: 28, to: 40, end: ends[2] },
   ];
   const align = (w: number) => (w < 5 ? "start" : w > 35 ? "end" : "mid");
   return (
     <div className="ctl" role="img" aria-label={`Week ${Math.floor(now)} of 40. ${marks.map((m) => `${LABEL[m.i.sched ?? m.i.id]} ${whenShort(m.i)}`).join(", ")}.`}>
-      <p className="ctl-you"><i aria-hidden /> You're {Math.floor(now)} weeks{Math.round((now % 1) * 7) ? `, ${Math.round((now % 1) * 7)} day${Math.round((now % 1) * 7) === 1 ? "" : "s"}` : ""} along · {Math.max(0, Math.round((40 - now) * 7))} days to go</p>
+      <p className="ctl-you"><i aria-hidden /> {Math.max(0, Math.round((40 - now) * 7))} days to go</p>
       <div className="ctl-row above">
         {marks.map((m, n) => n % 2 === 0 && (
           <span key={m.i.id} className={`ctl-tag ${align(m.w)}${m.i.kind === "booked" ? " booked" : ""}${m.i.past ? " past" : ""}`} style={{ left: `${pct(m.w)}%` }}>
@@ -126,7 +114,7 @@ function Track({ items, now, dueDate }: { items: ComingItem[]; now: number; dueD
       </div>
       <div className="ctl-tris">
         {tri.map((t) => (
-          <span key={t.name} style={{ width: `${pct(t.to) - pct(t.from)}%` }}>{t.name}<em> · to {day(t.end)}</em></span>
+          <span key={t.name} style={{ width: `${pct(t.to) - pct(t.from)}%` }}>{t.name}</span>
         ))}
       </div>
     </div>
@@ -142,7 +130,7 @@ function Row({ item: i, preg, open: initial, book = false }: { item: ComingItem;
   const when = i.kind === "booked"
     ? [wday(i.from), clock(i.time), i.place].filter(Boolean).join(" · ")
     : i.kind === "window" ? `${day(i.from)} – ${day(i.to)}` : day(i.from);
-  const rel = i.past ? "" : i.kind === "window" && i.days <= 0 ? "open now" : inDays(i.days);
+  const rel = i.past ? "" : i.kind === "window" && i.days <= 0 ? "open now" : i.days <= 30 ? inDays(i.days) : "";
   const nudge = i.kind === "window" && !i.optional && !i.past && i.days <= 28;
   const appt = i.kind === "booked" ? preg.appointments.find((a) => a.id === i.id) : undefined;
 
@@ -152,7 +140,6 @@ function Row({ item: i, preg, open: initial, book = false }: { item: ComingItem;
       <div className="cr-body">
         <button className="cr-head" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="cr-title">{i.title}</span>
-          <span className="cr-wk">{weeks(i)}</span>
           <span className="cr-when">{when}{rel && <> · <b>{rel}</b></>}{i.optional && <span className="cr-opt"> · optional</span>}</span>
         </button>
         {open && (

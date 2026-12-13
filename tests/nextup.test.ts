@@ -47,6 +47,14 @@ describe("nextUp", () => {
 });
 
 describe("whatsComing", () => {
+  it("leaves out a visit dated before this pregnancy's positive test", () => {
+    const old = { id: "a0", title: "OB visit", date: "2026-11-12", time: null, place: null, kind: "first-visit", notes: null };
+    const now = { id: "a1", title: "First prenatal visit", date: "2027-01-06", time: null, place: null, kind: "first-visit", notes: null };
+    const items = whatsComing(preg([old, now] as Pregnancy["appointments"]), "2026-12-13");
+    expect(items.some((i) => i.from === "2026-11-12")).toBe(false);
+    expect(items.find((i) => i.sched === "first-visit")?.from).toBe("2027-01-06");
+  });
+
   it("a booked first visit replaces its window; unmatched appointments still show", () => {
     const list = whatsComing(preg([
       { id: "a", date: "2026-12-28", title: "First OB visit", time: "09:30", place: "Dr. Lee" },

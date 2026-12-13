@@ -102,23 +102,21 @@ const OB_QUESTION = "What exercise is right for me now?";
  * pregMovement), with strength and yoga as gentle extras. Hers only; the partner never sees workouts.
  */
 export function MoveCard({ today, preg, weeks }: { today: string; preg: Pregnancy; weeks: number }) {
-  const { workouts, role } = useStore();
+  const { workouts, wearable, role } = useStore();
   const save = useSavePregnancy();
   const [sheet, setSheet] = useState(false);
   if (role === "partner") return null;
-  const m = pregMovement(workouts, today);
+  const m = pregMovement(workouts, today, wearable);
   const pct = Math.min(1, m.minutes / m.target);
   const asked = preg.questions.some((q) => q.text === OB_QUESTION);
-  const line = m.hit ? "About 150 minutes this week ✓"
-    : m.minutes === 0 ? ""
-    : `${m.target - m.minutes} minutes to about 150 this week.`;
+  const line = m.hit ? "About 150 minutes ✓" : "";
   return (
     <section className="card move" aria-label="Move">
       <div className="row between" style={{ alignItems: "baseline" }}>
         <h3 className="card-h">Move</h3>
         <button className="cap-link" onClick={() => setSheet(true)}>Log ›</button>
       </div>
-      <div className="move-num"><b>{m.minutes}</b> <span className="muted">of ~{m.target} min this week</span></div>
+      <div className="move-num"><b>{m.minutes}</b> <span className="muted">of ~{m.target} min · last 7 days</span></div>
       <div className="move-bar" aria-hidden><i style={{ width: `${pct * 100}%` }} /></div>
       {line && <p className="move-line">{line}</p>}
       <div className="chips">

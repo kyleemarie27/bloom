@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { localToday } from "../../shared/dates";
 import { cleanDayEntry, type DayEntry, type DayFields } from "../../shared/dayEntry";
 import { MEAL_SLOTS, SLOT_LABEL, totals, type MealItem } from "../../shared/food";
-import { normTag, tagAmount, tagChoices, tagDef, topTags, type Tag } from "../../shared/tags";
+import { normTag, tagAmount, tagChoices, tagDef, topTags, NOT_IN_PREGNANCY, PREGNANCY_PINS, type Tag } from "../../shared/tags";
 import { WORKOUT_TYPES } from "../../shared/workouts";
 import { api, dictationError } from "../lib/api";
 import { useStore } from "../lib/store";
@@ -263,7 +263,6 @@ function StoryReview({ entry, onChange, onClose, onSaved }: { entry: DayEntry; o
 /** Calming things wear forest green; everything else wears claret. */
 const CALM = new Set(["Meditation", "Journaling", "Therapy", "Magnesium", "Beam", "Melatonin"]);
 /** Not offered while pregnant: they aren't things to track toward then. */
-const NOT_IN_PREGNANCY = new Set(["Alcohol", "Sauna"]);
 const HINT: Record<string, string> = { Stress: "stressful event", "Time in nature": "outside", "Sunrise/sunset": "the light", Presentation: "or interview", Social: "people", Beam: "evening", Journaling: "pages", "Late meal": "after nine", Travel: "flight", Sick: "unwell", "Caffeine late": "after two", "Sun outside": "daylight", "Screens late": "in bed", Therapy: "session", Melatonin: "night" };
 
 /** Tags as apothecary labels: tap to add, − / + for amounts, her most-used first. */
@@ -436,7 +435,7 @@ export function HabitChips({ date, pregnant = false }: { date: string; pregnant?
   const { tags, addTag, removeTag } = useStore();
   const [err, setErr] = useState("");
   const today = localToday();
-  const names = topTags(tags, today, 6, pregnant ? NOT_IN_PREGNANCY : new Set());
+  const names = topTags(tags, today, 6, pregnant ? NOT_IN_PREGNANCY : new Set(), pregnant ? PREGNANCY_PINS : []);
   const run = (fn: () => Promise<void>) => fn().then(() => setErr("")).catch((e) => setErr((e as Error).message));
   return (
     <div className="habits">
@@ -444,7 +443,7 @@ export function HabitChips({ date, pregnant = false }: { date: string; pregnant?
       <div className="chips">
         {names.map((name) => {
           const def = tagDef(name);
-          const t = tags.find((x) => x.date === date && x.name === name);
+          const t = tags.find((x) => x.date === date && normTag(x.name) === name);
           const stepBy = def?.step ?? 1;
           const tap = () => {
             if (!t) return run(() => addTag({ date, name, amount: def?.unit ? stepBy : null, at: date === today ? new Date().toISOString() : null }));
