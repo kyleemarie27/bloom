@@ -44,7 +44,7 @@ export function MemoryCard() {
       )}
       {facts && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input type="text" placeholder="Add something about you…" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Something Bloom should remember" maxLength={240} />
+          <input type="text" placeholder="Add something" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Something Bloom should remember" maxLength={240} />
           <button className="btn" disabled={!draft.trim()}>Add</button>
         </form>
       )}

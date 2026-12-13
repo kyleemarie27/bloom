@@ -58,10 +58,10 @@ export function WhoPage() {
         <p className="muted small">Each of you gets your own login.</p>
         <div className="who-choices">
           <button className="who" aria-pressed={who === "me"} onClick={() => setWho("me")}>
-            <span aria-hidden>🤰</span><b>I'm pregnant</b><span className="tiny muted">Tracking, check-ins, the full guide</span>
+            <span aria-hidden>🤰</span><b>I'm pregnant</b>
           </button>
           <button className="who" aria-pressed={who === "partner"} onClick={() => setWho("partner")}>
-            <span aria-hidden>🤝</span><b>I'm the partner</b><span className="tiny muted">How to help, day by day</span>
+            <span aria-hidden>🤝</span><b>I'm the partner</b>
           </button>
         </div>
         {who === "partner" && partnerExists && (

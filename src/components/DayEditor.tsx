@@ -102,7 +102,7 @@ export function DayEditor({ date, compact = false }: { date: string; compact?: b
           </div>}
           <div>
             <div className="field-label">Notes</div>
-            <textarea value={log.notes ?? ""} placeholder="Anything else about today…" onChange={(e) => update({ notes: e.target.value || null }, 700)} />
+            <textarea value={log.notes ?? ""} placeholder="Notes" onChange={(e) => update({ notes: e.target.value || null }, 700)} />
           </div>
         </>
       )}

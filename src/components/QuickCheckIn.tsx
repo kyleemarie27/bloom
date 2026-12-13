@@ -63,7 +63,7 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
           <button key={t.part} className="prenatal-row" aria-pressed={on} onClick={() => toggle(t)}>
             <span className="pr-icon" aria-hidden>{t.part === "pm" ? "🌙" : "💊"}</span>
             <span><b>{title}</b>
-              <small>{!t.routine ? (on ? "Logged for today" : "Tap when you've taken it") : on ? "Added to today's nutrients" : t.routine.items.map((i) => i.name).join(", ")}</small></span>
+              {t.routine && !on && <small>{t.routine.items.map((i) => i.name).join(", ")}</small>}</span>
             <span className="pr-check" aria-hidden>✓</span>
           </button>
         );
@@ -71,7 +71,7 @@ export function QuickCheckIn({ today, preg }: { today: string; preg: Pregnancy }
       </div>
       {parts.am || parts.pm
         ? <button className="link-btn small" onClick={() => setSetup(true)}>Edit your prenatal</button>
-        : <button className="btn prenatal-add" onClick={() => setSetup(true)}>💊 Add your prenatal<small>Snap the label once; each tap then counts toward Nourish</small></button>}
+        : <button className="btn prenatal-add" onClick={() => setSetup(true)}>💊 Add your prenatal</button>}
       <HabitChips date={today} pregnant />
       {setup && <PrenatalSetup onClose={() => setSetup(false)} afterSave={(am, pm) => prenatalFood.relog(today, log.preg, am, pm)} />}
       {!byDate.has(yesterday) && <a className="small muted" href={`#/day/${yesterday}`}>Log yesterday ›</a>}

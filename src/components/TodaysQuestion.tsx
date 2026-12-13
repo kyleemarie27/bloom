@@ -54,7 +54,7 @@ export function TodaysQuestion({ g, preg, today }: { g: Gestation; preg: Pregnan
         error ? <p className="small muted">Couldn't load your answers: {error}</p> : <p className="muted row small"><span className="spin" /></p>
       ) : editing ? (
         <form className="stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); save(); }}>
-          <textarea value={text} rows={3} placeholder="Write as much or as little as you like…" onChange={(e) => setDraft(e.target.value)} aria-label="Your answer" />
+          <textarea value={text} rows={3} placeholder="Your answer…" onChange={(e) => setDraft(e.target.value)} aria-label="Your answer" />
           <div className="row" style={{ gap: 8 }}>
             <button className="btn primary small" disabled={busy || !text.trim()}>{busy ? <span className="spin" /> : "Save"}</button>
             {mine && <button type="button" className="btn ghost small" onClick={() => setDraft(null)}>Cancel</button>}
@@ -123,9 +123,7 @@ function BumpRow({ g, preg, today, has, onPick }: {
       )}
       <span className="stack" style={{ gap: 0, flex: 1, minWidth: 0 }}>
         <b className="small">{has ? `Week ${g.weeks} bump photo` : bumpDay ? "It's bump day!" : `Week ${g.weeks} bump photo`}</b>
-        <span className="tiny muted">
-          {has ? `Taken ${prettyDate(has.date)}${has.date === today ? " · today" : ""}` : "Same spot, same pose each week."}
-        </span>
+        {has && <span className="tiny muted">Taken {prettyDate(has.date)}{has.date === today ? " · today" : ""}</span>}
         {err && <span className="tiny" style={{ color: "var(--period)" }}>Couldn't save: {err}</span>}
       </span>
       <button className="btn small" onClick={() => input.current?.click()} disabled={busy}>

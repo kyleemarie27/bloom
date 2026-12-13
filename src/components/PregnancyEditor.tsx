@@ -147,7 +147,7 @@ export function PregnancyEditor({ date, preg }: { date: string; preg: Pregnancy 
           </label>
           <label>
             <div className="field-label">Notes</div>
-            <textarea value={log.notes ?? ""} placeholder="Anything else you'd want your doctor to know…" onChange={(e) => update({ notes: e.target.value || null }, 700)} />
+            <textarea value={log.notes ?? ""} placeholder="Notes" onChange={(e) => update({ notes: e.target.value || null }, 700)} />
           </label>
           </div>
       </details>

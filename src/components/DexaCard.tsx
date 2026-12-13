@@ -13,7 +13,7 @@ const LB_PER_KG = 2.20462;
 const signed = (n: number | undefined, unit: string) => (n === undefined ? null : n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${Math.abs(n)}${unit}`);
 
 function DeltaLine({ d }: { d: ScanDelta | null }) {
-  if (!d) return <span className="tiny muted">Your first scan: the next one shows the change.</span>;
+  if (!d) return null;
   const parts = [
     d.bodyFatPct !== undefined && `body fat ${signed(d.bodyFatPct, " pts")}`,
     d.leanLb !== undefined && `lean ${signed(d.leanLb, " lb")}`,

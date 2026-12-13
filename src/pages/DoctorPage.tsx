@@ -89,7 +89,7 @@ function Questions({ preg }: { preg: Pregnancy }) {
     <section className="card stack">
       <div className="section-title"><span className="ico" aria-hidden>❓</span>Questions for my doctor</div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input type="text" placeholder="Write it down before you forget…" value={text} onChange={(e) => setText(e.target.value)} aria-label="New question" />
+        <input type="text" placeholder="A question…" value={text} onChange={(e) => setText(e.target.value)} aria-label="New question" />
         <button className="btn primary" disabled={!text.trim()}>Add</button>
       </form>
       {open.length === 0 && <p className="small muted">Ideas: Which prenatal do you recommend? Is my medication safe? When is my first ultrasound?</p>}
