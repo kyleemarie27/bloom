@@ -42,9 +42,7 @@ function Memories({ preg }: { preg: Pregnancy }) {
           <h3 className="card-h">Your bump, week by week</h3>
           <span className="tiny muted">{photos.length} {photos.length === 1 ? "photo" : "photos"}</span>
         </div>
-        {photos.length === 0 ? (
-          <p className="small muted">Add a bump photo from Today each week. They'll line up here into a flip-book.</p>
-        ) : (
+        {photos.length === 0 ? null : (
           <div className="bump-grid">
             {photos.map((ph) => (
               <button key={ph.week} className="bump-tile" onClick={() => setOpen(ph)} aria-label={`Week ${ph.week} bump photo`}>
@@ -74,10 +72,9 @@ function Memories({ preg }: { preg: Pregnancy }) {
 
       <section className="stack" style={{ gap: 12 }}>
         <h3 className="card-h">Your answers</h3>
-        <p className="small muted">You each answer your own question every day. You see each other's once you've written yours.</p>
         {error && <p className="small muted">Couldn't load your answers: {error}</p>}
         {entries === null && !error && <p className="muted row small"><span className="spin" /></p>}
-        {entries?.length === 0 && <p className="small muted">Answer today's question on the Today page and it's saved here.</p>}
+        {entries?.length === 0 && <p className="small muted">Answers from Today are saved here.</p>}
         {[...days].map(([date, list]) => (
           <article key={date} className="card stack memory-entry">
             <div className="tiny muted">{prettyDate(date, true)} · {gaLabel(gestation(date, preg))}</div>

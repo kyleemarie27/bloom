@@ -27,11 +27,11 @@ export function MemoryCard() {
   return (
     <Fold title="What Bloom remembers">
       <p className="muted small">
-        Things you've mentioned in Ask Bloom that help it answer you specifically. They're used in chats, your daily note and the deep dive. Remove anything that's wrong or that you'd rather it forgot.
+        Things from Ask that Bloom uses to answer you.
       </p>
       {err && <div className="notice err small">{err}</div>}
       {facts === null && !err && <p className="muted row small"><span className="spin" /> Loading…</p>}
-      {facts?.length === 0 && <p className="small muted">Nothing yet. Chat with Bloom, or add something below (for example "First pregnancy" or "Vegetarian").</p>}
+      {facts?.length === 0 && <p className="small muted">Nothing yet.</p>}
       {facts && facts.length > 0 && (
         <ul className="memory-list">
           {facts.map((f) => (
@@ -44,7 +44,7 @@ export function MemoryCard() {
       )}
       {facts && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input type="text" placeholder="Add something about you…" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Something Bloom should remember" maxLength={240} />
+          <input type="text" placeholder="Add something" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Something Bloom should remember" maxLength={240} />
           <button className="btn" disabled={!draft.trim()}>Add</button>
         </form>
       )}

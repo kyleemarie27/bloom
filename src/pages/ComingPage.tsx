@@ -53,7 +53,7 @@ export function ComingPage() {
           {showPast && <ol className="coming-list past">{past.map((i) => <Row key={i.id} item={i} preg={preg} open={false} />)}</ol>}
         </div>
       )}
-      <p className="tiny muted">Windows are typical timing; your practice may do things a little earlier or later.</p>
+      <p className="tiny muted">Typical timing; your practice may vary.</p>
     </div>
   );
 }
@@ -100,7 +100,7 @@ function Track({ items, now, dueDate }: { items: ComingItem[]; now: number; dueD
   const align = (w: number) => (w < 5 ? "start" : w > 35 ? "end" : "mid");
   return (
     <div className="ctl" role="img" aria-label={`Week ${Math.floor(now)} of 40. ${marks.map((m) => `${LABEL[m.i.sched ?? m.i.id]} ${whenShort(m.i)}`).join(", ")}.`}>
-      <p className="ctl-you"><i aria-hidden /> You're {Math.floor(now)} weeks{Math.round((now % 1) * 7) ? `, ${Math.round((now % 1) * 7)} days` : ""} along · {Math.max(0, Math.round((40 - now) * 7))} days to go</p>
+      <p className="ctl-you"><i aria-hidden /> You're {Math.floor(now)} weeks{Math.round((now % 1) * 7) ? `, ${Math.round((now % 1) * 7)} day${Math.round((now % 1) * 7) === 1 ? "" : "s"}` : ""} along · {Math.max(0, Math.round((40 - now) * 7))} days to go</p>
       <div className="ctl-row above">
         {marks.map((m, n) => n % 2 === 0 && (
           <span key={m.i.id} className={`ctl-tag ${align(m.w)}${m.i.kind === "booked" ? " booked" : ""}${m.i.past ? " past" : ""}`} style={{ left: `${pct(m.w)}%` }}>

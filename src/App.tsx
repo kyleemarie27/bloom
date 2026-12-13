@@ -7,6 +7,7 @@ import { PartnerToday } from "./pages/PartnerToday";
 import { PartnerCycleToday } from "./pages/PartnerCycleToday";
 import { TodayPage } from "./pages/Today";
 import { WhoPage } from "./pages/WhoPage";
+import { TodayRead } from "./components/DeepDive";
 import { shouldAskViewer } from "./lib/viewer";
 
 // Today ships with the app; every other page loads the first time it's opened (and is cached after),
@@ -89,7 +90,7 @@ export function App() {
           : page === "import" ? <ImportPage />
           : page === "weeks" ? (arg === "all" ? <WeeksPage /> : <ComingPage />)
           : page === "week" ? <WeekPage week={Number(arg)} tab={route[2]} />
-          : page === "read" ? <WeekPage week={Number(arg)} tab="read" />
+          : page === "read" ? <TodayRead />
           : page === "doctor" ? <DoctorPage />
           : page === "ask" ? <AskPage key={arg ?? ""} first={arg ? decodeURIComponent(arg) : null} />
           : page === "memories" ? <MemoriesPage />

@@ -458,3 +458,18 @@ a.po-due span { letter-spacing: 0; opacity: .7; }
 /* Pregnancy Today: softer rules between cards, none above the first. */
 .almanac-today.preg .paper .card { border-top-color: var(--line); }
 .almanac-today.preg .paper > .card:first-child { border-top: 0; padding-top: 2px; }
+
+/* Compact pregnancy hero (Dec 2026): about a quarter of the screen, so the check-in sits above the fold. */
+.preg-dusk { text-align: left; padding-top: calc(14px + env(safe-area-inset-top)); padding-bottom: 44px; }
+.preg-row { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.preg-row .preg-orbit { margin: 0; flex: none; }
+.preg-row .po-bubble { width: 80px; height: 80px; }
+.preg-row .po-bubble svg { width: 72px; height: 72px; }
+.preg-row .preg-ga { min-width: 0; }
+.preg-row .preg-ga h1 { font-size: 34px; }
+.preg-row .preg-ga h1 small { font-size: 17px; }
+.preg-row .preg-ga p { margin-top: 4px; font-size: 15px; }
+.preg-row .next-pill { margin-top: 8px; font-size: 13px; padding: 6px 12px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.preg-row .next-pill b { font-size: 15px; }
+.preg-row .po-due { margin-top: 8px; font-size: 9.5px; display: block; }
+.preg-row .preg-ga h1 { line-height: 1.05; }

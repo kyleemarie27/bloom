@@ -42,13 +42,13 @@ function AddSheet({ onClose }: { onClose: () => void }) {
         {mode === "menu" && (
           <div className="add-menu">
             {goals && <>
-              <button className="add-opt" onClick={() => setMode("food")}><span>🍽️</span>Food<small>say it, snap it, or tap a usual</small></button>
-              <button className="add-opt" onClick={() => setMode("weight")}><span>⚖️</span>Weight<small>this morning's weigh-in</small></button>
-              <button className="add-opt" onClick={() => setMode("workout")}><span>🏃‍♀️</span>Workout<small>if Oura or Apple Health missed it</small></button>
+              <button className="add-opt" onClick={() => setMode("food")}><span>🍽️</span>Food</button>
+              <button className="add-opt" onClick={() => setMode("weight")}><span>⚖️</span>Weight</button>
+              <button className="add-opt" onClick={() => setMode("workout")}><span>🏃‍♀️</span>Workout</button>
             </>}
-            <button className="add-opt" onClick={() => setMode("note")}><span>✍️</span>Note<small>mucus, a strip you read by eye, alcohol, how you feel</small></button>
-            {goals && pregnant && <button className="add-opt" onClick={() => setMode("prenatal")}><span>💊</span>Your prenatal<small>snap the label so it counts toward Nourish</small></button>}
-            <button className="add-opt" onClick={() => setMode("labs")}><span>🧪</span>Lab results<small>PDF, photo, JSON, CSV or pasted text</small></button>
+            <button className="add-opt" onClick={() => setMode("note")}><span>✍️</span>Note</button>
+            {goals && pregnant && <button className="add-opt" onClick={() => setMode("prenatal")}><span>💊</span>Your prenatal</button>}
+            <button className="add-opt" onClick={() => setMode("labs")}><span>🧪</span>Lab results</button>
             <div className="add-opt as-div"><span>🌡️</span>LH strip<LhUploadButton date={localToday()} onSaved={onClose} /></div>
           </div>
         )}
@@ -185,7 +185,6 @@ function LabForm({ onDone }: { onDone: () => void }) {
   const setDate = (from: string, to: string) => setImp((cur) => cur && { ...cur, rows: cur.rows.map((r) => (r.date === from ? { ...r, date: to } : r)) });
   return (
     <div className="stack">
-      <p className="small muted">Check each value; tap to fix, ✕ to drop. Nothing is saved until you tap Save.</p>
       {imp.warnings.map((w) => <div key={w} className="notice warn small">{w}</div>)}
       <div className="lab-group">
         <label className="row between small">

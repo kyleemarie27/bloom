@@ -123,7 +123,7 @@ export function PlanCard({ info }: { info: Today }) {
     <details className="card plan">
       <summary>
         <span className="section-title"><span className="ico" aria-hidden>🧭</span>Your plan this cycle</span>
-        <span className="small muted">Everything you need to know to time it, in one place.</span>
+        
       </summary>
       <div className="stack" style={{ marginTop: 12, gap: 12 }}>
         <div>

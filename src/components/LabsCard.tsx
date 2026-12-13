@@ -50,10 +50,7 @@ export function LabsCard({ uploadable = false }: { uploadable?: boolean }) {
     return (
       <section className="card stack" aria-label="Labs">
         <div className="section-title"><span className="ico" aria-hidden>🧪</span>Labs and results</div>
-        <p className="small muted" style={{ margin: 0 }}>
-          {canAdd ? "Upload your prenatal blood work (a portal screenshot, PDF or photo). You check every row before it saves, and Bloom explains each one."
-            : `Results ${momName || "she"} adds show up here.`}
-        </p>
+        {!canAdd && <p className="small muted" style={{ margin: 0 }}>Results {momName || "she"} adds show up here.</p>}
         {canAdd && <button className="btn primary" style={{ alignSelf: "flex-start" }} onClick={() => setAdding(true)}>Add results</button>}
         {sheet}
       </section>

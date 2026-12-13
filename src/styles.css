@@ -1208,3 +1208,31 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 .btn.prenatal-add small { font-size: 12px; color: var(--muted); font-weight: 400; }
 .ctl-you { margin: 0 0 8px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .ctl-you i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #fbf6fc; border: 3px solid var(--brand); }
+.energy { display: flex; flex-direction: column; gap: 8px; }
+.energy-line { margin: 0; }
+.energy-gain { margin: 0; line-height: 1.35; }
+.energy-acts { gap: 8px; }
+.one-thing-row { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.one-thing-row input { margin-top: 3px; width: 20px; height: 20px; flex: none; }
+.one-thing-row span { display: flex; flex-direction: column; gap: 3px; }
+.one-thing-row b { font-weight: 600; line-height: 1.3; }
+.one-thing-row small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.one-thing-row input:checked + span b { text-decoration: line-through; text-decoration-color: var(--muted); }
+.habits { display: flex; flex-direction: column; gap: 6px; }
+.habits-head { display: flex; justify-content: space-between; align-items: baseline; }
+.habits-head .field-label { margin: 0; }
+.habit { display: inline-flex; align-items: stretch; border-radius: 999px; border: 1px solid var(--line); overflow: hidden; }
+.habit.on { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 18%, transparent); }
+.habit button { background: none; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.habit-tap { padding: 8px 12px; }
+.habit-less { padding: 8px 4px 8px 12px; color: var(--muted); }
+.prenatal-taps { display: grid; gap: 8px; }
+.prenatal-taps.two { grid-template-columns: 1fr 1fr; }
+.prenatal-taps.two .prenatal-row { padding: 10px 12px; gap: 8px; }
+.prenatal-taps.two .prenatal-row small { display: none; }
+.prenatal-taps.two .prenatal-row b { font-size: 14px; }
+.prenatal-taps.two .pr-check { width: 22px; height: 22px; }
+.dive-in { animation: fade 0.25s ease-out; }
+.dive-skel { display: grid; gap: 10px; min-height: 60vh; }
+.dive-skel i { display: block; height: 12px; border-radius: 6px; background: var(--line); opacity: 0.6; }
+.read-page .back-link { color: var(--muted); text-decoration: none; }

@@ -5,7 +5,7 @@ import { personalGestation, scansForAi, timelineForAi } from "../../shared/scans
 import type { Pregnancy } from "../../shared/types";
 import { weekContent, type WeekContent } from "../content/pregnancy";
 import { api, type DeepDive as Dive } from "../lib/api";
-import { newId, useSavePregnancy } from "../lib/pregnancy";
+import { newId, usePregnancy, useSavePregnancy } from "../lib/pregnancy";
 import { useStore } from "../lib/store";
 import { Prose } from "./WeekGuide";
 
@@ -56,26 +56,31 @@ function prewriteTomorrow(today: string, preg: Pregnancy, byDate: ByDate) {
   setTimeout(() => api.deepDive(tomorrow, key, context, false).catch(() => {}), 4000);
 }
 
+/** Reads already fetched this session, so the reader opens on the text the Today card just loaded. */
+const cache = new Map<string, Dive>();
+
 export function useDeepDive(_g: Gestation, preg: Pregnancy, _week: WeekContent) {
   const { byDate } = useStore();
-  const [dive, setDive] = useState<Dive | null>(null);
-  const [err, setErr] = useState("");
   const date = localToday();
   const { key, context } = useMemo(() => diveFor(date, preg, byDate),
     // Written once per gestational day: later logs don't rewrite it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [date, gaLabel(personalGestation(date, preg))]);
+  const [dive, setDive] = useState<Dive | null>(() => cache.get(date + key) ?? null);
+  const [err, setErr] = useState("");
 
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     setErr("");
+    if (attempt === 0 && cache.has(date + key)) return;
     api.deepDive(date, key, context, attempt > 0)
       .then((d) => {
         if (!live) return;
         // Belt and braces: never show a read that's missing its body.
         if (!d.sections?.length) setErr("Today's read came out incomplete.");
         else {
+          cache.set(date + key, d);
           setDive(d);
           prewriteTomorrow(date, preg, byDate);
         }
@@ -86,7 +91,7 @@ export function useDeepDive(_g: Gestation, preg: Pregnancy, _week: WeekContent) 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, key, context, attempt]);
-  return { dive, err, retry: () => { setDive(null); setAttempt((n) => n + 1); } };
+  return { dive, err, retry: () => { cache.delete(date + key); setDive(null); setAttempt((n) => n + 1); } };
 }
 
 /** Today's in-depth article: written once a day by AI for this exact gestational day. */
@@ -104,16 +109,24 @@ export function DeepDive({ g, preg, week }: { g: Gestation; preg: Pregnancy; wee
       </div>
     );
   }
-  if (!dive) return <p className="muted row"><span className="spin" /> Writing today's deep dive…</p>;
+  if (!dive) {
+    // Holds the article's shape while it's written, so nothing jumps when it lands.
+    return (
+      <div className="dive-skel" aria-busy="true">
+        <p className="muted small row"><span className="spin" /> Writing today's read…</p>
+        <i style={{ width: "70%" }} /><i /><i /><i style={{ width: "85%" }} /><i /><i style={{ width: "60%" }} />
+      </div>
+    );
+  }
 
   const ask = (t: string) => {
     save({ questions: [...preg.questions, { id: newId(), text: t, created: date, done: null }] });
     setAdded([...added, t]);
   };
   return (
-    <article className="deep-dive stack">
+    <article className="deep-dive stack dive-in">
       <div>
-        <div className="tiny muted">Today's deep dive · grab a tea, about {dive.minutes || 4} min</div>
+        <div className="tiny muted">About {dive.minutes || 4} min</div>
         <h3 className="dive-title">{dive.title}</h3>
       </div>
       {dive.opener && <p className="dive-opener">{dive.opener}</p>}
@@ -135,5 +148,21 @@ export function DeepDive({ g, preg, week }: { g: Gestation; preg: Pregnancy; wee
         {added.includes(dive.title) ? "Added to your questions ✓" : "+ Add a question about this for my doctor"}
       </button>
     </article>
+  );
+}
+
+/** #/read: today's read on its own page, opened from the Today card with the text already loaded. */
+export function TodayRead() {
+  const p = usePregnancy();
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+  if (!p) return <a className="btn" href="#/today">Back to today</a>;
+  const { g, preg } = p;
+  const week = weekContent(g.weeks);
+  return (
+    <div className="stack read-page">
+      <a className="back-link small" href="#/today">‹ Today</a>
+      <div className="card"><DeepDive g={g} preg={preg} week={week} /></div>
+      <a className="btn ghost" href={`#/week/${g.weeks}`}>Week {g.weeks} guide ›</a>
+    </div>
   );
 }

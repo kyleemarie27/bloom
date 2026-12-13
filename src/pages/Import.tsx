@@ -119,7 +119,7 @@ export function ImportPage() {
       {step === "choose" && (
         <div className="stack fade-in">
           <h1>Import your history</h1>
-          <p className="muted">Bring your past cycles over so Bloom's predictions start out smart. Pick every app you've used. We'll go one at a time.</p>
+          <p className="muted">Pick every app you've used.</p>
           {(Object.keys(APPS) as Source[]).map((s) => (
             <button
               key={s}

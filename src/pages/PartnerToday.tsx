@@ -53,7 +53,7 @@ export function PartnerToday() {
 
       <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
 
-      <p className="tiny muted center">Bloom gives general information, not medical advice.</p>
+      <p className="tiny muted center">General information, not medical advice.</p>
     </div>
     </div>
   );

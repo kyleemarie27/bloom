@@ -170,7 +170,7 @@ function TimingBasics({ who }: { who: string }) {
     <details className="card plan">
       <summary>
         <span className="section-title"><span className="ico" aria-hidden>🧭</span>Timing, simply</span>
-        <span className="small muted">The whole thing in five lines.</span>
+        
       </summary>
       <div className="guide-rows" style={{ marginTop: 12 }}>
         <div className="guide-row"><span className="guide-ico" aria-hidden>🗓️</span><span>The window is 7 days: 5 before ovulation, the day itself and the day after.</span></div>

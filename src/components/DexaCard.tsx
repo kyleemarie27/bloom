@@ -13,7 +13,7 @@ const LB_PER_KG = 2.20462;
 const signed = (n: number | undefined, unit: string) => (n === undefined ? null : n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${Math.abs(n)}${unit}`);
 
 function DeltaLine({ d }: { d: ScanDelta | null }) {
-  if (!d) return <span className="tiny muted">Your first scan: the next one shows the change.</span>;
+  if (!d) return null;
   const parts = [
     d.bodyFatPct !== undefined && `body fat ${signed(d.bodyFatPct, " pts")}`,
     d.leanLb !== undefined && `lean ${signed(d.leanLb, " lb")}`,
@@ -43,7 +43,7 @@ export function DexaCard() {
         <button className="btn" onClick={() => setAdding(true)}>＋ Add a DEXA scan</button>
       </div>
       {!latest ? (
-        <p className="muted small">Add a BodySpec PDF (or any DEXA report) and Bloom sets your calorie floor and protein from your real lean mass instead of an estimate.</p>
+        <p className="muted small">Sets your calorie floor and protein from your real lean mass.</p>
       ) : (
         <>
           <div className="grid2">
@@ -180,7 +180,7 @@ function DexaSheet({ onClose }: { onClose: () => void }) {
               <input type="file" accept="application/pdf,image/*" hidden disabled={!!busy} onChange={(e) => e.target.files?.[0] && read(e.target.files[0])} />
             </label>
             <button className="btn ghost" onClick={() => setDraft(EMPTY)}>Type it in instead</button>
-            <p className="tiny muted">AI copies the numbers from the latest scan in the report. You check every one before anything is saved.</p>
+            
           </div>
         ) : (
           <div className="stack">

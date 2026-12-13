@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTag, normTag, ouraTagName, sameSession, tagAmount, tagChoices } from "../shared/tags";
+import { cleanTag, normTag, ouraTagName, sameSession, tagAmount, tagChoices, topTags } from "../shared/tags";
 import { cleanDayEntry, entryEmpty, mergeDay, atOn } from "../shared/dayEntry";
 import { fromMindful, readHealthImport } from "../shared/appleHealth";
 
@@ -106,5 +106,17 @@ describe("Run-together Oura codes", () => {
     expect(normTag("Coldplunge")).toBe("Cold plunge");
     expect(normTag("Book club")).toBe("Book club");
     expect(normTag("Zxqv")).toBe("Zxqv");
+  });
+});
+
+describe("topTags", () => {
+  it("puts the labels logged on the most days first, skips what doesn't fit, and fills from the catalog", () => {
+    const t = (date: string, name: string) => ({ date, name, amount: null, at: null, source: "manual" }) as any;
+    const tags = [t("2026-12-10", "Water"), t("2026-12-11", "Water"), t("2026-12-12", "Water"), t("2026-12-12", "Walk"), t("2026-12-11", "Walk"),
+      t("2026-12-12", "Alcohol"), t("2026-12-12", "Alcohol"), t("2026-12-12", "Alcohol"), t("2026-10-01", "Sauna")];
+    const top = topTags(tags, "2026-12-13", 4, new Set(["Alcohol"]));
+    expect(top.slice(0, 2)).toEqual(["Water", "Walk"]);
+    expect(top).toHaveLength(4);
+    expect(top).not.toContain("Alcohol");
   });
 });

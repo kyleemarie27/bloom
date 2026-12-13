@@ -123,8 +123,7 @@ export function WeekGuide({ week, preg, seed, recentSymptoms = [], deepDive, ini
             {deep.decisions?.length ? (
               <details className="ref" open>
                 <summary>Decisions coming up</summary>
-                <p className="small muted">There's no wrong answer; these are yours to talk through with your doctor.</p>
-                <Cards items={deep.decisions} />
+                        <Cards items={deep.decisions} />
               </details>
             ) : null}
             {viewer === "partner" ? (
@@ -132,7 +131,7 @@ export function WeekGuide({ week, preg, seed, recentSymptoms = [], deepDive, ini
             ) : current ? (
               <a className="partner-link" href="#/partner">
                 <span aria-hidden>🤝</span>
-                <span><b>{preg.partnerName?.trim() || "Your partner"}'s page</b><span className="tiny muted block">How to help this week, one thing to do each day</span></span>
+                <span><b>{preg.partnerName?.trim() || "Your partner"}'s page</b></span>
                 <span aria-hidden>›</span>
               </a>
             ) : null}

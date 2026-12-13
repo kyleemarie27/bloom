@@ -36,13 +36,13 @@ export function DayPage({ date }: { date: string }) {
 
       {role === "partner" && !pregDay ? <DaySummary log={byDate.get(date)} tests={tests} /> : <>
       {role !== "partner" && pregDay ? <>
-        {/* Pregnancy: say it, then how you are, then food; labels and habits fold away. */}
+        {/* Pregnancy: food first (logged all day), then the story and how you are; labels fold away. */}
+        <DayRecord date={date} />
         <DayStory key={date} date={date} />
         <div className="card stack">
           <h2>How you are</h2>
           <PregnancyEditor date={date} preg={p.preg} />
         </div>
-        <DayRecord date={date} />
         <details className="log-more labels-more" open={tags.some((t) => t.date === date) || undefined}>
           <summary>Labels <em>&amp;</em> habits</summary>
           <TagsCard date={date} pregnant headless />

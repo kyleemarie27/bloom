@@ -1,5 +1,5 @@
 import type { VercelRequest } from "@vercel/node";
-import { fatFreeLb, weightSummary } from "../../shared/body.js";
+import { fatFreeLb, weightSummary, workingWeight } from "../../shared/body.js";
 import { buildModel, phaseFor } from "../../shared/cycle.js";
 import { addDays, isISODate } from "../../shared/dates.js";
 import { intakeByDay, type Meal } from "../../shared/food.js";
@@ -94,7 +94,7 @@ async function inputsFor(today: string) {
   const scan = scans.at(-1);
   const state = goalState({
     goals, settings: data.settings, model, logs: data.logs, today,
-    body: { weightLb: weight.avg, lossRateLbPerWeek: weight.rate, leanLb: scan && !preg ? fatFreeLb(scan) : null },
+    body: { weightLb: workingWeight(weight, today), lossRateLbPerWeek: weight.rate, leanLb: scan && !preg ? fatFreeLb(scan) : null },
     prediction: prediction?.date === today ? prediction : null,
   });
   const g = preg ? gestation(today, preg) : null;

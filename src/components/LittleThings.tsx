@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { addDays } from "../../shared/dates";
 import type { Gestation } from "../../shared/pregnancy";
 import type { Pregnancy } from "../../shared/types";
 import { dailyTodos, type WeekContent } from "../content/pregnancy";
@@ -9,72 +8,43 @@ import { useTodayPlan } from "../lib/todayPlan";
 
 const dayKey = (date: string) => `bloom-bites-${date}`;
 
-/** Days in a row (ending today, or yesterday if nothing is checked yet today) with at least one to-do done. */
-function streak(today: string): number {
-  let d = readLocal<string[]>(dayKey(today), []).length ? today : addDays(today, -1);
-  let n = 0;
-  while (n < 365 && readLocal<string[]>(dayKey(d), []).length) {
-    n++;
-    d = addDays(d, -1);
-  }
-  return n;
-}
-
 /**
- * Three small things to do today, new every day. Written by AI for her exact day and what she's
- * logged (never repeating the last ten days); without AI, picked from the week's list, a symptom
- * she's logged and small habits.
+ * One thing for today, with the reason. Written by AI for her exact day and rewritten when today's
+ * check-in changes, so it answers what she logged (shared plan in src/lib/todayPlan.ts); without AI,
+ * picked from the week's list and a symptom she's logged. "Another idea" shows the next one.
  */
 export function LittleThings({ g, preg, week, today }: { g: Gestation; preg: Pregnancy; week: WeekContent; today: string }) {
   const { dayLogs } = useStore();
   const { plan, loading } = useTodayPlan(today, { g, preg, week });
   const todos = plan?.todos.length
-    ? plan.todos.map((t) => ({ ...t, scope: "day" as const }))
+    ? plan.todos
     : dailyTodos(week, g.days, g.totalDays, recentSymptoms(dayLogs, today, 3));
-  const weekKey = `bloom-todo-${preg.positiveTestDate}-w${week.week}`;
+  const [n, setN] = useState(0);
   const [done, setDone] = useState<string[]>(() => readLocal(dayKey(today), []));
-  const [weekDone, setWeekDone] = useState<string[]>(() => readLocal(weekKey, []));
-  const isDone = (t: string, scope: "day" | "week") => done.includes(t) || (scope === "week" && weekDone.includes(t));
-
-  const toggle = (t: string, scope: "day" | "week") => {
-    const on = !isDone(t, scope);
-    const next = on ? [...done, t] : done.filter((x) => x !== t);
+  const item = todos.length ? todos[n % todos.length] : null;
+  const isDone = !!item && done.includes(item.t);
+  const toggle = () => {
+    if (!item) return;
+    const next = isDone ? done.filter((x) => x !== item.t) : [...done, item.t];
     setDone(next);
     writeLocal(dayKey(today), next);
-    if (scope === "week") {
-      const w = on ? [...weekDone, t] : weekDone.filter((x) => x !== t);
-      setWeekDone(w);
-      writeLocal(weekKey, w);
-    }
   };
 
-  const count = todos.filter((i) => isDone(i.t, i.scope)).length;
-  const days = streak(today);
-
   return (
-    <section className="card stack bites" aria-label="Little things for today">
+    <section className="card stack bites one-thing" aria-label="One thing for today">
       <div className="row between" style={{ alignItems: "baseline" }}>
-        <h3 className="card-h">Little things</h3>
-        <span className={`bite-count${count === todos.length ? " all" : ""}`}>{count} of {todos.length}</span>
+        <h3 className="card-h">One thing today</h3>
+        {todos.length > 1 && !loading && <button className="cap-link" onClick={() => setN(n + 1)}>Another idea ›</button>}
       </div>
-      {loading ? <p className="muted row small"><span className="spin" /> Picking today's little things…</p> : <ul className="checklist">
-        {todos.map((i) => (
-          <li key={i.t}>
-            <label>
-              <input type="checkbox" checked={isDone(i.t, i.scope)} onChange={() => toggle(i.t, i.scope)} />
-              <span>
-                {i.t}
-                {i.scope === "week" && <span className="week-tag">This week</span>}
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>}
-      {count === todos.length ? (
-        <p className="bites-done">All done for today. That's real care for you and the baby. 🎉</p>
-      ) : days >= 2 ? (
-        <p className="tiny muted">🔥 {days} days in a row. Keep it going.</p>
-      ) : null}
+      {loading && !item ? <p className="muted row small"><span className="spin" /> Picking one for today…</p> : item && (
+        <label className="one-thing-row">
+          <input type="checkbox" checked={isDone} onChange={toggle} />
+          <span>
+            <b>{item.t}</b>
+            {"why" in item && item.why && <small>{item.why}</small>}
+          </span>
+        </label>
+      )}
     </section>
   );
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "../shared/dates";
 import {
   cleanBodyScan, dailyWeights, fatFreeLb, movingAverage, nextScanDue, rateLabel, scanDelta, trendSeries, weeklyRate,
-  weightSummary, type WeightEntry,
+  weightSummary, workingWeight, type WeightEntry,
 } from "../shared/body";
 
 const T = "2026-12-14";
@@ -107,5 +107,17 @@ describe("DEXA scans", () => {
     expect(nextScanDue(s, 3, false)).toBe("2026-12-01");
     expect(nextScanDue(s, 3, true)).toBeNull();
     expect(nextScanDue([], 3, false)).toBeNull();
+  });
+});
+
+describe("workingWeight", () => {
+  it("plans from one recent weigh-in until the average exists, then the average", () => {
+    const T = "2026-12-13";
+    expect(workingWeight(weightSummary([{ date: "2026-12-12", lb: 141 } as WeightEntry], T), T)).toBe(141);
+    expect(workingWeight(weightSummary([{ date: "2026-11-01", lb: 141 } as WeightEntry], T), T)).toBeNull();
+    const many = ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"].map((date, i) => ({ date, lb: 140 + i }) as WeightEntry);
+    const s = weightSummary(many, T);
+    expect(s.avg).not.toBeNull();
+    expect(workingWeight(s, T)).toBe(s.avg);
   });
 });

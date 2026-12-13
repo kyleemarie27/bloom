@@ -34,8 +34,7 @@ export function OuraSettings() {
   return (
     <Fold title="Oura" id="oura">
       <p className="muted small">
-        Bloom reads your nightly temperature, resting heart rate and HRV from Oura once a day. A temperature rise that holds for
-        3 nights confirms you ovulated. Nothing is sent to Oura, and your tokens stay in your own database.
+        Temperature, resting heart rate and HRV, once a day. Nothing is sent to Oura.
       </p>
       {justConnected && oura?.connected && <div className="notice">Oura is connected. Bloom pulled your last 90 nights.</div>}
       {failed && <div className="notice warn">Oura didn't connect: {failed}</div>}
@@ -64,7 +63,7 @@ export function OuraSettings() {
           </p>
           {oura.counts && <p className="tiny muted">Last sync, from Oura: {countLine(oura.counts)}.</p>}
           {oura.counts?.workouts === 0 && (
-            <p className="tiny muted">Oura sent no workouts, so there's nothing for Bloom to add yet. Bloom only gets workouts that show in the Oura app's activity list, so check they're there, then tap Sync now.</p>
+            <p className="tiny muted">No workouts from Oura. Only ones in the Oura app's activity list come through.</p>
           )}
           {oura.lastError && <div className="notice warn small">Last sync didn't work: {oura.lastError}</div>}
           {(!oura.workouts || !oura.sessions || missing.length > 0) && (

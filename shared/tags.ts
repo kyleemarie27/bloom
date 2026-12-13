@@ -159,6 +159,24 @@ export function tagChoices(tags: Tag[], today: string): { name: string; emoji: s
 }
 
 /**
+ * Her habits, most-used first: labels logged on the most days in the last 30, then (to fill a row
+ * on a new account) the catalog in its order. `skip` drops labels that don't fit right now (e.g.
+ * Alcohol in pregnancy).
+ */
+export function topTags(tags: Tag[], today: string, n: number, skip: Set<string> = new Set()): string[] {
+  const from = new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10);
+  const days = new Map<string, Set<string>>();
+  for (const t of tags) {
+    if (t.date < from || t.date > today || skip.has(t.name)) continue;
+    if (!days.has(t.name)) days.set(t.name, new Set());
+    days.get(t.name)!.add(t.date);
+  }
+  const used = [...days.keys()].sort((a, b) => days.get(b)!.size - days.get(a)!.size || a.localeCompare(b));
+  const fill = TAG_CATALOG.map((d) => d.name).filter((x) => !skip.has(x) && !used.includes(x));
+  return [...used, ...fill].slice(0, n);
+}
+
+/**
  * Meditation from two places (Oura and Apple Health, and the Oura app writes to Apple Health too):
  * the same session seen twice is one session. Two are the same when they're on the same day and start
  * within 10 minutes of each other.

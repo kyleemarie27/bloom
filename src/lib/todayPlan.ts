@@ -9,6 +9,25 @@ import { useStore } from "./store";
 
 type Result = { line: string; plan: DayPlan | null };
 
+/** A short, stable fingerprint of a string. */
+function hash(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+/** The value, once it has stopped changing for a moment (a burst of taps rewrites the plan once). */
+function useSettled(value: string, ms = 2500): string {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    if (value === settled) return;
+    if (!settled) { setSettled(value); return; }
+    const t = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(t);
+  }, [value, settled, ms]);
+  return settled;
+}
+
 /** One request per day, shared by everything on screen that uses it (note, to-dos, partner move, Ask ideas). */
 const pending = new Map<string, Promise<Result>>();
 
@@ -49,7 +68,12 @@ export function useTodayPlan(date: string, p: { g: Gestation; preg: Pregnancy; w
   const [res, setRes] = useState<Result | null>(null);
   const [err, setErr] = useState("");
   const g = p ? personalGestation(date, p.preg) : null;
-  const key = g ? `preg-${gaLabel(g).replace(" ", "")}` : "";
+  // Today's check-in is part of the key, so the plan (and the one tip on Today) is rewritten for how
+  // she says she is: once after the first check-in, and again if she changes it.
+  const today = byDate.get(date);
+  const checkIn = today ? `${today.symptoms ?? ""}|${today.mood ?? ""}` : "";
+  const liveKey = g ? `preg-${gaLabel(g).replace(" ", "")}${checkIn.replace(/\|/g, "") ? `-c${hash(checkIn)}` : ""}` : "";
+  const key = useSettled(liveKey);
 
   useEffect(() => {
     if (!p || !g || !aiEnabled) return;
@@ -66,7 +90,7 @@ export function useTodayPlan(date: string, p: { g: Gestation; preg: Pregnancy; w
     return () => {
       live = false;
     };
-    // Logs are read once per day on purpose: the plan is written once a day.
+    // Logs are read when the key changes: once a day, and again when today's check-in changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, key, aiEnabled]);
 

@@ -56,7 +56,7 @@ function Appointments({ preg }: { preg: Pregnancy }) {
         <div className="section-title"><span className="ico" aria-hidden>📅</span>Appointments</div>
         <a className="btn ghost small" href="#/weeks">What's coming ›</a>
       </div>
-      {mine.length === 0 && <p className="small muted">Nothing booked yet. Book visits in What's coming and they show up here and on your visit summary.</p>}
+      {mine.length === 0 && <p className="small muted">Nothing booked yet.</p>}
       {mine.map((a) => (
         <div key={a.id} className={`appt${a.date < today ? " past" : ""}`}>
           <div className="appt-date"><b>{prettyDate(a.date).split(" ")[1]}</b><span>{prettyDate(a.date).split(" ")[0]}</span></div>
@@ -89,10 +89,10 @@ function Questions({ preg }: { preg: Pregnancy }) {
     <section className="card stack">
       <div className="section-title"><span className="ico" aria-hidden>❓</span>Questions for my doctor</div>
       <form className="row" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input type="text" placeholder="Write it down before you forget…" value={text} onChange={(e) => setText(e.target.value)} aria-label="New question" />
+        <input type="text" placeholder="A question…" value={text} onChange={(e) => setText(e.target.value)} aria-label="New question" />
         <button className="btn primary" disabled={!text.trim()}>Add</button>
       </form>
-      {open.length === 0 && <p className="small muted">Nothing yet. Ideas: Which prenatal do you recommend? Is my medication safe? When is my first ultrasound?</p>}
+      {open.length === 0 && <p className="small muted">Ideas: Which prenatal do you recommend? Is my medication safe? When is my first ultrasound?</p>}
       <ul className="checklist">
         {open.map((q) => (
           <li key={q.id}>
@@ -229,7 +229,7 @@ function VisitSummary({ preg }: { preg: Pregnancy }) {
           <ol className="small">{preg.questions.filter((q) => !q.done).map((q) => <li key={q.id}>{q.text}</li>)}</ol>
         )}
       </div>
-      <p className="tiny muted">From Bloom, a personal tracker. Self-reported; {s.loggedDays} days logged in this range.</p>
+      <p className="tiny muted">From Bloom, a personal tracker. Self-reported; {s.loggedDays} day{s.loggedDays === 1 ? "" : "s"} logged in this range.</p>
     </section>
   );
 }

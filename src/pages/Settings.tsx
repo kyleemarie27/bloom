@@ -52,7 +52,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
       {aiEnabled && <MemoryCard />}
 
       <Fold title="Your cycle defaults" id="cycle">
-        <p className="muted small">Bloom learns these from your data. These are only used until it has enough history.</p>
+        <p className="muted small">Used until Bloom has enough history.</p>
         <div className="grid2">
           <label>
             <div className="field-label">Cycle length</div>
@@ -91,11 +91,11 @@ export function SettingsPage({ focus }: { focus?: string }) {
             value={(form.waitList ?? DEFAULT_WAIT_LIST).join("\n")}
             onChange={(e) => setForm({ ...form, waitList: e.target.value.split("\n") })}
           />
-          <div className="tiny muted">One per line. Shows on Today from ovulation day, and Ask knows it too.</div>
+          <div className="tiny muted">One per line.</div>
         </label>
         <div className="stack partner-settings">
           <div className="field-label" style={{ marginBottom: 0 }}>You and your partner</div>
-          <p className="small muted">Your partner logs in with their own password (Security, below) and gets their own Today: when the window is, how you're doing and how to help, and what each phase means for you.</p>
+          
           <div className="grid2">
             <label><div className="field-label">Your first name</div><input type="text" maxLength={40} value={form.names?.me ?? namesOf(form).me} onChange={(e) => setForm({ ...form, names: { me: e.target.value, partner: form.names?.partner ?? namesOf(form).partner } })} /></label>
             <label><div className="field-label">Partner's first name</div><input type="text" maxLength={40} value={form.names?.partner ?? namesOf(form).partner} onChange={(e) => setForm({ ...form, names: { me: form.names?.me ?? namesOf(form).me, partner: e.target.value } })} /></label>
@@ -150,12 +150,12 @@ export function SettingsPage({ focus }: { focus?: string }) {
       <Fold title="Install Bloom" id="install">
         <p className="small"><b>iPhone:</b> open Bloom in Safari → Share → <i>Add to Home Screen</i>.</p>
         <p className="small"><b>Android:</b> Chrome menu ⋮ → <i>Install app</i>.</p>
-        <p className="small"><b>Mac / PC:</b> in Chrome or Edge, click the install icon in the address bar (or menu → <i>Install Bloom</i>). It opens in its own window with a dock icon.</p>
+        <p className="small"><b>Mac / PC:</b> in Chrome or Edge, click the install icon in the address bar (or menu → <i>Install Bloom</i>).</p>
       </Fold>
 
       <Fold title="About" id="about">
         <p className="small muted">
-          AI features (strip reading, your daily line, smart import) are {aiEnabled ? "on" : "off. Add ANTHROPIC_API_KEY in Vercel to turn them on"}.
+          {!aiEnabled && "AI is off. Add ANTHROPIC_API_KEY in Vercel to turn it on. "}
           No ads, no tracking, no notifications. Your data lives in your own database.
         </p>
         <p className="tiny muted">Version {__BUILD__} · built {__BUILT_AT__} UTC</p>

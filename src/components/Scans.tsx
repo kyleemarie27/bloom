@@ -99,9 +99,6 @@ export function ScansSection({ preg }: { preg: Pregnancy }) {
         <p className="small muted">Your due date is set by your {prettyDate((preg.scans ?? []).find((s) => s.id === preg.datedBy)?.date ?? preg.dueDate)} scan.</p>
       )}
       {adding && <ScanEditor preg={preg} onDone={() => setAdding(false)} />}
-      {scans.length === 0 && !adding && (
-        <p className="small muted">Add your ultrasound results (type them in, or paste or snap the report). Bloom shows how baby measures against your dates and what each number means.</p>
-      )}
       {scans.map((s) => (
         <div key={s.id} className="scan-row">
           <button className="scan-head" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
@@ -228,7 +225,7 @@ export function ScanEditor({ preg, initial, onDone }: { preg: Pregnancy; initial
         📷 Upload a photo of your report
       </button>
       <input ref={file} type="file" accept="image/*,application/pdf" hidden onChange={(e) => read(e.target.files?.[0])} />
-      <p className="tiny muted" style={{ marginTop: -4 }}>A screenshot from your patient portal, a photo of the printout, or a PDF. Bloom fills everything in for you to check.</p>
+      
       {reading && (
         <div className="row between small reading-row">
           <span className="row" style={{ gap: 8 }}><span className="spin" /> Reading your report… {elapsed}s</span>

@@ -204,7 +204,7 @@ function Results({ state, me, name, themName }: { state: DuelState; me: Author; 
           />
         </div>
       </div>
-      {!theyPlayed && <p className="tiny muted">{themName}'s answers show up here once they play.</p>}
+      {!theyPlayed && <p className="tiny muted">Waiting on {themName}.</p>}
     </div>
   );
 }

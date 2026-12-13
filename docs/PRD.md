@@ -344,6 +344,20 @@ Screenshots 163–165.
 
 Screenshots 168–171.
 
+### P6. Today as a check-in (Dec 13, 2026)
+
+- [x] The hero is about a quarter of the screen (week, size, next appointment, due date); the check-in starts above the fold. Split prenatal taps sit side by side.
+- [x] Habits row on the check-in: her six most-used labels from the last 30 days (`topTags` in `shared/tags.ts`, tested), one tap to log.
+- [x] Energy card (main account only): calories against the range, protein, daily burn and the trimester's extra (none in the first), the gain line, Log food and Log weight.
+- [x] The calorie range appears after one weigh-in: targets use `workingWeight` (the 3-morning average, else a weigh-in from the last 21 days; `shared/body.ts`, tested).
+- [x] "This week" removed. The daily read row stays and opens its own page (`#/read`) with the text already loaded, no jump; a placeholder of the same shape while it's written.
+- [x] "One thing today" replaces Little things: one tip tied to today's check-in, rewritten when the check-in changes, with "Another idea".
+- [x] Log page: the food record is first.
+
+Screenshots 186–189.
+
+Open: the protein target (103 g) comes from the general goal formula; pregnancy guidance is about 71 g or more. Worth confirming which she wants shown.
+
 
 ## Non-goals and open questions
 
