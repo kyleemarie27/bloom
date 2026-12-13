@@ -261,6 +261,7 @@ CREATE TABLE IF NOT EXISTS activity_goals (
 -- Oura's daily activity and sleep score, for the coach and the calorie target.
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS steps INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_kcal INTEGER;
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_min INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS sleep_score INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_target_kcal INTEGER;
 -- Oura stress (minutes of high stress and of recovery, and the day's summary), resilience, and heart health.

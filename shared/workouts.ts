@@ -176,10 +176,17 @@ export interface PregMovement {
   extras: { kind: "strength" | "yoga"; done: number; target: number; hit: boolean }[];
 }
 
-export function pregMovement(workouts: Workout[], date: string): PregMovement {
-  const start = weekStart(date);
-  const inWeek = workouts.filter((w) => diffDays(w.date, start) >= 0 && diffDays(w.date, start) < 7 && w.date <= date);
-  const minutes = inWeek.reduce((s, w) => s + (w.minutes && w.minutes > 0 ? Math.round(w.minutes) : 0), 0);
+export function pregMovement(workouts: Workout[], date: string, active: { date: string; activeMin?: number | null }[] = []): PregMovement {
+  // The last 7 days, today included: a rolling week, so Sunday morning doesn't read 0.
+  const start = addDays(date, -6);
+  const inRange = (d: string) => d >= start && d <= date;
+  const inWeek = workouts.filter((w) => inRange(w.date));
+  // Each day counts the larger of her logged sessions and Oura's all-day active minutes, so a walk
+  // Oura saw but never filed as a workout still counts, and a logged workout isn't counted twice.
+  const days = new Map<string, number>();
+  for (const w of inWeek) days.set(w.date, (days.get(w.date) ?? 0) + (w.minutes && w.minutes > 0 ? Math.round(w.minutes) : 0));
+  for (const a of active) if (inRange(a.date) && a.activeMin != null) days.set(a.date, Math.max(days.get(a.date) ?? 0, a.activeMin));
+  const minutes = [...days.values()].reduce((s, m) => s + m, 0);
   const extras = PREG_EXTRAS.map((e) => {
     const done = inWeek.filter((w) => w.type === e.kind).length;
     return { kind: e.kind, done, target: e.perWeek, hit: done >= e.perWeek };

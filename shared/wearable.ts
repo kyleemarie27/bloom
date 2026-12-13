@@ -15,6 +15,8 @@ export interface WearableDay {
   /** That day's steps, active calories and sleep score (Oura's daily activity and sleep). */
   steps?: number | null;
   activeKcal?: number | null;
+  /** Oura's medium + high activity minutes that day (all-day movement, not only workouts). */
+  activeMin?: number | null;
   /** Her Oura move goal that day, in active calories. */
   activeTargetKcal?: number | null;
   sleepScore?: number | null;

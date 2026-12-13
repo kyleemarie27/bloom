@@ -45,11 +45,14 @@ export const TAG_CATALOG: TagDef[] = [
   { name: "Sun outside", emoji: "☀️", group: "Body", also: ["daylight"] },
   { name: "Screens late", emoji: "📱", group: "Body", also: ["phone in bed", "screens in bed", "tv late"] },
   { name: "Nap", emoji: "😴", unit: "min", step: 20, group: "Body", also: ["napped"] },
+  { name: "Sex", emoji: "❤️", group: "Social", also: ["intercourse", "intimacy"] },
   { name: "Journaling", emoji: "📓", group: "Mind", also: ["journal", "journaled", "wrote"] },
   { name: "Therapy", emoji: "💬", group: "Mind", also: ["therapist", "counseling"] },
   { name: "Social", emoji: "🥂", group: "Social", also: ["dinner with friends", "party", "friends", "gathering", "social gathering", "date night", "event"] },
   { name: "Magnesium", emoji: "💊", unit: "mg", step: 200, group: "Supplements", also: ["mag", "magnesium glycinate"] },
-  { name: "Beam", emoji: "🫖", group: "Supplements", also: ["beam dream", "beam"] },
+  { name: "Beam", emoji: "🥛", group: "Supplements", also: ["beam dream", "beam"] },
+  { name: "Hot shower", emoji: "🚿", group: "Body", also: ["hotshower", "shower", "bath", "warm bath"] },
+  { name: "Tea", emoji: "🍵", group: "Body", also: ["herbal tea", "chamomile", "cup of tea"] },
   { name: "Melatonin", emoji: "💤", group: "Supplements" },
 ];
 
@@ -98,6 +101,9 @@ export function normTag(raw: string): string {
   if (!s) return "";
   const d = tagDef(s);
   if (d) return d.name;
+  // An Oura category left on the front ("Sleep alcohol", from before codes lost it): drop it if what's left is a label.
+  const bare = s.replace(/^(generic|sleep|activity|readiness|lifestyle|health|body|mind)[\s_]+/i, "");
+  if (bare !== s && tagDef(bare)) return tagDef(bare)!.name;
   // A run-together code from a sync ("hotshower"): split it, then try the catalog again.
   if (/^[a-z]+$/i.test(s)) {
     s = splitWords(s.toLowerCase());
@@ -114,7 +120,7 @@ export function normTag(raw: string): string {
 export function ouraTagName(code: string | null | undefined, custom?: string | null): string {
   const c = (code ?? "").toLowerCase();
   if (!c || c === "custom" || c.startsWith("tag_custom")) return normTag(custom ?? "");
-  let w = c.replace(/^tag_(generic_)?/, "").replace(/_/g, " ").trim();
+  let w = c.replace(/^tag_((generic|sleep|activity|readiness|lifestyle|health|body|mind)_)?/, "").replace(/_/g, " ").trim();
   if (/^no[a-z]/.test(w) && !tagDef(w)) w = "no " + w.slice(2);
   return normTag(w);
 }
@@ -163,18 +169,24 @@ export function tagChoices(tags: Tag[], today: string): { name: string; emoji: s
  * on a new account) the catalog in its order. `skip` drops labels that don't fit right now (e.g.
  * Alcohol in pregnancy).
  */
-export function topTags(tags: Tag[], today: string, n: number, skip: Set<string> = new Set()): string[] {
+export function topTags(tags: Tag[], today: string, n: number, skip: Set<string> = new Set(), pin: string[] = []): string[] {
   const from = new Date(Date.parse(today) - 30 * 86_400_000).toISOString().slice(0, 10);
   const days = new Map<string, Set<string>>();
   for (const t of tags) {
-    if (t.date < from || t.date > today || skip.has(t.name)) continue;
-    if (!days.has(t.name)) days.set(t.name, new Set());
-    days.get(t.name)!.add(t.date);
+    const name = normTag(t.name);
+    if (t.date < from || t.date > today || skip.has(name)) continue;
+    if (!days.has(name)) days.set(name, new Set());
+    days.get(name)!.add(t.date);
   }
   const used = [...days.keys()].sort((a, b) => days.get(b)!.size - days.get(a)!.size || a.localeCompare(b));
-  const fill = TAG_CATALOG.map((d) => d.name).filter((x) => !skip.has(x) && !used.includes(x));
-  return [...used, ...fill].slice(0, n);
+  const fill = TAG_CATALOG.map((d) => d.name).filter((x) => !skip.has(x));
+  return [...new Set([...pin.filter((x) => !skip.has(x)), ...used, ...fill])].slice(0, n);
 }
+
+/** Labels that don't fit a pregnancy, kept off its habit row and label list. */
+export const NOT_IN_PREGNANCY = new Set(["Alcohol", "Beam", "Sauna", "Melatonin"]);
+/** Labels the pregnancy habit row always offers, ahead of her most-used. */
+export const PREGNANCY_PINS = ["Stress", "Sex", "Journaling"];
 
 /**
  * Meditation from two places (Oura and Apple Health, and the Oura app writes to Apple Health too):

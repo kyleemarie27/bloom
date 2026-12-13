@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTag, normTag, ouraTagName, sameSession, tagAmount, tagChoices, topTags } from "../shared/tags";
+import { NOT_IN_PREGNANCY, PREGNANCY_PINS, cleanTag, normTag, ouraTagName, sameSession, tagAmount, tagChoices, topTags } from "../shared/tags";
 import { cleanDayEntry, entryEmpty, mergeDay, atOn } from "../shared/dayEntry";
 import { fromMindful, readHealthImport } from "../shared/appleHealth";
 
@@ -120,3 +120,24 @@ describe("topTags", () => {
     expect(top).not.toContain("Alcohol");
   });
 });
+
+describe("Oura tag categories and pregnancy habits", () => {
+  it("drops Oura's category from a tag code and from names saved with it", () => {
+    expect(ouraTagName("tag_sleep_alcohol")).toBe("Alcohol");
+    expect(normTag("Sleep alcohol")).toBe("Alcohol");
+    expect(normTag("Sleep debt")).toBe("Sleep debt");
+  });
+
+  it("keeps Alcohol and Beam off the pregnancy row, with stress, sex and journaling always offered", () => {
+    const tags = [
+      { date: "2026-12-10", name: "Sleep alcohol", amount: 1, at: null, source: "oura" },
+      { date: "2026-12-11", name: "Beam", amount: null, at: null, source: "manual" },
+      { date: "2026-12-11", name: "Tea", amount: null, at: null, source: "manual" },
+    ];
+    const row = topTags(tags, "2026-12-13", 6, NOT_IN_PREGNANCY, PREGNANCY_PINS);
+    expect(row.slice(0, 4)).toEqual(["Stress", "Sex", "Journaling", "Tea"]);
+    expect(row).not.toContain("Alcohol");
+    expect(row).not.toContain("Beam");
+  });
+});
+
