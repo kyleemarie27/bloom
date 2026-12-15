@@ -28,6 +28,7 @@ export function PartnerToday() {
       <PregDusk g={g} preg={preg} week={week} partner />
       <div className="paper stack">
       <DuelCard />
+      <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
       {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
       <HowTheyreDoing name={name} log={byDate.get(today)} yesterday={byDate.get(addDays(today, -1))} />
       <CallsCard preg={preg} today={today} compact />
@@ -50,8 +51,6 @@ export function PartnerToday() {
         </div>
         <ComingUp />
       </section>
-
-      <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
 
       <p className="tiny muted center">General information, not medical advice.</p>
     </div>

@@ -9,15 +9,27 @@ const day = (date: string, about: "me" | "partner" = "me"): DuelRecord["day"] =>
 });
 
 describe("Daily Duel scoring", () => {
-  it("gives a point per right answer, and the guesser a point for a right guess", () => {
+  it("gives a point per right answer, and both of you a point when the guess matches", () => {
     const r: DuelRecord = { date: "2026-11-13", day: day("2026-11-13", "me"), picks: {
-      me: { quiz: [1, 0], guess: 2 },        // both right; it's about "me", so no guess point
+      me: { quiz: [1, 0], guess: 2 },        // both right, and the guess matched
       partner: { quiz: [0, 0], guess: 2 },   // one right, guessed right
     } };
-    expect(dayPoints(r, "me")).toBe(2);
+    expect(dayPoints(r, "me")).toBe(3);
     expect(dayPoints(r, "partner")).toBe(2);
-    // Before the person it's about has played, the guess can't score.
+    // No match point until both have played.
     expect(dayPoints({ ...r, picks: { partner: r.picks.partner } }, "partner")).toBe(1);
+    expect(dayPoints({ ...r, picks: { me: r.picks.me } }, "me")).toBe(2);
+    // A wrong guess scores no one.
+    expect(dayPoints({ ...r, picks: { ...r.picks, partner: { quiz: [0, 0], guess: 1 } } }, "me")).toBe(2);
+  });
+
+  it("gives you both the same most possible points every day, whoever is guessed", () => {
+    for (const about of ["me", "partner"] as const) {
+      const perfect: DuelRecord = { date: "2026-11-13", day: day("2026-11-13", about), picks: {
+        me: { quiz: [1, 0], guess: 2 }, partner: { quiz: [1, 0], guess: 2 },
+      } };
+      expect(dayPoints(perfect, "me")).toBe(dayPoints(perfect, "partner"));
+    }
   });
 
   it("counts this week, last week and a streak of days you both played", () => {
@@ -26,8 +38,8 @@ describe("Daily Duel scoring", () => {
     const recs = [both("2026-11-05"), both("2026-11-11"), both("2026-11-12"), { date: today, day: day(today), picks: { me: { quiz: [1, 0], guess: 0 } } }];
     const s = scores(recs, today);
     expect(weekStart(today)).toBe("2026-11-09");
-    expect(s.week.me).toBe(6);
-    expect(s.lastWeek.me).toBe(2);
+    expect(s.week.me).toBe(8); // 3 + 3 (two right, a match) + 2 today (no match until both play)
+    expect(s.lastWeek.me).toBe(3);
     expect(s.streak).toBe(2); // today isn't done by both yet, so it counts from yesterday
   });
 });

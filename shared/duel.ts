@@ -4,8 +4,8 @@ import { addDays, diffDays } from "./dates.js";
  * The Daily Duel: both of you get the same three questions each day. Two quiz questions (one about
  * where you are right now, one from this week's theme) and one "guess me": one of you answers about
  * yourself and the other guesses. You see each other's picks only after you've both played.
- * Friendly scoring: 1 point per right quiz answer, 1 for a right guess. The streak counts days you
- * both played.
+ * Friendly scoring: 1 point per right quiz answer. A right guess is a match and scores 1 for both of
+ * you, so the day's guessee is never a point behind. The streak counts days you both played.
  */
 export type Author = "me" | "partner";
 
@@ -54,13 +54,17 @@ export interface DuelRecord {
 
 export const other = (a: Author): Author => (a === "me" ? "partner" : "me");
 
-/** Points one person scored on one day. A guess only scores once the other has answered. */
+/**
+ * Points one person scored on one day: a point per right quiz answer, and a point each when the guess
+ * matches (only once both have played). Both of you can score 3 every day.
+ */
 export function dayPoints(r: DuelRecord, who: Author): number {
   const p = r.picks[who];
   if (!p) return 0;
   let n = r.day.quiz.reduce((s, q, i) => s + (p.quiz[i] === q.answer ? 1 : 0), 0);
   const subject = r.picks[r.day.guess.about];
-  if (r.day.guess.about !== who && subject && subject.guess === p.guess) n++;
+  const guesser = r.picks[other(r.day.guess.about)];
+  if (subject && guesser && subject.guess === guesser.guess) n++;
   return n;
 }
 
