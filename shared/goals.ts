@@ -28,7 +28,7 @@ import type { DayLog, Settings } from "./types.js";
  * - Body composition informs advice and never sets a calorie target.
  * - Floors never move with the mode: calories at least 35 kcal per kg of lean mass (maintenance aims
  *   for 45), protein at least 1.4 g per kg of goal weight (target 1.6), fat at least 25% of calories.
- *   Without a DEXA, lean mass is estimated from weight at 20% body fat, which errs toward a higher floor.
+ *   Without a DEXA, lean mass is estimated from weight at 23% body fat (her own number).
  */
 
 export type GoalKind = "conceive" | "lose" | "maintain" | "body_comp";
@@ -74,7 +74,7 @@ export const LIMITS = {
   proteinTargetGPerKg: 1.6,
   fatMinPct: 25,
   /** Body fat assumed for the lean-mass estimate until a DEXA is loaded. */
-  assumedBodyFat: 0.2,
+  assumedBodyFat: 0.23,
   /**
    * Lowest body-fat target Settings accepts while the goals include conceiving. Low body fat is linked
    * to irregular or absent ovulation, so a lower target can't be saved.

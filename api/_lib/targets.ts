@@ -83,7 +83,7 @@ async function putSetting(key: string, value: unknown) {
 async function inputsFor(today: string) {
   const [goals, data, prediction, weights, scans, workouts, meals, wear, ai, recent, localHour] = await Promise.all([
     loadGoals(), loadCycleData(), latestPrediction(), loadWeights(), loadScans(), loadWorkouts(), loadMeals(40),
-    q<{ date: string; activeKcal: number | null }>(`SELECT date::text AS date, active_kcal AS "activeKcal" FROM wearable_days WHERE date > now() - interval '30 days'`),
+    q<{ date: string; activeKcal: number | null; through: number | null }>(`SELECT date::text AS date, active_kcal AS "activeKcal", active_through_hour AS through FROM wearable_days WHERE date > now() - interval '30 days'`),
     getSetting<AiState>("targets_ai"),
     q<{ burn: number }>(`SELECT burn_estimate AS burn FROM targets WHERE date >= $1 AND date < $2`, [addDays(today, -7), today]),
     localHourOn(today),
@@ -110,6 +110,7 @@ async function inputsFor(today: string) {
       // would mislead; the gain range does the steering instead.
       learned: preg ? null : learnBurn(weights, intakeByDay(meals), addDays(today, -1)),
       todayActiveSoFarKcal: wear.rows.find((w) => w.date === today)?.activeKcal ?? null,
+      todayActiveThroughHour: wear.rows.find((w) => w.date === today)?.through ?? null,
       localHour,
       gainNudgeKcal: gain?.nudgeKcal ?? 0,
       trimester,
