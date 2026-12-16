@@ -246,11 +246,11 @@ describe("goalState: guardrails", () => {
     expect(s.limits.maintenanceAimKcal).toBe(2115);
   });
 
-  it("without a DEXA, estimates lean mass at 20% body fat", () => {
+  it("without a DEXA, estimates lean mass at 23% body fat", () => {
     const s = goalState(inputs(dayIn("follicular"), { body: { weightLb: 140 } }));
     expect(s.limits.leanEstimated).toBe(true);
-    expect(s.limits.leanKg).toBeCloseTo((140 * 0.8) / 2.20462, 1);
-    expect(s.limits.calorieFloorKcal).toBe(Math.round(35 * (140 * 0.8) / 2.20462));
+    expect(s.limits.leanKg).toBeCloseTo((140 * 0.77) / 2.20462, 1);
+    expect(s.limits.calorieFloorKcal).toBe(Math.round(35 * (140 * 0.77) / 2.20462));
   });
 
   it("fat is at least 25% of calories", () => {

@@ -59,7 +59,8 @@ export function Energy({ t }: { t: Targets }) {
   const line = activeSoFar == null
     ? "Today's movement fills in as Oura syncs."
     : p.todayAdjustKcal >= 10 ? `You've moved more than usual by now, so today's need is up ${n(p.todayAdjustKcal)}.`
-    : "Today's need is your usual day. It only goes up from here as you move.";
+    : p.todayAdjustKcal <= -10 ? `A quieter day than usual so far, so today's need is down ${n(-p.todayAdjustKcal)}.`
+    : "Today's need is your usual day so far.";
 
   const refresh = async () => {
     setBusy(true);

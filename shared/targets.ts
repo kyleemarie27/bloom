@@ -16,10 +16,10 @@ import type { GainStatus } from "./pregnancyGain.js";
  *   3. Smoothed: the burn estimate moves at most 100 kcal in any 7 days.
  *   4. Today, live: the steady estimate assumes a typical day of movement. As the day goes on it's
  *      replaced by what she has actually burned so far (Oura's active calories, workouts) plus a typical
- *      amount for the waking hours left, so a big day raises the target hour by hour. While the day is
- *      live it only ever goes up: a quiet day stays at a typical day, and a raise holds until midnight,
- *      because Oura's count runs hours behind the clock and a target that sinks on stale data would
- *      cut food on a guess (goal 1 first). Only a deleted workout can take a raise back.
+ *      amount for the hours Oura hasn't counted yet, so a big day raises the target and a quiet one
+ *      lowers it (by at most 400). Lowering needs Oura to say how far its count reaches, so a ring that
+ *      hasn't synced since lunch is never read as a quiet afternoon. A raise holds until midnight; only
+ *      a deleted workout can take it back. The floors below still win.
  *   5. The day's mode on top: minus up to 250 on a small-deficit day; in pregnancy, the trimester extra
  *      plus a gentle nudge from the weight-gain range (shared/pregnancyGain.ts), never below burn.
  *      Mode changes apply at once, because they come from goal 1.
@@ -115,6 +115,12 @@ export interface TargetInputs {
   recentBurns: number[];
   /** Active calories burned so far today (Oura), before the discount. Null = no data for today yet. */
   todayActiveSoFarKcal?: number | null;
+  /**
+   * How far into today Oura's count reaches (clock hour, from the ring's last sync). Known, it lets a
+   * quiet day lower the target: the hours Oura hasn't seen yet are filled with a typical amount, so a
+   * ring that hasn't synced since lunch never reads as a quiet afternoon. Null = not known: only up.
+   */
+  todayActiveThroughHour?: number | null;
   /** Her local time of day, in hours (e.g. 14.5). Null = treat as a typical whole day. */
   localHour?: number | null;
   /** The highest today's-movement raise already shown today; a live day never goes below it. */
@@ -198,11 +204,13 @@ function macros(kcal: number, proteinTargetG: number, proteinFloorG: number) {
  * by 10pm it's what she actually did. Without Oura for today (the ring hasn't synced yet): a typical
  * day, raised by any workout she logged, never lowered on a guess.
  */
-export function todayActivity(input: Pick<TargetInputs, "activityKcal" | "todayActiveSoFarKcal" | "todayWorkoutKcal" | "localHour">): number {
+export function todayActivity(input: Pick<TargetInputs, "activityKcal" | "todayActiveSoFarKcal" | "todayWorkoutKcal" | "localHour" | "todayActiveThroughHour">): number {
   const typical = input.activityKcal ?? 300;
   if (input.localHour == null) return Math.max(typical, input.todayWorkoutKcal);
   const { dayStartHour: a, dayEndHour: b } = TARGET_RULES;
-  const left = clamp((b - input.localHour) / (b - a), 0, 1);
+  // The rest of the day, counted from where Oura's data stops (never later than the clock).
+  const through = input.todayActiveThroughHour != null ? Math.min(input.todayActiveThroughHour, input.localHour) : input.localHour;
+  const left = clamp((b - through) / (b - a), 0, 1);
   if (input.todayActiveSoFarKcal == null) return Math.round(Math.max(typical, input.todayWorkoutKcal + typical * left));
   const soFar = Math.max(input.todayActiveSoFarKcal, input.todayWorkoutKcal);
   return Math.round(soFar + typical * left);
@@ -224,9 +232,13 @@ export function computeTargets(input: TargetInputs): Targets | null {
   const live = todayActivity(input);
   const rawAdjust = clamp(Math.round(((live - (input.activityKcal ?? 300)) * TARGET_RULES.activityDiscount) / TARGET_RULES.digestion),
     -TARGET_RULES.maxTodayDownKcal, TARGET_RULES.maxTodayUpKcal);
-  // A live day only goes up: never below a typical day, never below a raise already shown today.
+  // A raise already shown today holds. Otherwise a quiet day lowers the target (at most 400), but only
+  // when Oura says how far its count reaches; without that, a stale count could look quiet, so only up.
+  const held = Math.min(TARGET_RULES.maxTodayUpKcal, Math.round(input.todayAdjustHeldKcal ?? 0));
+  const canLower = input.todayActiveThroughHour != null && input.todayActiveSoFarKcal != null && held <= 0;
   const todayAdjust = input.localHour == null ? rawAdjust
-    : Math.max(rawAdjust, 0, Math.min(TARGET_RULES.maxTodayUpKcal, Math.round(input.todayAdjustHeldKcal ?? 0)));
+    : canLower ? rawAdjust
+    : Math.max(rawAdjust, 0, held);
   const nudge = weightMode === "pregnancy" ? Math.round(input.gainNudgeKcal ?? 0) : 0;
   // In pregnancy the nudge can trim the trimester extra but never take the day below burn.
   const modeAdjust = weightMode === "deficit" ? -limits.maxDeficitKcal

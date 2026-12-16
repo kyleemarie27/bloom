@@ -191,11 +191,22 @@ interface Activity {
   day: string; steps: number | null; active_calories: number | null; target_calories?: number | null;
   /** Seconds of medium and high activity: Oura's all-day movement, walks it never filed as workouts included. */
   medium_activity_time?: number | null; high_activity_time?: number | null;
+  /** One character per 5 minutes from Oura's day start (4am), up to the ring's last sync. */
+  class_5_min?: string | null;
 }
 interface DailySleep { day: string; score: number | null }
 interface OuraWorkout {
   id: string; day: string; activity: string | null; label?: string | null; calories: number | null;
   start_datetime: string | null; end_datetime: string | null;
+}
+
+/**
+ * How far into the day Oura's count reaches, as a clock hour (e.g. 15.5): its day starts at 4am and
+ * class_5_min has one entry per 5 minutes up to the ring's last sync. Null when Oura didn't say.
+ */
+export function activeThroughHour(a: Pick<Activity, "class_5_min">): number | null {
+  const n = a.class_5_min?.length ?? 0;
+  return n > 0 ? Math.round((4 + (n * 5) / 60) * 100) / 100 : null;
 }
 
 /** Oura's medium + high activity for a day, in minutes; null when Oura didn't say. */
@@ -327,20 +338,20 @@ export async function syncOura(days = 10): Promise<number | null> {
           get<Activity>(t.access, "daily_activity", from("daily_activity"), addDays(end, 1)),
           get<DailySleep>(t.access, "daily_sleep", from("daily_activity"), addDays(end, 1)),
         ]);
-        const byDay = new Map<string, { steps: number | null; kcal: number | null; score: number | null; goal: number | null; min: number | null }>();
-        const day = (d: string) => byDay.get(d) ?? byDay.set(d, { steps: null, kcal: null, score: null, goal: null, min: null }).get(d)!;
+        const byDay = new Map<string, { steps: number | null; kcal: number | null; score: number | null; goal: number | null; min: number | null; through: number | null }>();
+        const day = (d: string) => byDay.get(d) ?? byDay.set(d, { steps: null, kcal: null, score: null, goal: null, min: null, through: null }).get(d)!;
         // Her Oura move goal (active calories) rides along with each day's activity.
-        for (const a of activity) Object.assign(day(a.day), { steps: a.steps ?? null, kcal: a.active_calories ?? null, goal: a.target_calories ?? null, min: activeMinutes(a) });
+        for (const a of activity) Object.assign(day(a.day), { steps: a.steps ?? null, kcal: a.active_calories ?? null, goal: a.target_calories ?? null, min: activeMinutes(a), through: activeThroughHour(a) });
         for (const z of dailySleep) day(z.day).score = z.score ?? null;
         counts.activityDays = activity.length;
         for (const [d, v] of byDay) {
           await q(
-            `INSERT INTO wearable_days (date, steps, active_kcal, sleep_score, active_target_kcal, active_min, source, updated_at) VALUES ($1,$2,$3,$4,$5,$6,'oura',now())
+            `INSERT INTO wearable_days (date, steps, active_kcal, sleep_score, active_target_kcal, active_min, active_through_hour, source, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,'oura',now())
              ON CONFLICT (date) DO UPDATE SET steps=COALESCE($2, wearable_days.steps), active_kcal=COALESCE($3, wearable_days.active_kcal),
-               active_min=COALESCE($6, wearable_days.active_min),
+               active_min=COALESCE($6, wearable_days.active_min), active_through_hour=COALESCE($7, wearable_days.active_through_hour),
                active_target_kcal=COALESCE($5, wearable_days.active_target_kcal),
                sleep_score=COALESCE($4, wearable_days.sleep_score), updated_at=now()`,
-            [d, v.steps, v.kcal, v.score, v.goal, v.min],
+            [d, v.steps, v.kcal, v.score, v.goal, v.min, v.through],
           );
         }
       });

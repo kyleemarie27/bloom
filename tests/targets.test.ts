@@ -245,6 +245,27 @@ describe("today, live: the target follows the day's movement", () => {
     for (let h = 7; h <= 23; h++) expect(at(h, 100).parts.todayAdjustKcal).toBeGreaterThanOrEqual(0);
   });
 
+  it("lowers a quiet day once Oura says how far its count reaches, by at most 400", () => {
+    const at = (hour: number, soFar: number, through: number | null) =>
+      computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: soFar, localHour: hour, todayActiveThroughHour: through }))!;
+    const usual = at(8, 0, null);
+    // Synced at 9pm with only 80 active kcal: a quiet day, so the target comes down.
+    const quiet = at(21, 80, 21);
+    expect(quiet.parts.todayAdjustKcal).toBeLessThan(0);
+    expect(quiet.kcal).toBeLessThan(usual.kcal);
+    expect(quiet.parts.todayAdjustKcal).toBeGreaterThanOrEqual(-400);
+    // The same 80 at 9pm, but the ring last synced at noon: the afternoon is filled with a typical
+    // amount, so it isn't read as a quiet day.
+    expect(at(21, 80, 12).parts.todayAdjustKcal).toBeGreaterThan(quiet.parts.todayAdjustKcal);
+    // Without coverage it never goes down.
+    expect(at(21, 80, null).parts.todayAdjustKcal).toBe(0);
+  });
+
+  it("never takes a lowered day under the floor, even in pregnancy", () => {
+    const t = computeTargets(input({ mode: "pregnancy", trimester: 1, activityKcal: typical, todayActiveSoFarKcal: 0, localHour: 22, todayActiveThroughHour: 22 }))!;
+    expect(t.kcal).toBeGreaterThanOrEqual(t.parts.floorKcal);
+  });
+
   it("holds a raise already shown today, even as the hours left shrink", () => {
     const at = (hour: number, soFar: number, held?: number) =>
       computeTargets(input({ activityKcal: typical, todayActiveSoFarKcal: soFar, localHour: hour, todayAdjustHeldKcal: held }))!;
