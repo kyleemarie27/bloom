@@ -102,11 +102,11 @@ const OB_QUESTION = "What exercise is right for me now?";
  * pregMovement), with strength and yoga as gentle extras. Hers only; the partner never sees workouts.
  */
 export function MoveCard({ today, preg, weeks }: { today: string; preg: Pregnancy; weeks: number }) {
-  const { workouts, wearable, role } = useStore();
+  const { workouts, role } = useStore();
   const save = useSavePregnancy();
   const [sheet, setSheet] = useState(false);
   if (role === "partner") return null;
-  const m = pregMovement(workouts, today, wearable);
+  const m = pregMovement(workouts, today);
   const pct = Math.min(1, m.minutes / m.target);
   const asked = preg.questions.some((q) => q.text === OB_QUESTION);
   const line = m.hit ? "About 150 minutes ✓" : "";

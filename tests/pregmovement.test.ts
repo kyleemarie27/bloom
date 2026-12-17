@@ -5,9 +5,9 @@ const w = (date: string, type: Workout["type"], minutes: number | null): Workout
 
 // A rolling week: today and the six days before.
 describe("pregMovement", () => {
-  it("counts minutes from every session, walks included, within the week", () => {
+  it("counts workout minutes within the week, not walks", () => {
     const m = pregMovement([w("2026-12-12", "cardio", 60), w("2026-12-13", "walk", 30), w("2026-12-15", "strength", 40), w("2026-12-16", "other", 20)], "2026-12-19");
-    expect(m.minutes).toBe(90);
+    expect(m.minutes).toBe(40); // strength only: the walk and the "other" session don't count
     expect(m.target).toBe(150);
     expect(m.hit).toBe(false);
   });
@@ -28,12 +28,8 @@ describe("pregMovement", () => {
     ]);
   });
 
-  it("counts Oura's all-day active minutes, taking the larger of those and logged sessions each day", () => {
-    const m = pregMovement([w("2026-12-12", "walk", 30)], "2026-12-13", [
-      { date: "2026-12-12", activeMin: 45 },
-      { date: "2026-12-13", activeMin: 20 },
-      { date: "2026-12-01", activeMin: 90 },
-    ]);
-    expect(m.minutes).toBe(65);
+  it("never counts walks, however long", () => {
+    const m = pregMovement([w("2026-12-12", "walk", 300), w("2026-12-13", "walk", 200), w("2026-12-13", "yoga", 45)], "2026-12-13");
+    expect(m.minutes).toBe(45);
   });
 });

@@ -578,7 +578,9 @@ details.ref .tip-grid { margin-top: 0; }
   .ask-page .ask-msgs { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   /* While typing, the tab bar hides and the box sits right on the keyboard. */
   body.typing .app .nav { display: none; }
-  body.typing .ask-page { padding-bottom: 8px; }
+  /* While typing, the thread gets the whole screen: no big title, a slim top. */
+  body.typing .ask-page { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; gap: 8px; }
+  body.typing .ask-head { display: none; }
 }
 @media (min-width: 900px) {
   .ask-page { min-height: calc(100dvh - 140px); }
