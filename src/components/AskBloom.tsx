@@ -230,7 +230,12 @@ export function AskPage({ first }: { first: string | null }) {
       {/* Docked above the tab bar; while she types, the tab bar steps aside (body.typing) and the
           screen shrinks to what's visible, so the box sits on the keyboard with the thread above it. */}
       <div className="ask-dock">
-        <form className="ask-input" onSubmit={(e) => { e.preventDefault(); const q = draft; setDraft(""); send(q, msgs); }}>
+        <form className="ask-input" onSubmit={(e) => {
+          e.preventDefault();
+          const q = draft; setDraft(""); send(q, msgs);
+          // Sent: put the keyboard away so the answer gets the whole screen.
+          e.currentTarget.querySelector("input")?.blur();
+        }}>
           <input type="text" placeholder={msgs.length ? "Ask a follow-up…" : "Ask, or tell Bloom how you feel…"} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your message"
             enterKeyHint="send" onFocus={() => { document.body.classList.add("typing"); toBottom(); }} onBlur={() => { document.body.classList.remove("typing"); toBottom(); }} />
           <button className="ask-send" aria-label="Send" disabled={busy || !draft.trim()} onMouseDown={(e) => e.preventDefault()}>{busy ? <span className="spin" /> : "↑"}</button>
