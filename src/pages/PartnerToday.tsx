@@ -27,8 +27,9 @@ export function PartnerToday() {
     <div className="almanac-today preg">
       <PregDusk g={g} preg={preg} week={week} partner />
       <div className="paper stack">
-      <DuelCard />
+      {/* The daily question first: it's the one thing only he can add, and the duel he finds anyway. */}
       <TodaysQuestion g={timeline.dates} preg={preg} today={today} />
+      <DuelCard />
       {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
       <HowTheyreDoing name={name} log={byDate.get(today)} yesterday={byDate.get(addDays(today, -1))} />
       <CallsCard preg={preg} today={today} compact />
