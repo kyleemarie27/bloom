@@ -156,8 +156,9 @@ export function activityBurn(date: string, workouts: Workout[], ouraActiveKcal: 
 /**
  * Movement in pregnancy (docs/PRD.md → open questions, settled Dec 2026). The usual guidance for a
  * healthy pregnancy is about 150 minutes a week of moderate movement, with strength work twice a week
- * and prenatal yoga welcome. So in pregnancy the goal is minutes, and every session counts toward
- * them, walks included; strength and yoga are gentle extras. Sessions logged without a length add
+ * and prenatal yoga welcome. So in pregnancy the goal is minutes, counted from workouts (strength,
+ * yoga, cardio, hikes); walks and all-day steps don't count (her call, Dec 2026: they swamped the
+ * number). Strength and yoga are gentle extras. Sessions logged without a length add
  * no minutes (Bloom doesn't guess). Going past 150 earns a check, never extra praise.
  */
 export const PREG_MINUTES_PER_WEEK = 150;
@@ -176,17 +177,13 @@ export interface PregMovement {
   extras: { kind: "strength" | "yoga"; done: number; target: number; hit: boolean }[];
 }
 
-export function pregMovement(workouts: Workout[], date: string, active: { date: string; activeMin?: number | null }[] = []): PregMovement {
+export function pregMovement(workouts: Workout[], date: string): PregMovement {
   // The last 7 days, today included: a rolling week, so Sunday morning doesn't read 0.
   const start = addDays(date, -6);
-  const inRange = (d: string) => d >= start && d <= date;
-  const inWeek = workouts.filter((w) => inRange(w.date));
-  // Each day counts the larger of her logged sessions and Oura's all-day active minutes, so a walk
-  // Oura saw but never filed as a workout still counts, and a logged workout isn't counted twice.
-  const days = new Map<string, number>();
-  for (const w of inWeek) days.set(w.date, (days.get(w.date) ?? 0) + (w.minutes && w.minutes > 0 ? Math.round(w.minutes) : 0));
-  for (const a of active) if (inRange(a.date) && a.activeMin != null) days.set(a.date, Math.max(days.get(a.date) ?? 0, a.activeMin));
-  const minutes = [...days.values()].reduce((s, m) => s + m, 0);
+  // Workout minutes only (strength, yoga, cardio, hikes): walks and all-day steps don't count,
+  // the same rule as her workout goals.
+  const inWeek = workouts.filter((w) => w.date >= start && w.date <= date && countsTowardGoal(w.type));
+  const minutes = inWeek.reduce((s, w) => s + (w.minutes && w.minutes > 0 ? Math.round(w.minutes) : 0), 0);
   const extras = PREG_EXTRAS.map((e) => {
     const done = inWeek.filter((w) => w.type === e.kind).length;
     return { kind: e.kind, done, target: e.perWeek, hit: done >= e.perWeek };
