@@ -10,6 +10,7 @@ import { QuickCheckIn } from "../components/QuickCheckIn";
 import { CallsCard } from "../components/Care";
 import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
+import { NightWatchCard } from "../components/NightWatch";
 import { newId, usePregnancy, useSavePregnancy, type Timeline } from "../lib/pregnancy";
 
 /**
@@ -26,6 +27,7 @@ export function PregnancyToday() {
       <PregDusk g={g} preg={preg} week={week} />
       <div className="paper stack">
         {flags.length > 0 && <Alerts flags={flags} preg={preg} />}
+        <NightWatchCard preg={preg} gaDay={timeline.dates.totalDays} today={today} />
         <TimelineSwitch timeline={timeline} canSwitch />
         <QuickCheckIn today={today} preg={preg} />
         <EnergyCard today={today} />

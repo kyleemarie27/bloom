@@ -259,6 +259,9 @@ CREATE TABLE IF NOT EXISTS activity_goals (
 );
 
 -- Oura's daily activity and sleep score, for the coach and the calorie target.
+-- Overnight breathing rate and average heart rate, for the early-pregnancy night watch (shared/nightwatch.ts).
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS resp_rate NUMERIC(4,1);
+ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS avg_hr NUMERIC(5,1);
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS steps INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_kcal INTEGER;
 ALTER TABLE wearable_days ADD COLUMN IF NOT EXISTS active_min INTEGER;

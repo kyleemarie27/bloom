@@ -160,8 +160,8 @@ describe("mergeNights", () => {
       ],
     );
     expect(rows).toEqual([
-      { date: "2026-11-10", tempDev: 0.12, rhr: 52, hrv: 61 },
-      { date: "2026-11-11", tempDev: null, rhr: 54, hrv: 58 },
+      { date: "2026-11-10", tempDev: 0.12, rhr: 52, hrv: 61, respRate: null, avgHr: null },
+      { date: "2026-11-11", tempDev: null, rhr: 54, hrv: 58, respRate: null, avgHr: null },
     ]);
   });
 });
