@@ -264,12 +264,16 @@ export function fromOuraTag(x: OuraTag): Tag | null {
   return { date: x.start_day, at, name, amount: null, source: "oura", externalId: `oura:tag:${x.id}` };
 }
 
-interface Sleep { day: string; type: string; lowest_heart_rate: number | null; average_hrv: number | null; total_sleep_duration: number | null }
+interface Sleep {
+  day: string; type: string; lowest_heart_rate: number | null; average_hrv: number | null; total_sleep_duration: number | null;
+  average_breath?: number | null; average_heart_rate?: number | null;
+}
 
-/** One row per night from Oura's readiness (temperature) and sleep (heart rate, HRV) data. */
+/** One row per night from Oura's readiness (temperature) and sleep (heart rate, HRV, breathing rate) data. */
 export function mergeNights(readiness: Readiness[], sleep: Sleep[]) {
-  const nights = new Map<string, { date: string; tempDev: number | null; rhr: number | null; hrv: number | null }>();
-  const row = (day: string) => nights.get(day) ?? nights.set(day, { date: day, tempDev: null, rhr: null, hrv: null }).get(day)!;
+  type Night = { date: string; tempDev: number | null; rhr: number | null; hrv: number | null; respRate: number | null; avgHr: number | null };
+  const nights = new Map<string, Night>();
+  const row = (day: string) => nights.get(day) ?? nights.set(day, { date: day, tempDev: null, rhr: null, hrv: null, respRate: null, avgHr: null }).get(day)!;
   for (const r of readiness) if (typeof r.temperature_deviation === "number") row(r.day).tempDev = Math.round(r.temperature_deviation * 100) / 100;
   // A day can have naps too; the main sleep is the longest "long_sleep".
   const score = (s: Sleep) => (s.type === "long_sleep" ? 1e9 : 0) + (s.total_sleep_duration ?? 0);
@@ -282,6 +286,8 @@ export function mergeNights(readiness: Readiness[], sleep: Sleep[]) {
     const r = row(s.day);
     r.rhr = s.lowest_heart_rate ?? null;
     r.hrv = s.average_hrv ?? null;
+    r.respRate = typeof s.average_breath === "number" ? Math.round(s.average_breath * 10) / 10 : null;
+    r.avgHr = typeof s.average_heart_rate === "number" ? Math.round(s.average_heart_rate * 10) / 10 : null;
   }
   return [...nights.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -302,17 +308,20 @@ export async function syncOura(days = 10): Promise<number | null> {
       const t = await freshAccess((await load()) ?? t0);
       const end = new Date().toISOString().slice(0, 10);
       const start = addDays(end, -days);
+      // Breathing rate and average heart rate were added later: re-read the last 45 nights once, so the
+      // night watch (shared/nightwatch.ts) has a reference week straight away.
+      const nightsFrom = (t.filled ?? []).includes("nights2") ? start : addDays(end, -Math.max(days, 45));
       // Oura's end_date is exclusive for some collections; ask for one extra day.
       const [readiness, sleep] = await Promise.all([
-        get<Readiness>(t.access, "daily_readiness", start, addDays(end, 1)),
-        get<Sleep>(t.access, "sleep", start, addDays(end, 1)),
+        get<Readiness>(t.access, "daily_readiness", nightsFrom, addDays(end, 1)),
+        get<Sleep>(t.access, "sleep", nightsFrom, addDays(end, 1)),
       ]);
       const nights = mergeNights(readiness, sleep);
       for (const n of nights) {
         await q(
-          `INSERT INTO wearable_days (date, temp_dev, rhr, hrv, source, updated_at) VALUES ($1,$2,$3,$4,'oura',now())
-           ON CONFLICT (date) DO UPDATE SET temp_dev=$2, rhr=$3, hrv=$4, updated_at=now()`,
-          [n.date, n.tempDev, n.rhr, n.hrv],
+          `INSERT INTO wearable_days (date, temp_dev, rhr, hrv, resp_rate, avg_hr, source, updated_at) VALUES ($1,$2,$3,$4,$5,$6,'oura',now())
+           ON CONFLICT (date) DO UPDATE SET temp_dev=$2, rhr=$3, hrv=$4, resp_rate=$5, avg_hr=$6, updated_at=now()`,
+          [n.date, n.tempDev, n.rhr, n.hrv, n.respRate, n.avgHr],
         );
       }
       // Daily activity and sleep score, workouts and sessions, each on its own: the nights above worked, so a
@@ -320,6 +329,7 @@ export async function syncOura(days = 10): Promise<number | null> {
       // Settings can say which, and keep going with the rest.
       const refused = new Set(t.refused ?? []);
       const filled = new Set(t.filled ?? []);
+      filled.add("nights2");
       const counts: Record<string, number> = { nights: nights.length };
       const part = async (name: string, fn: () => Promise<void>) => {
         try {

@@ -12,6 +12,9 @@ export interface WearableDay {
   rhr: number | null;
   /** Average overnight HRV, ms. */
   hrv: number | null;
+  /** Average breaths per minute and average heart rate over the main sleep (Oura's average_breath, average_heart_rate). */
+  respRate?: number | null;
+  avgHr?: number | null;
   /** That day's steps, active calories and sleep score (Oura's daily activity and sleep). */
   steps?: number | null;
   activeKcal?: number | null;
