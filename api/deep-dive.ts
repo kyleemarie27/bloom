@@ -117,9 +117,9 @@ export default route(async (req: VercelRequest) => {
       : askJson<DeepDive>({
           system: SYSTEM + factsPrompt(await loadFacts()),
           schema: SCHEMA,
-          effort: "medium",
+          effort: "high",
           maxTokens: 12000,
-          content: [{ type: "text", text: `Today's angle: ${angle}\nTomorrow's angle (for the teaser only): ${tomorrow}\n\nContext (JSON):\n${JSON.stringify(context ?? {}).slice(0, 8000)}` }],
+          content: [{ type: "text", text: `Today's angle: ${angle}\nTomorrow's angle (for the teaser only): ${tomorrow}\n\nContext (JSON):\n${JSON.stringify(context ?? {}).slice(0, 60_000)}` }],
         });
   // The schema can't require a minimum number of sections, so check, and try once more if it came back thin.
   let dive: DeepDive = await write();

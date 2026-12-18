@@ -167,7 +167,7 @@ export function enginePrediction(model: CycleModel, today: string): Omit<Predict
 async function aiPrediction(data: Loaded, model: CycleModel, today: string, previous: Stored | null, fresh: string[]) {
   const out = await askJson<Record<string, string>>({
     system: SYSTEM,
-    effort: "medium",
+    effort: "high",
     maxTokens: 4000,
     schema: PREDICT_SCHEMA,
     content: [{

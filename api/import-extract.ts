@@ -354,7 +354,7 @@ export default route(async (req: VercelRequest) => {
     const out = fakeAi()
       ? FAKE_MEAL
       : await within(40_000, askJson<{ items: unknown[]; slot: string; warnings: string[] }>({
-          system: MEAL_SYSTEM, schema: MEAL_SCHEMA, effort: "low", maxTokens: 6000,
+          system: MEAL_SYSTEM, schema: MEAL_SCHEMA, effort: "medium", maxTokens: 12000,
           content: [...content, { type: "text" as const, text: `Her food library (most used first):\n${library || "(empty)"}\n\nRead this meal.` }],
         }));
     return mealFromAi(out);
@@ -365,7 +365,7 @@ export default route(async (req: VercelRequest) => {
     const out = fakeAi()
       ? FAKE_SUPPLEMENT
       : await within(40_000, askJson<{ items: unknown[]; slot: string; warnings: string[] }>({
-          system: SUPPLEMENT_SYSTEM, schema: MEAL_SCHEMA, effort: "low", maxTokens: 4000,
+          system: SUPPLEMENT_SYSTEM, schema: MEAL_SCHEMA, effort: "medium", maxTokens: 8000,
           content: [...content, { type: "text" as const, text: "Read this supplement." }],
         }));
     const r = mealFromAi(out);
@@ -380,7 +380,7 @@ export default route(async (req: VercelRequest) => {
     const out = fakeAi()
       ? FAKE_DAY
       : await within(55_000, askJson<Record<string, unknown>>({
-          system: DAY_SYSTEM, schema: DAY_SCHEMA, effort: "low", maxTokens: 12000,
+          system: DAY_SYSTEM, schema: DAY_SCHEMA, effort: "high", maxTokens: 24000,
           content: [...content, { type: "text" as const, text: `Date: ${date}\nHer own tags: ${mine || "(none yet)"}\nHer food library (most used first):\n${library.map((f) => `${f.name} (${f.serving ?? "1 serving"}): ${f.kcal} kcal, ${f.proteinG} g protein`).join("\n") || "(empty)"}\n\nRead her day.` }],
         }));
     const east = Number(req.headers["x-bloom-offset"]);
@@ -402,7 +402,7 @@ export default route(async (req: VercelRequest) => {
     const out = fakeAi()
       ? FAKE_DEXA
       : await within(50_000, askJson<{ scan: Record<string, unknown>; warnings: string[] }>({
-          system: DEXA_SYSTEM, schema: DEXA_SCHEMA, effort: "low", maxTokens: 4000,
+          system: DEXA_SYSTEM, schema: DEXA_SCHEMA, effort: "high", maxTokens: 12000,
           content: [...content, { type: "text" as const, text: "This is a DEXA body composition report. Copy the latest scan's results." }],
         }));
     return { scan: dexaFromAi(out.scan), warnings: out.warnings };
@@ -416,7 +416,7 @@ export default route(async (req: VercelRequest) => {
       () => fakeAi()
         ? Promise.resolve(FAKE_SCAN)
         : within(28_000, askJson<{ scan: Record<string, unknown>; warnings: string[] }>({
-            system: SCAN_SYSTEM, schema: SCAN_SCHEMA, effort: "low", maxTokens: 8000,
+            system: SCAN_SYSTEM, schema: SCAN_SCHEMA, effort: "high", maxTokens: 16000,
             content: ask(`This is an ultrasound report.${date ? ` If no exam date is shown, the scan was on ${date}.` : ""} Copy the results.`),
           })),
       () => within(25_000, askText({ system: TRANSCRIBE_SYSTEM, content: ask("Transcribe this ultrasound report."), maxTokens: 3000 })),
@@ -426,7 +426,7 @@ export default route(async (req: VercelRequest) => {
 
   const out: ImportBundle = fakeAi()
     ? { dayLogs: [{ date: "2026-08-03", flow: "medium" }], lhTests: [{ date: "2026-08-15", ratio: 1.1, level: "peak" }], warnings: ["(demo mode)"] }
-    : await askJson<ImportBundle>({ system: SYSTEM, schema: SCHEMA, content, effort: "low", maxTokens: 64000 });
+    : await askJson<ImportBundle>({ system: SYSTEM, schema: SCHEMA, content, effort: "high", maxTokens: 64000 });
 
   // Re-derive levels from ratios so the scale is consistent with Bloom's own bands.
   out.lhTests = out.lhTests.map((t) => {

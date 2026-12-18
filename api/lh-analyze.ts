@@ -52,7 +52,7 @@ export default route(async (req: VercelRequest) => {
   } else {
     r = await askJson<Reading>({
       system: SYSTEM,
-      effort: "medium",
+      effort: "high",
       schema: SCHEMA,
       content: [
         { type: "image", source: { type: "base64", media_type: mediaType, data: image } },

@@ -214,7 +214,7 @@ export async function reviewTargets(today: string): Promise<Review> {
   };
   const raw = fakeAi()
     ? { kcal: t.kcal + 60, proteinG: t.proteinG + 5, carbsG: t.carbsG, fatG: t.fatG, reasoning: "Your trend is holding steady and you've been active, so a little more food fits. Protein stays first. (demo mode)" }
-    : await askJson<Proposal>({ system: REVIEW_SYSTEM, schema: REVIEW_SCHEMA, effort: "low", maxTokens: 2000, content: [{ type: "text", text: JSON.stringify(facts) }] });
+    : await askJson<Proposal>({ system: REVIEW_SYSTEM, schema: REVIEW_SCHEMA, effort: "high", maxTokens: 8000, content: [{ type: "text", text: JSON.stringify(facts) }] });
   const { proposal, clamped, small } = clampProposal(raw, t);
   const review: Review = { madeAt: new Date().toISOString(), date: today, proposal, clamped, status: small ? "applied" : "pending", mode: t.mode, dexaDate: scan?.date ?? null };
   if (small) await applyProposal(proposal, t);
