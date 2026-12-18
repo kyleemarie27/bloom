@@ -97,8 +97,8 @@ async function generate(date: string, ctx: DuelContext): Promise<DuelDay> {
       try {
         const out = await askJson<{ quiz: DuelQuiz[]; guess: Omit<DuelGuess, "about"> }>({
           system: SYSTEM,
-          effort: "low",
-          maxTokens: 3000,
+          effort: "medium",
+          maxTokens: 6000,
           content: [{ type: "text", text: JSON.stringify({ date, stage: ctx.stage, level: ctx.level, now: ctx.now, theme, gentle: ctx.gentle, names: ctx.names, aboutName, alreadyAsked }) }],
           schema: DUEL_SCHEMA,
         });

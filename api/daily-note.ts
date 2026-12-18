@@ -146,9 +146,9 @@ export default route(async (req: VercelRequest) => {
           await askJson<{ line: string }>({
             system: SYSTEM + factsPrompt(await loadFacts()),
             schema: SCHEMA,
-            effort: "low",
-            maxTokens: 2000,
-            content: [{ type: "text", text: `Today's context (JSON):\n${JSON.stringify(context ?? {}).slice(0, 6000)}` }],
+            effort: "high",
+            maxTokens: 8000,
+            content: [{ type: "text", text: `Today's context (JSON):\n${JSON.stringify(context ?? {}).slice(0, 60_000)}` }],
           })
         ).line.trim();
   } else {
@@ -159,9 +159,9 @@ export default route(async (req: VercelRequest) => {
         : askJson<{ line: string } & DayPlan>({
             system: PREGNANT_SYSTEM + PLAN_PROMPT + factsPrompt(await loadFacts()),
             schema: PREGNANT_SCHEMA,
-            effort: "low",
-            maxTokens: 4000,
-            content: [{ type: "text", text: `Today's context (JSON):\n${JSON.stringify({ ...(context ?? {}), recentlySuggested: avoid }).slice(0, 9000)}` }],
+            effort: "high",
+            maxTokens: 12000,
+            content: [{ type: "text", text: `Today's context (JSON):\n${JSON.stringify({ ...(context ?? {}), recentlySuggested: avoid }).slice(0, 60_000)}` }],
           });
     let out = await write();
     plan = cleanPlan(out);

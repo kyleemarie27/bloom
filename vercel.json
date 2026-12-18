@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "functions": { "api/**/*.ts": { "maxDuration": 60 } },
+  "functions": { "api/**/*.ts": { "maxDuration": 300 } },
   "rewrites": [
     { "source": "/api/oura/:step", "destination": "/api/logs?oura=:step" },
     { "source": "/api/goals", "destination": "/api/settings?goals=1" },

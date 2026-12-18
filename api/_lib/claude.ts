@@ -38,14 +38,15 @@ export function requireClaude() {
 }
 
 /**
- * One structured-output call to Claude. Returns the parsed JSON object.
+ * One structured-output call to Claude. Returns the parsed JSON object. Effort defaults to high:
+ * Opus 5.5 runs at medium when unset, which read as shallow for her (Dec 2026); routes set their own.
  * Server-side refusal fallbacks are on, so a rare safety decline is retried on another model.
  */
 export async function askJson<T>(opts: {
   system: string;
   content: BetaContentBlockParam[];
   schema: Record<string, unknown>;
-  effort?: "low" | "medium" | "high";
+  effort?: "low" | "medium" | "high" | "xhigh" | "max";
   maxTokens?: number;
 }): Promise<T> {
   requireClaude();
@@ -58,7 +59,7 @@ export async function askJson<T>(opts: {
       fallbacks: "default",
       system: opts.system + US_ENGLISH,
       output_config: {
-        effort: opts.effort ?? "low",
+        effort: opts.effort ?? "high",
         format: { type: "json_schema", schema: opts.schema },
       },
       messages: [{ role: "user", content: opts.content }],
@@ -96,7 +97,7 @@ export async function askText(opts: { system: string; content: BetaContentBlockP
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system: opts.system + US_ENGLISH,
-      output_config: { effort: "low" },
+      output_config: { effort: "medium" },
       messages: [{ role: "user", content: opts.content }],
     });
     const msg = await stream.finalMessage();

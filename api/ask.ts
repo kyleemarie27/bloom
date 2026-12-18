@@ -121,8 +121,8 @@ async function learn(messages: Msg[]) {
     : await askJson<{ add: string[]; forget: string[] }>({
         system: LEARN_SYSTEM,
         schema: LEARN_SCHEMA,
-        effort: "low",
-        maxTokens: 2000,
+        effort: "medium",
+        maxTokens: 4000,
         content: [{ type: "text", text: `Current memory (JSON):\n${JSON.stringify(facts.map(({ id, text }) => ({ id, text })))}\n\nLatest exchange:\n${exchange}` }],
       });
   const known = new Set(facts.map((f) => f.text.toLowerCase()));
@@ -195,10 +195,11 @@ export default route(async (req: VercelRequest, res: VercelResponse) => {
     for (let round = 0; ; round++) {
       const stream = client.beta.messages.stream({
         model: MODEL,
-        max_tokens: 8000,
+        max_tokens: 32000,
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-        output_config: { effort: "medium" },
+        // High, not xhigh: deeper answers at a wait that still suits chat.
+        output_config: { effort: "high" },
         cache_control: { type: "ephemeral" },
         system,
         ...(canLook ? { tools: ASK_TOOLS, tool_choice: round >= LOOKUP_ROUNDS ? { type: "none" as const } : { type: "auto" as const } } : {}),
