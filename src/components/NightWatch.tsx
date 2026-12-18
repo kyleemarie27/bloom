@@ -17,11 +17,11 @@ const QUESTION = "My Oura temperature, breathing rate or heart rate eased down f
 const list = (xs: string[]) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /**
- * A quiet heads-up on her Today, weeks 5 to 10 only, when two or more overnight signals have eased
- * down together (shared/nightwatch.ts decides; this only words it). Hers alone: not on Ty's Today.
- * Shows nothing when the nights look steady.
+ * A quiet heads-up on Today, weeks 5 to 10 only, when two or more overnight signals have eased
+ * down together (shared/nightwatch.ts decides; this only words it). Shown to both of them (her
+ * choice, Dec 2026); `partner` words it for Ty. Shows nothing when the nights look steady.
  */
-export function NightWatchCard({ preg, gaDay, today }: { preg: Pregnancy; gaDay: number; today: string }) {
+export function NightWatchCard({ preg, gaDay, today, partner = false }: { preg: Pregnancy; gaDay: number; today: string; partner?: boolean }) {
   const { wearable } = useStore();
   const save = useSavePregnancy();
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(KEY) ?? "");
@@ -31,12 +31,14 @@ export function NightWatchCard({ preg, gaDay, today }: { preg: Pregnancy; gaDay:
   if (dismissed && dismissed > addDays(today, -3)) return null;
 
   const names = w.down.map((s) => NAME[s]);
+  const mom = preg.momName?.trim();
+  const her = !partner ? "Your" : mom ? `${mom}'s` : "Her";
   const asked = preg.questions.some((q) => q.text === QUESTION && !q.done);
   return (
-    <section className="card night-watch" aria-label="A heads-up from your nights">
-      <h3 className="card-h">A heads-up from your nights</h3>
+    <section className="card night-watch" aria-label="A heads-up from the nights">
+      <h3 className="card-h">{partner ? "A heads-up from her nights" : "A heads-up from your nights"}</h3>
       <p className="small">
-        Your {list(names)} {names.length > 1 ? "have" : "has"} sat a little lower since {prettyDate(w.since)}. This early, they
+        {her} {list(names)} {names.length > 1 ? "have" : "has"} sat a little lower since {prettyDate(w.since)}. This early, they
         usually climb until about week 9.
       </p>
       <p className="tiny muted night-watch-nums">
@@ -44,9 +46,13 @@ export function NightWatchCard({ preg, gaDay, today }: { preg: Pregnancy; gaDay:
       </p>
       <p className="small">
         In Oura's study of 10,318 pregnancies, a dip like this showed up, on average, in the week before an early loss. It
-        compared groups, not one person, so a dip alone can't tell you how things are going.
+        compared groups, not one person, so a dip alone can't tell {partner ? "anyone" : "you"} how things are going.
       </p>
-      <p className="small">Bleeding, cramping or pain: call your OB. Otherwise, wait and watch, or ask at your next visit.</p>
+      <p className="small">
+        {partner
+          ? "If she has bleeding, cramping or pain, call the OB together. Otherwise, wait and watch with her, or ask at the next visit."
+          : "Bleeding, cramping or pain: call your OB. Otherwise, wait and watch, or ask at your next visit."}
+      </p>
       <div className="row night-watch-acts">
         <button className="btn small ghost" disabled={asked}
           onClick={() => save({ questions: [...preg.questions, { id: newId(), text: QUESTION, created: localToday(), done: null }] })}>

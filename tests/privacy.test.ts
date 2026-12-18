@@ -119,6 +119,15 @@ describe("partner view privacy", () => {
     for (const k of ["labs", "weights", "scans", "workouts"]) expect(mine[k], k).toHaveLength(1);
   });
 
+  it("shares the overnight vitals the night watch reads with the partner, but not activity or sleep", async () => {
+    const { default: logs } = await import("../api/logs");
+    role = "partner";
+    await call(logs, {});
+    const sql = queries.find((x) => x.includes("FROM wearable_days"))!;
+    for (const col of ["temp_dev", "resp_rate", "avg_hr"]) expect(sql, col).toContain(col);
+    for (const col of ["steps", "active_kcal", "sleep_score"]) expect(sql, col).not.toContain(col);
+  });
+
   it("refuses every weight, DEXA, workout, food and target route to the partner (403)", async () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
