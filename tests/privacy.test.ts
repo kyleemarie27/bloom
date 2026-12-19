@@ -119,7 +119,7 @@ describe("partner view privacy", () => {
     for (const k of ["labs", "weights", "scans", "workouts"]) expect(mine[k], k).toHaveLength(1);
   });
 
-  it("shares the overnight vitals the night watch reads with the partner, but not activity or sleep", async () => {
+  it("shares overnight temperature, breathing rate and heart rate with the partner, but not activity or sleep", async () => {
     const { default: logs } = await import("../api/logs");
     role = "partner";
     await call(logs, {});

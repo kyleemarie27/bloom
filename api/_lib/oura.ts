@@ -309,7 +309,7 @@ export async function syncOura(days = 10): Promise<number | null> {
       const end = new Date().toISOString().slice(0, 10);
       const start = addDays(end, -days);
       // Breathing rate and average heart rate were added later: re-read the last 120 nights once, so the
-      // night watch has a reference week and the breathing chart a pre-pregnancy average straight away.
+      // breathing chart has a pre-pregnancy average straight away.
       const nightsFrom = (t.filled ?? []).includes("nights3") ? start : addDays(end, -Math.max(days, 120));
       // Oura's end_date is exclusive for some collections; ask for one extra day.
       const [readiness, sleep] = await Promise.all([
