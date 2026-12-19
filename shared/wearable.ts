@@ -117,3 +117,32 @@ export function tempPattern(
   }
   return out;
 }
+
+/**
+ * The trailing average of one nightly number: for each day, the mean of the nights with data in the
+ * `window` days ending that day, or null when fewer than `min` of them have data. Used to draw a
+ * calm trend line through noisy nights (HRV swings a lot night to night).
+ */
+export function rollingMean(
+  days: WearableDay[],
+  pick: (d: WearableDay) => number | null | undefined,
+  dates: string[],
+  window = 7,
+  min = 3,
+): (number | null)[] {
+  const byDate = new Map(days.map((d) => [d.date, pick(d)]));
+  return dates.map((date) => {
+    const vals: number[] = [];
+    for (let i = 0; i < window; i++) {
+      const v = byDate.get(addDays(date, -i));
+      if (typeof v === "number" && Number.isFinite(v)) vals.push(v);
+    }
+    return vals.length >= min ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  });
+}
+
+/** The average of one nightly number over [from, to], or null with fewer than `min` nights. */
+export function periodMean(days: WearableDay[], pick: (d: WearableDay) => number | null | undefined, from: string, to: string, min = 5): number | null {
+  const vals = days.filter((d) => d.date >= from && d.date <= to).map(pick).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  return vals.length >= min ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}

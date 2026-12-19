@@ -68,8 +68,8 @@ describe("Oura sync when one permission is unticked", () => {
   it("brings the missed workouts in once Oura shares them again, reaching back 90 days", async () => {
     const { syncOura } = await import("../api/_lib/oura");
     stored.refused = ["workout"];
-    // Nights already had their one-time 45-night re-read (breathing rate, average heart rate).
-    stored.filled = [...(stored.filled ?? []), "nights2"];
+    // Nights already had their one-time 120-night re-read (breathing rate, average heart rate).
+    stored.filled = [...(stored.filled ?? []), "nights3"];
     refuse = new Set();
     await syncOura(10);
     expect(saved).toHaveLength(1);

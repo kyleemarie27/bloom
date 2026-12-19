@@ -12,6 +12,7 @@ import { tempPattern } from "../../shared/wearable";
 import { useStore } from "../lib/store";
 import { Mast } from "../components/Almanac";
 import { Nights } from "../components/Nights";
+import { HeartChart } from "../components/HeartChart";
 
 const ROMAN = ["i.", "ii.", "iii.", "iv.", "v."];
 const MODE_WORD: Record<string, string> = {
@@ -64,6 +65,8 @@ export function InsightsPage() {
     return (
       <div className="stack">
         <Mast title="Field" em="notes" />
+        <Nights />
+        <HeartChart />
         <div className="card stack">
           <p className="muted">Once you log a couple of periods (or import your history) you'll see your patterns here.</p>
           <a className="btn primary" href="#/import">Import history</a>
@@ -89,6 +92,8 @@ export function InsightsPage() {
       <Mast kicker={`${Math.max(1, diffDays(today, cycles[0].start))} days of you`} title="Field" em="notes" />
 
       <Nights />
+
+      <HeartChart />
 
       <PatternsCard />
 
