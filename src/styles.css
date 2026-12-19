@@ -1243,3 +1243,10 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 .night-watch { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--luteal); }
 .night-watch p { margin: 0; }
 .night-watch-acts { gap: 8px; flex-wrap: wrap; }
+
+/* Heart & HRV charts on Insights. */
+.heart-charts { display: flex; flex-direction: column; gap: 14px; }
+.heart-chart { display: flex; flex-direction: column; gap: 4px; }
+.heart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.heart-head b { font-size: 20px; }
+.heart-note { margin: 0; }

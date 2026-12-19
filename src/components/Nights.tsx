@@ -4,11 +4,10 @@ import { phaseFor } from "../../shared/cycle";
 import { addDays, localToday } from "../../shared/dates";
 import { useStore } from "../lib/store";
 
-type Key = "sleepScore" | "hrv" | "rhr" | "tempDev";
+type Key = "sleepScore" | "hrv" | "tempDev";
 const METRICS: { key: Key; label: string; fmt: (v: number) => string; unit: string }[] = [
   { key: "sleepScore", label: "Sleep", fmt: (v) => String(Math.round(v)), unit: "" },
   { key: "hrv", label: "HRV", fmt: (v) => String(Math.round(v)), unit: "ms" },
-  { key: "rhr", label: "Resting HR", fmt: (v) => String(Math.round(v)), unit: "bpm" },
   { key: "tempDev", label: "Temp", fmt: (v) => tempDeltaF(v), unit: "" },
 ];
 const PHASE_COLOR: Record<string, string> = {
@@ -17,7 +16,7 @@ const PHASE_COLOR: Record<string, string> = {
 };
 const RANGES = [30, 90] as const;
 
-/** Her Oura nights as small multiples over one phase strip: sleep, HRV, resting HR and temperature. */
+/** Her Oura nights as small multiples over one phase strip: sleep, HRV and temperature (heart and breathing rate have their own chart, HeartChart). */
 export function Nights() {
   const { wearable, model } = useStore();
   const [span, setSpan] = useState<(typeof RANGES)[number]>(30);

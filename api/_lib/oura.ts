@@ -308,9 +308,9 @@ export async function syncOura(days = 10): Promise<number | null> {
       const t = await freshAccess((await load()) ?? t0);
       const end = new Date().toISOString().slice(0, 10);
       const start = addDays(end, -days);
-      // Breathing rate and average heart rate were added later: re-read the last 45 nights once, so the
-      // night watch (shared/nightwatch.ts) has a reference week straight away.
-      const nightsFrom = (t.filled ?? []).includes("nights2") ? start : addDays(end, -Math.max(days, 45));
+      // Breathing rate and average heart rate were added later: re-read the last 120 nights once, so the
+      // night watch has a reference week and the breathing chart a pre-pregnancy average straight away.
+      const nightsFrom = (t.filled ?? []).includes("nights3") ? start : addDays(end, -Math.max(days, 120));
       // Oura's end_date is exclusive for some collections; ask for one extra day.
       const [readiness, sleep] = await Promise.all([
         get<Readiness>(t.access, "daily_readiness", nightsFrom, addDays(end, 1)),
@@ -329,7 +329,7 @@ export async function syncOura(days = 10): Promise<number | null> {
       // Settings can say which, and keep going with the rest.
       const refused = new Set(t.refused ?? []);
       const filled = new Set(t.filled ?? []);
-      filled.add("nights2");
+      filled.add("nights3");
       const counts: Record<string, number> = { nights: nights.length };
       const part = async (name: string, fn: () => Promise<void>) => {
         try {
