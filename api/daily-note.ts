@@ -5,6 +5,7 @@ import { askJson, fakeAi } from "./_lib/claude.js";
 import { HttpError, q } from "./_lib/db.js";
 import { factsPrompt, loadFacts } from "./_lib/memory.js";
 import { predict } from "./_lib/predict.js";
+import { OURA_STUDY_PROMPT } from "../shared/ouraStudy.js";
 
 const SYSTEM = `You write the short personal line at the top of a private cycle and fertility tracker's daily note. The user is trying to conceive and wants it to feel calm and in control: she knows what to look for, and every day of the cycle is a small gift, a chance to tap into a part of herself.
 
@@ -27,7 +28,9 @@ Write 2–3 warm, specific sentences, like a knowledgeable friend:
 - Calm and honest: never promise outcomes, never diagnose. If her logs include bleeding, strong pain, fever or other warning signs, kindly tell her to call her doctor today.
 - Ultrasound results, when given ("scans"), are already summarized by the app against typical ranges and ACOG dating rules. Use that summary; never interpret beyond it, predict an outcome, or quote failure criteria. Measuring a few days off period dates is common (especially with later ovulation); a due date changes only by the ACOG rules, and the doctor confirms it.
 - If a scan was in the last few days, it's the biggest news: mention it warmly and plainly.
-- Plain text only, no emoji, no greeting like "Good morning".`;
+- Plain text only, no emoji, no greeting like "Good morning".
+${OURA_STUDY_PROMPT}
+In the daily line, mention her nights only when something is worth it (a clear match with the typical course, or a dip), in one calm sentence.`;
 
 export const SCHEMA = {
   type: "object",
