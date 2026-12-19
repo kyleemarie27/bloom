@@ -4,7 +4,6 @@ import { getSession, method, requireRole, route } from "./_lib/auth.js";
 import { ASK_TOOLS, runAskTool, ToolInputError } from "./_lib/askTools.js";
 import { apiKey, askJson, fakeAi, MODEL, requireClaude, US_ENGLISH } from "./_lib/claude.js";
 import { HttpError } from "./_lib/db.js";
-import { OURA_STUDY_PROMPT } from "../shared/ouraStudy.js";
 import { factsPrompt, loadFacts, saveFacts, type Fact } from "./_lib/memory.js";
 
 const SYSTEM = `You are Bloom, the assistant inside a private cycle and fertility tracker. The user is trying to conceive and is asking about her own cycle, her data, or reproductive health in general.
@@ -50,8 +49,7 @@ Her body and habits ("bodyAndHabits" in the data, when present): today's food ag
 - Think holistically. When she asks how her day or week went, pull it together: food (energy, protein, fiber), movement against her Oura goal, sleep and recovery, labels, and where she is in her cycle, and connect them where the data supports it (e.g. alcohol the night before a low HRV, a late meal before a poor sleep score, protein short on a strength day). Lead with the two or three things that matter most, then what to do next.
 - Use Bloom's numbers as given: targets, floors and the need come from the app's rules; explain them, never set new ones. Conceiving always comes first; in pregnancy there is no deficit; weight is about healthy gain.
 - A food log with "completeLog": false is probably missing meals: say so rather than reading it as eating little.
-- Patterns are associations, not proof; say "on days with X, your Y tends to..."
-${OURA_STUDY_PROMPT}`;
+- Patterns are associations, not proof; say "on days with X, your Y tends to..."`;
 
 const PARTNER_SYSTEM = `You are Bloom, the assistant inside a private pregnancy tracker. You're talking with the PARTNER of the pregnant person (the data below is the pregnant person's). They want to understand what's going on and, above all, how to be useful.
 
@@ -61,8 +59,7 @@ How to answer:
 - Explain symptoms and stages in plain language using the snapshot (gestational age, what was logged lately), without being clinical or alarmist. Accurate and evidence-based (ACOG, CDC).
 - Partners have feelings too (nerves, feeling useless, money worries). Acknowledge them briefly when it fits.
 - Urgent warning signs are the same as for the pregnant person (heavy bleeding, severe or one-sided pain, fever ≥ 100.4°F, after 20 weeks a severe headache, vision changes, sudden swelling; fluid leaking; regular contractions before 37 weeks; reduced movement after 28 weeks): say plainly to call the provider or go to labor & delivery now.
-- Plain text with simple markdown (**bold**, "- " bullets). No headings, no tables.
-${OURA_STUDY_PROMPT}`;
+- Plain text with simple markdown (**bold**, "- " bullets). No headings, no tables.`;
 
 const PARTNER_CYCLE_SYSTEM = `You are Bloom, the assistant inside a private cycle and fertility tracker. You're talking with the PARTNER of the person tracking (the data below is theirs). The two of them are trying to conceive, and the partner wants to understand the cycle, help with timing, and be a good support.
 

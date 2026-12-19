@@ -17,7 +17,6 @@ import { activePregnancy, gaLong, gestation, pregnancyFlags, standardSchedule } 
 import { scansForAi, timelineForAi } from "../../shared/scans";
 import { DEFAULT_WAIT_LIST, type DayLog, type LhTest, type Settings } from "../../shared/types";
 import { waitListActive } from "./cycleToday";
-import { ouraVsStudy } from "../../shared/ouraStudy";
 
 /** A compact snapshot of the user's data for Ask Bloom (sent with each question). */
 export function buildAskContext(model: CycleModel, logs: DayLog[], lhTests: LhTest[], settings: Settings, today: string) {
@@ -46,9 +45,6 @@ export function buildAskContext(model: CycleModel, logs: DayLog[], lhTests: LhTe
       typicalScheduleNow: standardSchedule(preg).filter((s) => s.to >= today).slice(0, 4).map((s) => `${s.title} (weeks ${s.fromWeek}-${s.toWeek})`),
       averageCycleLengthBeforePregnancy: model.avgCycleLength,
       over35: !!settings.over35,
-      // Her Oura nights against the Oura pregnancy study (shared/ouraStudy.ts): trend vs her own
-      // pre-pregnancy average, the direction the study saw at her week, and the night watch.
-      ouraVsStudy: ouraVsStudy(model.wearable, preg.dueDate, today, !!preg.ended),
     };
   }
   const info = phaseFor(today, model);

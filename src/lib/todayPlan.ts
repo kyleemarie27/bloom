@@ -6,8 +6,6 @@ import type { DayLog, Pregnancy } from "../../shared/types";
 import { weekContent, type WeekContent } from "../content/pregnancy";
 import { api, type DayPlan } from "./api";
 import { useStore } from "./store";
-import { ouraVsStudy } from "../../shared/ouraStudy";
-import type { WearableDay } from "../../shared/wearable";
 
 type Result = { line: string; plan: DayPlan | null };
 
@@ -33,7 +31,7 @@ function useSettled(value: string, ms = 2500): string {
 /** One request per day, shared by everything on screen that uses it (note, to-dos, partner move, Ask ideas). */
 const pending = new Map<string, Promise<Result>>();
 
-function context(date: string, g: Gestation, preg: Pregnancy, week: WeekContent, byDate: Map<string, DayLog>, wearable: WearableDay[]) {
+function context(date: string, g: Gestation, preg: Pregnancy, week: WeekContent, byDate: Map<string, DayLog>) {
   const days = Array.from({ length: 7 }, (_, n) => addDays(date, -n));
   return {
     pregnant: true,
@@ -55,8 +53,6 @@ function context(date: string, g: Gestation, preg: Pregnancy, week: WeekContent,
       const l = byDate.get(d);
       return l ? { date: d, symptoms: l.symptoms, mood: l.mood, ...l.preg } : null;
     }).filter(Boolean),
-    // Her Oura nights against the Oura pregnancy study (shared/ouraStudy.ts).
-    ouraVsStudy: ouraVsStudy(wearable, preg.dueDate, date, !!preg.ended),
   };
 }
 
@@ -67,7 +63,7 @@ function context(date: string, g: Gestation, preg: Pregnancy, week: WeekContent,
  * so flipping the toggle doesn't rewrite it; the context tells the AI both ages.
  */
 export function useTodayPlan(date: string, p: { g: Gestation; preg: Pregnancy; week: WeekContent } | null) {
-  const { byDate, wearable, aiEnabled: ai } = useStore();
+  const { byDate, aiEnabled: ai } = useStore();
   const aiEnabled = ai && !!p;
   const [res, setRes] = useState<Result | null>(null);
   const [err, setErr] = useState("");
@@ -86,7 +82,7 @@ export function useTodayPlan(date: string, p: { g: Gestation; preg: Pregnancy; w
     let live = true;
     const id = `${date}|${key}`;
     if (!pending.has(id)) {
-      const p = api.dailyNote(date, key, context(date, g, preg, week, byDate, wearable)).then((r) => ({ line: r.line, plan: r.plan ?? null }));
+      const p = api.dailyNote(date, key, context(date, g, preg, week, byDate)).then((r) => ({ line: r.line, plan: r.plan ?? null }));
       p.catch(() => pending.delete(id));
       pending.set(id, p);
     }

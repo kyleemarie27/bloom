@@ -1239,10 +1239,6 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 .dive-skel i { display: block; height: 12px; border-radius: 6px; background: var(--line); opacity: 0.6; }
 .read-page .back-link { color: var(--muted); text-decoration: none; }
 
-/* Night watch: a calm heads-up, not an alarm. */
-.night-watch { display: flex; flex-direction: column; gap: 8px; border-left: 4px solid var(--luteal); }
-.night-watch p { margin: 0; }
-.night-watch-acts { gap: 8px; flex-wrap: wrap; }
 
 /* Heart & HRV charts on Insights. */
 .heart-charts { display: flex; flex-direction: column; gap: 14px; }
