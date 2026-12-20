@@ -34,7 +34,7 @@ export function OuraSettings() {
   return (
     <Fold title="Oura" id="oura">
       <p className="muted small">
-        Temperature, resting heart rate and HRV, once a day. Nothing is sent to Oura.
+        Your nights (temperature, heart rate, breathing rate, HRV, sleep) and your activity. Nothing is sent to Oura.
       </p>
       {justConnected && oura?.connected && <div className="notice">Oura is connected. Bloom pulled your last 90 nights.</div>}
       {failed && <div className="notice warn">Oura didn't connect: {failed}</div>}

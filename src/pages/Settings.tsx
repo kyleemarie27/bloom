@@ -105,7 +105,7 @@ export function SettingsPage({ focus }: { focus?: string }) {
         <button className="btn primary" onClick={save}>{saved ? "Saved ✓" : "Save"}</button>
       </Fold>}
 
-      {!activePregnancy(settings) && <OuraSettings />}
+      <OuraSettings />
       <HealthSettings />
 
       {!activePregnancy(settings) && <Fold title="Premom reference chart" id="premom"><ReferenceSettings /></Fold>}
