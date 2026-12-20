@@ -1246,3 +1246,9 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 .heart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .heart-head b { font-size: 20px; }
 .heart-note { margin: 0; }
+
+/* Oura sync line under the nights chart on Notes */
+.oura-sync { margin: 2px 0 8px; }
+.oura-sync .sync-link { appearance: none; border: 0; background: transparent; padding: 0; font: inherit; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; }
+.oura-sync .sync-link:disabled { opacity: .6; cursor: default; }
+.oura-sync-err { display: block; margin-top: 2px; }

@@ -28,7 +28,7 @@ export function Nights() {
     return p === "unknown" ? null : p.startsWith("tww") || p === "late" ? "luteal" : p;
   }), [days, model]);
   const metrics = METRICS.filter((m) => days.some((d) => typeof byDate.get(d)?.[m.key] === "number"));
-  if (!metrics.length) return null;
+  if (!metrics.length) return <OuraSyncLine />;
 
   const W = 340, H = 44, padX = 2;
   const x = (i: number) => padX + (i * (W - 2 * padX)) / (days.length - 1);
@@ -39,6 +39,7 @@ export function Nights() {
         <h3>Last <em>{span} nights</em></h3>
         <div className="seg">{RANGES.map((r) => <button key={r} aria-pressed={span === r} onClick={() => setSpan(r)}>{r}d</button>)}</div>
       </div>
+      <OuraSyncLine />
       <svg viewBox={`0 0 ${W} 6`} width="100%" className="phase-strip" aria-hidden preserveAspectRatio="none">
         {phases.map((p, i) => p && <rect key={i} x={x(i) - (W / days.length) / 2} y={0} width={W / days.length + 0.4} height={6} fill={PHASE_COLOR[p] ?? "transparent"} />)}
       </svg>
@@ -77,5 +78,28 @@ export function Nights() {
         <span><i className="dash" />Your average</span>
       </div>
     </section>
+  );
+}
+
+/** "Oura synced 7:02 AM · Sync now": a hard pull from Oura right where the nights are. */
+function OuraSyncLine() {
+  const { oura, syncOura } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!oura?.connected) return null;
+  const when = oura.lastSync
+    ? new Date(oura.lastSync).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    : "";
+  const run = async () => {
+    setBusy(true); setErr("");
+    try { await syncOura(true); } catch (e) { setErr(e instanceof Error ? e.message : "Sync didn't work"); } finally { setBusy(false); }
+  };
+  return (
+    <p className="tiny muted oura-sync">
+      {when ? `Oura synced ${when}` : "Oura not synced yet"}
+      {" · "}
+      <button className="sync-link" disabled={busy} onClick={run}>{busy ? "Syncing…" : "Sync now"}</button>
+      {(err || oura.lastError) && <span className="oura-sync-err"> {err || `Last sync didn't work: ${oura.lastError}`}</span>}
+    </p>
   );
 }

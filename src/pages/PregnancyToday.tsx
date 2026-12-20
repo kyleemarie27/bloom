@@ -10,6 +10,8 @@ import { QuickCheckIn } from "../components/QuickCheckIn";
 import { CallsCard } from "../components/Care";
 import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
+import { useEffect } from "react";
+import { useStore } from "../lib/store";
 import { newId, usePregnancy, useSavePregnancy, type Timeline } from "../lib/pregnancy";
 
 /**
@@ -20,6 +22,12 @@ import { newId, usePregnancy, useSavePregnancy, type Timeline } from "../lib/pre
 export function PregnancyToday() {
   const p = usePregnancy()!;
   const { preg, g, week, flags, today, timeline } = p;
+  const { syncOura, oura } = useStore();
+  // Pull last night from Oura when the app opens (the store skips it if it synced in the last 20 minutes).
+  useEffect(() => {
+    syncOura().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [oura?.connected]);
 
   return (
     <div className="almanac-today preg">
