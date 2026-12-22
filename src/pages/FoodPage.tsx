@@ -5,6 +5,7 @@ import { addDays, localToday, prettyDate } from "../../shared/dates";
 import { dayItems, MEAL_SLOTS, nutrientRefs, phaseLean, SLOT_LABEL, totals, type NutrientRef, type Totals } from "../../shared/food";
 import { foodLine } from "../../shared/targets";
 import { FoodSheet, MacroBar, RangeBar, ReviewNotice, TodayLine, dayTitle } from "../components/Food";
+import { CaffeineMeter } from "../components/Caffeine";
 import { GAIN_GUIDE, type GainStatus } from "../../shared/pregnancyGain";
 import { api } from "../lib/api";
 import { useStore } from "../lib/store";
@@ -59,6 +60,7 @@ export function FoodPage({ date: arg }: { date?: string }) {
         ) : (
           <p className="small muted">{date === today ? "Your calorie range shows after a weigh-in." : `${fmt(eaten.kcal)} kcal · ${fmt(eaten.proteinG)} g protein`}</p>
         )}
+        {date === today && <CaffeineMeter today={today} />}
         {date === today && targets?.review && <ReviewNotice review={targets.review} onChange={setTargets} />}
       </div>
 

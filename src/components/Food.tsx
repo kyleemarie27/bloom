@@ -5,6 +5,7 @@ import {
   type MealItem, type MealSlot,
 } from "../../shared/food";
 import { api, dictationError, resizeImage, type TargetsView } from "../lib/api";
+import { CaffeineMeter } from "./Caffeine";
 import { useStore } from "../lib/store";
 
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
@@ -98,6 +99,7 @@ export function FoodCard() {
           <MacroBar value={eaten.proteinG} target={t.proteinG} floor={t.proteinFloorG} label="Protein" />
         </>
       ) : <p className="muted small">Your calorie range shows after a weigh-in.</p>}
+      <CaffeineMeter today={today} />
       {t && <TodayLine t={t} at={targets?.today?.changedAt} />}
       {t?.gain && <p className="small">{t.gain.line}</p>}
       {moved && !(targets?.review && /weekly review/.test(moved)) && <p className="tiny muted">{moved}</p>}
@@ -313,6 +315,7 @@ export function MealReview({ items, onItems, warnings }: { items: MealItem[]; on
             {([["kcal", "kcal"], ["proteinG", "protein g"], ["carbsG", "carbs g"], ["fatG", "fat g"]] as const).map(([k, label]) => (
               <label key={k}><input type="number" inputMode="decimal" min={0} value={it[k]} onChange={(e) => set(i, { [k]: num(e.target.value) })} /><span>{label}</span></label>
             ))}
+            <label><input type="number" inputMode="numeric" min={0} value={it.micros.caffeineMg ?? 0} onChange={(e) => set(i, { micros: { ...it.micros, caffeineMg: num(e.target.value) } })} /><span>caffeine mg</span></label>
             <span className="row" style={{ gap: 4 }}>
               <button className="chip" onClick={() => onItems(items.map((x, k) => (k === i ? scaleItem(x, 0.5) : x)))} aria-label="Half">½×</button>
               <button className="chip" onClick={() => onItems(items.map((x, k) => (k === i ? scaleItem(x, 2) : x)))} aria-label="Double">2×</button>
@@ -320,7 +323,7 @@ export function MealReview({ items, onItems, warnings }: { items: MealItem[]; on
           </div>
         </div>
       ))}
-      <p className="small"><b>{fmt(t.kcal)} kcal</b> · {fmt(t.proteinG)} g protein · {fmt(t.carbsG)} g carbs · {fmt(t.fatG)} g fat</p>
+      <p className="small"><b>{fmt(t.kcal)} kcal</b> · {fmt(t.proteinG)} g protein · {fmt(t.carbsG)} g carbs · {fmt(t.fatG)} g fat{t.micros.caffeineMg > 0 ? ` · ${fmt(t.micros.caffeineMg)} mg caffeine` : ""}</p>
     </div>
   );
 }
