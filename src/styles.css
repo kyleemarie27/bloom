@@ -1252,3 +1252,20 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 .oura-sync .sync-link { appearance: none; border: 0; background: transparent; padding: 0; font: inherit; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; }
 .oura-sync .sync-link:disabled { opacity: .6; cursor: default; }
 .oura-sync-err { display: block; margin-top: 2px; }
+
+/* Caffeine meter on Today: today against 200 mg, a 7-day strip. Past the line turns clay, never red. */
+.caffeine { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.caffeine-track { overflow: visible; }
+.caffeine-fill { background: var(--accent); opacity: 0.9; }
+.caffeine.past .caffeine-fill { background: var(--caution); }
+.caffeine-limit { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.55; border-radius: 1px; }
+.caffeine-foot { align-items: center; gap: 8px; }
+.caffeine-line { margin: 0; flex: 1; }
+.caffeine-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cw-day { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.cw-bar { position: relative; width: 100%; max-width: 22px; height: 30px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.cw-fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); opacity: 0.75; }
+.cw-day.past .cw-fill { background: var(--caution); }
+.cw-limit { position: absolute; left: 0; right: 0; height: 1px; background: var(--ink); opacity: 0.4; z-index: 1; }
+.cw-label { font-size: 10px; color: var(--muted); }
+.cw-day.today .cw-label { color: var(--ink); font-weight: 600; }

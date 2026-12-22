@@ -217,7 +217,10 @@ fat and fiber in grams, and folate (mcg DFE), choline (mg), iron (mg), omega-3 E
 can estimate them (use 0 when there is truly none, e.g. no caffeine in eggs). Give a confidence from 0 to 1. When an amount
 really matters and you can't tell (cooking oil, dressing, portion of rice), set confidence under 0.6 and ask ONE short question
 in "question" (e.g. "About how many tablespoons of olive oil?"). If an item matches one in her library, use its name and its
-numbers scaled to the amount. Pick the slot (breakfast, lunch, dinner, snack) if it's clear, else "".`;
+numbers scaled to the amount. Caffeine matters a lot to her: for coffee, tea, matcha, energy drinks, soda and chocolate, use
+the size and the place if given (cafe drip is stronger than home-brewed: about 235 mg for 12 oz and 310 mg for 16 oz at the big
+chains; an espresso shot about 75 mg; a 16 oz cold brew about 205 mg), count the shots in espresso drinks, and if the size or the
+number of shots really changes the caffeine and you can't tell, set confidence under 0.6 and ask about it. Pick the slot (breakfast, lunch, dinner, snack) if it's clear, else "".`;
 
 const MEAL_ITEM = {
   type: "object",

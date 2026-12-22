@@ -7,6 +7,7 @@ import { pregMovement, WORKOUT_LABEL } from "../../shared/workouts";
 import { newId, useSavePregnancy } from "../lib/pregnancy";
 import { WeightSheet, WorkoutSheet } from "./Body";
 import { FoodSheet, MacroBar, RangeBar } from "./Food";
+import { CaffeineMeter } from "./Caffeine";
 import { useStore } from "../lib/store";
 import { useDeepDive } from "./DeepDive";
 
@@ -166,6 +167,7 @@ export function EnergyCard({ today }: { today: string }) {
       ) : (
         <p className="small muted" style={{ margin: "6px 0 0" }}>Your calorie range shows after a weigh-in.</p>
       )}
+      <CaffeineMeter today={today} />
       <div className="row energy-acts">
         <button className="btn small primary" onClick={() => setSheet("food")}>Log food</button>
         <button className="btn small ghost" onClick={() => setSheet("weight")}>Log weight</button>
