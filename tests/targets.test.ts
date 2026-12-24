@@ -307,3 +307,37 @@ describe("pregnancy: eat for a healthy gain, never a deficit", () => {
     expect(clampProposal({ kcal: t.kcal - 300, proteinG: t.proteinG, fatG: t.fatG }, t).proposal.kcal).toBe(t.kcal);
   });
 });
+
+describe("pregnancy carbs follow Lily Nichols' 90–150 g range", () => {
+  const sum = (t: { proteinG: number; carbsG: number; fatG: number }) => t.proteinG * 4 + t.carbsG * 4 + t.fatG * 9;
+
+  it("holds carbs to 150 g in every trimester and moves the rest to fat", () => {
+    for (const trimester of [1, 2, 3] as const) {
+      const t = computeTargets(input({ mode: "pregnancy", trimester, activityKcal: 600 }))!;
+      expect(t.carbsG).toBeLessThanOrEqual(150);
+      expect(t.carbsG).toBeGreaterThanOrEqual(90);
+      expect(t.carbRangeG).toEqual([90, 150]);
+      expect(t.fatG * 9).toBeGreaterThanOrEqual(t.kcal * 0.25 - 9);
+      expect(Math.abs(sum(t) - t.kcal)).toBeLessThan(15);
+    }
+  });
+
+  it("leaves other modes alone: carbs are what's left, at least 130 g", () => {
+    const t = computeTargets(input({ activityKcal: 600 }))!;
+    expect(t.carbRangeG).toBeNull();
+    expect(t.carbsG).toBeGreaterThan(150);
+  });
+
+  it("clamps an AI proposal's carbs into the range in pregnancy", () => {
+    const t = computeTargets(input({ mode: "pregnancy", trimester: 2 }))!;
+    const high = clampProposal({ kcal: t.kcal, proteinG: t.proteinG, fatG: 40 }, t).proposal;
+    expect(high.carbsG).toBe(150);
+    expect(Math.abs(sum(high) - high.kcal)).toBeLessThan(15);
+    const low = clampProposal({ kcal: t.kcal, proteinG: t.proteinG, fatG: 130 }, t).proposal;
+    expect(low.carbsG).toBeGreaterThanOrEqual(90);
+  });
+
+  it("puts the range in code, not in a prompt", () => {
+    expect(TARGET_RULES.pregnancyCarbG).toEqual([90, 150]);
+  });
+});
