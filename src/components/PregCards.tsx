@@ -159,6 +159,7 @@ export function EnergyCard({ today }: { today: string }) {
         <div className="stack" style={{ gap: 8 }}>
           <RangeBar value={eaten.kcal} low={t.rangeLow} high={t.rangeHigh} label="Calories" />
           <MacroBar value={eaten.proteinG} target={t.proteinG} floor={t.proteinFloorG} label="Protein" />
+          {t.carbRangeG && <RangeBar value={eaten.carbsG} low={t.carbRangeG[0]} high={t.carbRangeG[1]} label="Carbs" unit="g" />}
           <p className="tiny muted energy-line">
             Burning about {fmtK(t.parts.burnKcal)} a day{extra > 0 ? ` · +${fmtK(extra)} for baby` : " · no extra needed yet this trimester"}
           </p>

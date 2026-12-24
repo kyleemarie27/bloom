@@ -60,6 +60,12 @@ export const TARGET_RULES = {
   proteinPerKgLean: 2.0,
   fatPct: 30,
   carbMinG: 130,
+  /**
+   * Pregnancy: carbs held to 90–150 g a day, the moderate range Lily Nichols suggests in Real Food for
+   * Pregnancy, instead of whatever calories are left. Calories above that go to fat; carbs never drop
+   * under 90 g unless fat is already at its floor.
+   */
+  pregnancyCarbG: [90, 150] as const,
   /** On a maintenance day the range is the target ± this. */
   maintenanceBand: 100,
   /** An AI proposal can nudge the burn estimate at most this far from the code's number. */
@@ -162,6 +168,8 @@ export interface Targets {
   proteinG: number;
   proteinFloorG: number;
   carbsG: number;
+  /** Pregnancy: the carb range to aim inside (90–150 g); otherwise null and carbsG is the target. */
+  carbRangeG?: [number, number] | null;
   fatG: number;
   fatFloorG: number;
   mode: WeightMode;
@@ -185,14 +193,20 @@ export function smoothBurn(estimate: number, recent: number[]): number {
 }
 
 /** Split calories into protein, fat and carbs, with every floor held. */
-function macros(kcal: number, proteinTargetG: number, proteinFloorG: number) {
+export function macros(kcal: number, proteinTargetG: number, proteinFloorG: number, pregnant = false) {
   const proteinG = Math.max(proteinTargetG, proteinFloorG);
   const fatMin = fatFloorG(kcal);
   let fatG = Math.max(fatMin, Math.round((kcal * TARGET_RULES.fatPct) / 100 / 9));
   let carbsG = Math.round((kcal - proteinG * 4 - fatG * 9) / 4);
-  // If carbs would drop under the usual minimum, take it back from fat down to its floor.
-  if (carbsG < TARGET_RULES.carbMinG && fatG > fatMin) {
-    const give = Math.min(fatG - fatMin, Math.ceil(((TARGET_RULES.carbMinG - carbsG) * 4) / 9));
+  const [carbLo, carbHi] = pregnant ? TARGET_RULES.pregnancyCarbG : [TARGET_RULES.carbMinG, Infinity];
+  // Pregnancy: carbs past the top of the range move to fat.
+  if (carbsG > carbHi) {
+    carbsG = carbHi;
+    fatG = Math.round((kcal - proteinG * 4 - carbsG * 4) / 9);
+  }
+  // If carbs would drop under the minimum, take it back from fat down to its floor.
+  if (carbsG < carbLo && fatG > fatMin) {
+    const give = Math.min(fatG - fatMin, Math.ceil(((carbLo - carbsG) * 4) / 9));
     fatG -= give;
     carbsG = Math.round((kcal - proteinG * 4 - fatG * 9) / 4);
   }
@@ -249,13 +263,14 @@ export function computeTargets(input: TargetInputs): Targets | null {
   const kcal = round10(Math.max(floor, dayBurn + modeAdjust));
   const codeProtein = Math.max(limits.proteinTargetG ?? 0, Math.round(TARGET_RULES.proteinPerKgLean * leanKg));
   const proteinTarget = input.aiProteinG ? clamp(Math.round(input.aiProteinG), limits.proteinFloorG ?? 0, codeProtein + 30) : codeProtein;
-  const m = macros(kcal, proteinTarget, limits.proteinFloorG ?? 0);
+  const m = macros(kcal, proteinTarget, limits.proteinFloorG ?? 0, weightMode === "pregnancy");
   const maintenance = Math.max(kcal, round10(dayBurn + Math.max(0, modeAdjust)));
   const rangeLow = weightMode === "deficit" ? kcal : Math.max(floor, kcal - TARGET_RULES.maintenanceBand);
   const rangeHigh = weightMode === "deficit" ? maintenance : kcal + TARGET_RULES.maintenanceBand;
   return {
     kcal, rangeLow: round10(rangeLow), rangeHigh: round10(rangeHigh),
     proteinG: m.proteinG, proteinFloorG: limits.proteinFloorG ?? 0, carbsG: m.carbsG, fatG: m.fatG, fatFloorG: m.fatFloorG,
+    carbRangeG: weightMode === "pregnancy" ? [...TARGET_RULES.pregnancyCarbG] : null,
     mode: weightMode,
     parts: {
       restingKcal: resting, activityKcal: activity, formulaBurnKcal: formula,
@@ -327,7 +342,7 @@ export interface Proposal {
 /**
  * Hold an AI proposal to the rules: calories inside the day's range widened by the AI allowance and
  * never below the floor (or below the deficit's limit), protein never below its floor, fat never
- * below 25%, carbs whatever is left. Also says whether it's small enough to apply without asking.
+ * below 25%, carbs whatever is left (held to 90–150 g in pregnancy, the rest to fat). Also says whether it's small enough to apply without asking.
  */
 export function clampProposal(p: Partial<Proposal>, t: Targets): { proposal: Proposal; clamped: string[]; small: boolean } {
   const clamped: string[] = [];
@@ -345,7 +360,15 @@ export function clampProposal(p: Partial<Proposal>, t: Targets): { proposal: Pro
   const fatMin = fatFloorG(kcal);
   let fatG = Number.isFinite(Number(p.fatG)) ? Math.round(Number(p.fatG)) : t.fatG;
   if (fatG < fatMin) { clamped.push(`fat raised to 25% of calories, ${fatMin} g`); fatG = fatMin; }
-  const carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+  let carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+  if (t.mode === "pregnancy") {
+    const [lo, hi] = TARGET_RULES.pregnancyCarbG;
+    if (carbsG > hi) { carbsG = hi; fatG = Math.round((kcal - proteinG * 4 - carbsG * 4) / 9); }
+    else if (carbsG < lo && fatG > fatMin) {
+      fatG = Math.max(fatMin, fatG - Math.ceil(((lo - carbsG) * 4) / 9));
+      carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+    }
+  }
   const reasoning = typeof p.reasoning === "string" ? p.reasoning.slice(0, 1200) : "";
   return {
     proposal: { kcal, proteinG, carbsG, fatG, reasoning },
