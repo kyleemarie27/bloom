@@ -4,38 +4,42 @@ import { gaLabel, gaLong, type Gestation } from "../../shared/pregnancy";
 import { personalGestation, scansForAi, timelineForAi } from "../../shared/scans";
 import type { Pregnancy } from "../../shared/types";
 import { weekContent, type WeekContent } from "../content/pregnancy";
-import { api, type DeepDive as Dive } from "../lib/api";
+import { dataNotes, READ_FORMATS, type DailyRead as Dive } from "../../shared/dailyRead";
+import { api } from "../lib/api";
 import { newId, usePregnancy, useSavePregnancy } from "../lib/pregnancy";
 import { useStore } from "../lib/store";
 import { Prose } from "./WeekGuide";
 
 /**
- * Today's deep dive for this gestational day: written once a day by AI, cached on the server.
- * Like the daily note, it follows the body timeline when a scan gives one, whichever view is shown.
+ * Today's read: one short new thing, written once a day by AI and cached on the server (api/deep-dive.ts).
+ * It follows the body timeline when a scan gives one, whichever view is shown.
  */
-type ByDate = Map<string, { symptoms?: string[] | null; mood?: string | null; preg?: object | null }>;
+type Src = Pick<ReturnType<typeof useStore>, "byDate" | "meals" | "wearable" | "workouts" | "labs" | "role">;
 
 /** The read's key and context for a date: one read per gestational day. */
-function diveFor(date: string, preg: Pregnancy, byDate: ByDate) {
+function diveFor(date: string, preg: Pregnancy, src: Src) {
   const g = personalGestation(date, preg);
   const week = weekContent(g.weeks);
-  const key = `dive2-${gaLabel(g).replace(" ", "")}`;
+  const key = `read1-${gaLabel(g).replace(" ", "")}`;
   const context = {
     pregnant: true,
     today: date,
     gestationalAge: gaLong(g),
     trimester: g.trimester,
-    dayOfWeek: g.days,
     dueDate: preg.dueDate,
+    names: { pregnant: preg.momName ?? null, partner: preg.partnerName ?? null },
     scans: scansForAi(preg),
     timelines: timelineForAi(date, preg),
-    thisWeekSummary: week.headline,
-    babyThisWeek: week.baby.map((b) => b.t),
-    todaysLine: week.days[Math.max(0, Math.min(6, g.days))],
+    // She can already read all of this in the week guide, so it isn't news.
+    alreadyInTheApp: [week.headline, week.days[Math.max(0, Math.min(6, g.days))], ...week.baby.map((b) => b.t)],
+    upcomingAppointments: preg.appointments.filter((a) => a.date >= date).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2).map((a) => ({ date: a.date, title: a.title })),
+    recentLabs: src.labs.filter((l) => l.date >= addDays(date, -60)).slice(-12).map((l) => ({ date: l.date, test: l.test })),
     recentLogs: [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(date, -n)).map((d) => {
-      const l = byDate.get(d);
+      const l = src.byDate.get(d);
       return l ? { date: d, symptoms: l.symptoms, mood: l.mood, ...l.preg } : null;
     }).filter(Boolean),
+    // Hers alone; the server drops it for the partner as well.
+    ...(src.role === "partner" ? {} : { body: { dataNotes: dataNotes({ today: date, meals: src.meals, nights: src.wearable, workouts: src.workouts }) } }),
   };
   return { key, context };
 }
@@ -45,14 +49,14 @@ function diveFor(date: string, preg: Pregnancy, byDate: ByDate) {
  * morning open finds it ready instead of waiting on AI. It's the same request tomorrow's Today
  * makes, so the server's cache answers it.
  */
-function prewriteTomorrow(today: string, preg: Pregnancy, byDate: ByDate) {
+function prewriteTomorrow(today: string, preg: Pregnancy, src: Src) {
   const flag = "bloom-prewrote";
   try {
     if (localStorage.getItem(flag) === today) return;
     localStorage.setItem(flag, today);
   } catch { /* private mode: just try */ }
   const tomorrow = addDays(today, 1);
-  const { key, context } = diveFor(tomorrow, preg, byDate);
+  const { key, context } = diveFor(tomorrow, preg, src);
   setTimeout(() => api.deepDive(tomorrow, key, context, false).catch(() => {}), 4000);
 }
 
@@ -60,9 +64,9 @@ function prewriteTomorrow(today: string, preg: Pregnancy, byDate: ByDate) {
 const cache = new Map<string, Dive>();
 
 export function useDeepDive(_g: Gestation, preg: Pregnancy, _week: WeekContent) {
-  const { byDate } = useStore();
+  const src = useStore();
   const date = localToday();
-  const { key, context } = useMemo(() => diveFor(date, preg, byDate),
+  const { key, context } = useMemo(() => diveFor(date, preg, src),
     // Written once per gestational day: later logs don't rewrite it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [date, gaLabel(personalGestation(date, preg))]);
@@ -78,11 +82,11 @@ export function useDeepDive(_g: Gestation, preg: Pregnancy, _week: WeekContent) 
       .then((d) => {
         if (!live) return;
         // Belt and braces: never show a read that's missing its body.
-        if (!d.sections?.length) setErr("Today's read came out incomplete.");
+        if (!d.body) setErr("Today's read came out incomplete.");
         else {
           cache.set(date + key, d);
           setDive(d);
-          prewriteTomorrow(date, preg, byDate);
+          prewriteTomorrow(date, preg, src);
         }
       })
       .catch((e) => live && setErr((e as Error).message));
@@ -94,11 +98,12 @@ export function useDeepDive(_g: Gestation, preg: Pregnancy, _week: WeekContent) 
   return { dive, err, retry: () => { cache.delete(date + key); setDive(null); setAttempt((n) => n + 1); } };
 }
 
-/** Today's in-depth article: written once a day by AI for this exact gestational day. */
+/** Today's read in full: about 100 words, with more behind Go deeper. */
 export function DeepDive({ g, preg, week }: { g: Gestation; preg: Pregnancy; week: WeekContent }) {
   const save = useSavePregnancy();
   const { dive, err, retry } = useDeepDive(g, preg, week);
   const [added, setAdded] = useState<string[]>([]);
+  const [more, setMore] = useState(false);
   const date = localToday();
 
   if (err) {
@@ -114,7 +119,7 @@ export function DeepDive({ g, preg, week }: { g: Gestation; preg: Pregnancy; wee
     return (
       <div className="dive-skel" aria-busy="true">
         <p className="muted small row"><span className="spin" /> Writing today's read…</p>
-        <i style={{ width: "70%" }} /><i /><i /><i style={{ width: "85%" }} /><i /><i style={{ width: "60%" }} />
+        <i style={{ width: "70%" }} /><i /><i /><i style={{ width: "60%" }} />
       </div>
     );
   }
@@ -126,24 +131,14 @@ export function DeepDive({ g, preg, week }: { g: Gestation; preg: Pregnancy; wee
   return (
     <article className="deep-dive stack dive-in">
       <div>
-        <div className="tiny muted">About {dive.minutes || 4} min</div>
+        <div className="read-kind">{READ_FORMATS[dive.format].label}</div>
         <h3 className="dive-title">{dive.title}</h3>
       </div>
-      {dive.opener && <p className="dive-opener">{dive.opener}</p>}
-      {dive.sections.map((s) => (
-        <section key={s.heading}>
-          <h4>{s.heading}</h4>
-          <Prose text={s.body} />
-        </section>
-      ))}
-      {dive.takeaways.length > 0 && (
-        <div className="takeaways">
-          <div className="tip-label">If you only remember this</div>
-          <ul className="tips">{dive.takeaways.map((t) => <li key={t}>{t}</li>)}</ul>
-        </div>
-      )}
-      {dive.signoff && <p className="dive-signoff">{dive.signoff}</p>}
-      {dive.tomorrow && <p className="dive-next">🔮 {dive.tomorrow}</p>}
+      <Prose text={dive.body} />
+      {dive.experiment && <p className="dive-next">Try it: {dive.experiment}. Bloom will check back in 3 days.</p>}
+      {dive.deeper && (more
+        ? <div className="dive-more"><Prose text={dive.deeper} /></div>
+        : <button className="btn small" style={{ alignSelf: "flex-start" }} onClick={() => setMore(true)}>Go deeper</button>)}
       <button className="btn ghost small" style={{ alignSelf: "flex-start" }} disabled={added.includes(dive.title)} onClick={() => ask(`About today's read, "${dive.title}": `)}>
         {added.includes(dive.title) ? "Added to your questions ✓" : "+ Add a question about this for my doctor"}
       </button>

@@ -1,3 +1,4 @@
+import type { DailyRead } from "../../shared/dailyRead";
 import type { Tag } from "../../shared/tags";
 import type { DayEntry } from "../../shared/dayEntry";
 import type { WearableDay } from "../../shared/wearable";
@@ -197,7 +198,7 @@ export const api = {
   dailyNote: (date: string, phase: string, context: unknown, refresh = false) =>
     call<{ line: string; plan?: DayPlan | null }>("daily-note", { method: "POST", json: { date, phase, context, refresh } }),
   deepDive: (date: string, key: string, context: unknown, refresh = false) =>
-    call<DeepDive>("deep-dive", { method: "POST", json: { date, key, context, refresh } }),
+    call<DailyRead>("deep-dive", { method: "POST", json: { date, key, context, refresh } }),
   memory: () => call<{ facts: Fact[] }>("ask"),
   saveMemory: (facts: Fact[]) => call<{ facts: Fact[] }>("ask", { method: "PUT", json: { facts } }),
   learn: (messages: ChatMsg[]) => call<{ added: string[]; facts: Fact[] }>("ask", { method: "POST", json: { learn: true, messages } }),
@@ -228,16 +229,6 @@ export interface DayPlan {
   todos: { t: string; why: string }[];
   partner: { t: string; why: string } | null;
   ask: string[];
-}
-
-export interface DeepDive {
-  title: string;
-  minutes: number;
-  opener?: string;
-  sections: { heading: string; body: string }[];
-  takeaways: string[];
-  signoff?: string;
-  tomorrow?: string;
 }
 
 /** Something Bloom remembers about you from chat. */

@@ -356,6 +356,18 @@ Screenshots 168–171.
 
 Screenshots 186–189.
 
+### P7. A daily read worth opening (Dec 24, 2026)
+
+- [x] About 100 words with "Go deeper", in place of the 450–600 word article. No opener, takeaways, sign-off or teaser.
+- [x] Remembers what it has said: the last 90 reads and 30 older articles go to the writer, and a repeated fact is sent back once for a rewrite (`draftProblems` in `shared/dailyRead.ts`, tested).
+- [x] Changing formats (your data, one study, myth or real, tonight's plate, around the world, coming up, tiny experiment and its 3-day check-in). Code picks up to three on offer, never one from the last 3 days; the writer sketches ideas, drops the familiar ones and writes the best.
+- [x] Her numbers are computed in code (`dataNotes`): caffeine, caffeine against sleep, nutrients, repeated foods, movement. Never temperature, heart rate, breathing, HRV or weight.
+- [x] Her read is hers. The partner gets a separate one, written for the partner, without her body data or what she told Ask (tested).
+- [x] "One thing today" remembers 45 days of tips instead of 10.
+- [ ] "More like this" / "Knew that", and staying quiet when there's nothing new.
+
+Screenshots 210–211.
+
 Open: the protein target (103 g) comes from the general goal formula; pregnancy guidance is about 71 g or more. Worth confirming which she wants shown.
 
 

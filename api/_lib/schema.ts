@@ -62,6 +62,17 @@ CREATE TABLE IF NOT EXISTS deep_dives (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- The short daily read (Dec 2026), one per reader: hers can use her food and sleep, the partner's never does.
+-- deep_dives stays as the memory of what the older, longer articles covered.
+CREATE TABLE IF NOT EXISTS daily_reads (
+  date        DATE NOT NULL,
+  role        TEXT NOT NULL,
+  key         TEXT,
+  content     JSONB NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (date, role)
+);
+
 -- Added for keepsakes: answers to the daily question, and one bump photo per pregnancy week.
 -- preg is the pregnancy's positive-test date, so a later pregnancy starts with a fresh album.
 CREATE TABLE IF NOT EXISTS journal (
