@@ -501,9 +501,6 @@ details.ref .tip-grid { margin-top: 0; }
 .faq details[open] summary::after { content: "−"; }
 .faq details p { padding: 0 0 12px; font-size: 15px; line-height: 1.6; }
 .deep-dive h3.dive-title { font-family: var(--serif); font-size: 22px; line-height: 1.25; margin-top: 4px; }
-.deep-dive h4 { font-size: 15px; font-weight: 700; margin: 0 0 6px; }
-.takeaways { background: var(--preg-soft); border-radius: 14px; padding: 12px 14px; }
-.takeaways .tip-label { margin-top: 0; }
 .nutrients { list-style: none; margin: 0; padding: 0; }
 .nutrients li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
 .nutrients li:last-child { border-bottom: 0; }
@@ -539,9 +536,8 @@ details.ref .tip-grid { margin-top: 0; }
 .change-track .you { position: absolute; top: -3px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
 
 /* ---------- deep dive, conversational ---------- */
-.dive-opener { font-family: var(--serif); font-size: 18px; line-height: 1.45; background: var(--preg-soft); border-radius: 16px 16px 16px 4px; padding: 12px 14px; }
-.deep-dive h4 { font-family: var(--serif); font-size: 18px; font-weight: 600; }
-.dive-signoff { font-style: italic; color: var(--muted); }
+.read-kind { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
+.dive-more { border-top: 1px solid var(--line); padding-top: 14px; }
 .dive-next { font-size: 14px; border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; }
 
 /* ---------- memory ---------- */
@@ -1235,7 +1231,7 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 .prenatal-taps.two .prenatal-row b { font-size: 14px; }
 .prenatal-taps.two .pr-check { width: 22px; height: 22px; }
 .dive-in { animation: fade 0.25s ease-out; }
-.dive-skel { display: grid; gap: 10px; min-height: 60vh; }
+.dive-skel { display: grid; gap: 10px; min-height: 30vh; }
 .dive-skel i { display: block; height: 12px; border-radius: 6px; background: var(--line); opacity: 0.6; }
 .read-page .back-link { color: var(--muted); text-decoration: none; }
 

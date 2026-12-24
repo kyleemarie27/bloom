@@ -43,10 +43,10 @@ export const SCHEMA = {
 const PLAN_PROMPT = `
 
 Also write today's plan, alongside the line:
-- "todos": exactly 3 small things for her to do today, each doable in minutes, best first. The FIRST one is the one Bloom shows her: if recentLogs has an entry dated today, it must directly help with what she logged there (a symptom, or her mood), concrete and specific (what, when, how much), never generic advice like "drink water" or "rest". With nothing logged today, make it the most useful thing for her exact gestational day. Make them all specific to her exact gestational day and to what she logged in the last few days. If she logged a symptom, at least one should directly help with it (a concrete remedy, food, position or habit with the reason). Use the week's to-do list and upcoming appointments when something is due. Each has "t" (an imperative under 90 characters, e.g. "Eat a few almonds before you get out of bed") and "why" (one short sentence with the reason or the science).
+- "todos": exactly 3 small things for her to do today, each doable in minutes, best first. The FIRST one is the one Bloom shows her: if recentLogs has an entry dated today, it must directly help with what she logged there (a symptom, or her mood), concrete and specific (what, when, how much), never generic advice like "drink water" or "rest". With nothing logged today, make it the most useful thing for her exact gestational day. Make them all specific to her exact gestational day and to what she logged in the last few days. If she logged a symptom, at least one should directly help with it (a concrete remedy, food, position or habit with the reason). Use the week's to-do list and upcoming appointments when something is due. Each has "t" (an imperative under 90 characters, e.g. "Eat a few almonds before you get out of bed") and "why" (one sentence of 15 words or fewer with the reason; never restate the tip).
 - "partner": one thing her partner can do today, written to the partner, matched to how she's doing (e.g. if she logged nausea: take over dinner and keep the kitchen smell-free). Refer to her by first name if given, otherwise "your partner"; no pronouns for her. "t" and "why" as above.
 - "ask": 3 short questions she might want to ask Bloom today, in her voice, about her symptoms or this exact stage (e.g. "Is it normal to be this bloated at 6 weeks?").
-- Never repeat or lightly reword anything in "recentlySuggested". Vary the kind of action day to day: food, movement, rest, body care, a practical task, connection, joy.
+- Never repeat or lightly reword anything in "recentlySuggested". If a symptom there comes up again, help with it a different way, one she probably hasn't heard, not the standard tip (crackers, ginger, small meals, water, rest). Vary the kind of action day to day: food, movement, rest, body care, a practical task, connection, joy.
 - Evidence-based and safe in pregnancy (ACOG, CDC). Nothing that needs a doctor's sign-off without saying so.`;
 
 const PLAN_ITEM = {
@@ -105,7 +105,7 @@ const FAKE_PLANS: DayPlan[] = [
 
 async function recentlySuggested(date: string): Promise<string[]> {
   const { rows } = await q<{ extra: DayPlan | null }>(
-    "SELECT extra FROM daily_notes WHERE date < $1 AND date >= ($1::date - 10) AND extra IS NOT NULL",
+    "SELECT extra FROM daily_notes WHERE date < $1 AND date >= ($1::date - 45) AND extra IS NOT NULL",
     [date],
   );
   return rows.flatMap((r) => [...(r.extra?.todos ?? []).map((t) => t.t), ...(r.extra?.partner ? [r.extra.partner.t] : [])]);

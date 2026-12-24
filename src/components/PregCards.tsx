@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { READ_FORMATS } from "../../shared/dailyRead";
 import { dayItems, nourish, totals } from "../../shared/food";
 import type { Gestation } from "../../shared/pregnancy";
 import type { Pregnancy } from "../../shared/types";
@@ -84,14 +85,14 @@ export function DailyRead({ g, preg, week }: { g: Gestation; preg: Pregnancy; we
   );
 }
 
-/** Today's read as one row: its title and length, one tap to open. */
+/** Today's read as one row: what kind it is and its point, one tap to open. */
 function ReadRow({ g, preg, week }: { g: Gestation; preg: Pregnancy; week: WeekContent }) {
   const { dive, err } = useDeepDive(g, preg, week);
   if (err) return null;
   return (
     <a className="read-row" href={`#/read/${g.weeks}`}>
       <span className="read-title">{dive ? dive.title : <span className="row muted"><span className="spin" /> Writing today's read…</span>}</span>
-      <span className="cap">Read{dive ? ` · ${dive.minutes || 4} min` : ""} ›</span>
+      <span className="cap">{dive ? READ_FORMATS[dive.format].label : "Read"} ›</span>
     </a>
   );
 }
