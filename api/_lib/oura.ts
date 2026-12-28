@@ -365,6 +365,24 @@ export async function syncOura(days = 10): Promise<number | null> {
           );
         }
       });
+      // Breathing rate for the last 3 years, read once so Ask can answer about any month. It fills only that
+      // column, and only where it's empty. 90 days at a time, since each night's sleep record is large.
+      if (!filled.has("breathing_history")) {
+        await part("breathing_history", async () => {
+          const chunks = Array.from({ length: 12 }, (_, i) => [addDays(end, -90 * (i + 1)), addDays(end, -90 * i + 1)]);
+          for (let i = 0; i < chunks.length; i += 4) {
+            const sleeps = await Promise.all(chunks.slice(i, i + 4).map(([a, b]) => get<Sleep>(t.access, "sleep", a, b)));
+            const rows = mergeNights([], sleeps.flat()).filter((n) => n.respRate != null);
+            if (!rows.length) continue;
+            await q(
+              `INSERT INTO wearable_days (date, resp_rate, source, updated_at)
+               SELECT d, r, 'oura', now() FROM unnest($1::date[], $2::numeric[]) AS x(d, r)
+               ON CONFLICT (date) DO UPDATE SET resp_rate=COALESCE(wearable_days.resp_rate, EXCLUDED.resp_rate)`,
+              [rows.map((n) => n.date), rows.map((n) => n.respRate)],
+            );
+          }
+        });
+      }
       if (granted(t, "workout")) {
         await part("workout", async () => {
           const list = await get<OuraWorkout>(t.access, "workout", filled.has("workout2") ? start : from("workout2"), addDays(end, 1));

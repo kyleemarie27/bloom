@@ -93,7 +93,7 @@ function useVisibleViewport(onChange: () => void) {
 
 /** The Ask tab: a full-page chat. `first` (from #/ask/<question>) is sent straight away in a new chat. */
 export function AskPage({ first }: { first: string | null }) {
-  const { model, dayLogs, lhTests, settings, aiEnabled, prediction, evidence, labs, meals, tags, workouts, weights, wearable, targets, goalInfo, scans, role } = useStore();
+  const { model, dayLogs, lhTests, settings, aiEnabled, prediction, evidence, labs, meals, tags, workouts, weights, wearable, targets, goalInfo, scans, role, syncOura } = useStore();
   const patterns = usePatterns();
   const pregnant = !!activePregnancy(settings);
   // Leaving Ask mid-typing must bring the tab bar back.
@@ -103,6 +103,11 @@ export function AskPage({ first }: { first: string | null }) {
   const toBottom = () => requestAnimationFrame(() => { const el = msgsRef.current; if (el) el.scrollTop = el.scrollHeight; });
   useVisibleViewport(toBottom);
   const partner = useViewer() === "partner";
+  // Last night's Oura numbers, when Ask is opened before Today (at most every 20 minutes).
+  useEffect(() => {
+    if (role === "me") syncOura().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [msgs, setMsgs] = useState<Msg[]>(() => (first ? [] : load()));
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);

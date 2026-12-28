@@ -141,7 +141,7 @@ export function buildBodyContext(x: {
     if (outByDay.has(d)) day.energyOutKcal = outByDay.get(d);
     if (w) {
       day.oura = Object.fromEntries(Object.entries({
-        sleepScore: w.sleepScore, hrvMs: w.hrv, restingHr: w.rhr,
+        sleepScore: w.sleepScore, hrvMs: w.hrv, restingHr: w.rhr, breathsPerMin: w.respRate,
         tempVsBaselineF: w.tempDev != null ? r1(w.tempDev * 1.8) : null,
         steps: w.steps, activeKcal: w.activeKcal, moveGoalKcal: w.activeTargetKcal,
         stressHighMin: w.stressHighMin, recoveryHighMin: w.recoveryHighMin, stressDay: w.stressSummary, resilience: w.resilience,

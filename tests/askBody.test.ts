@@ -8,7 +8,7 @@ const base = {
   tags: [{ date: "2026-12-06", name: "Alcohol", amount: 2 }] as any,
   workouts: [{ date: "2026-12-06", type: "walk", minutes: 20, kcal: 90, source: "oura" }] as any,
   weights: [{ date: "2026-12-06", lb: 138.4 }] as any,
-  wearable: [{ date: "2026-12-07", tempDev: 0.2, rhr: 55, hrv: 48, sleepScore: 78, activeKcal: 210, activeTargetKcal: 650 }] as any,
+  wearable: [{ date: "2026-12-07", tempDev: 0.2, rhr: 55, respRate: 14.8, hrv: 48, sleepScore: 78, activeKcal: 210, activeTargetKcal: 650 }] as any,
   targets: null, goalInfo: null, scans: [], patterns: [],
 };
 
@@ -23,6 +23,7 @@ describe("Ask's view of her body and habits", () => {
     expect(y.weightLb).toBe(138.4);
     const t = c.last14Days.find((d) => d.date === "2026-12-07") as any;
     expect(t.oura.tempVsBaselineF).toBe(0.4);
+    expect(t.oura.breathsPerMin).toBe(14.8);
     expect(t.oura.moveGoalKcal).toBe(650);
     expect(t.food.completeLog).toBe(false);
   });

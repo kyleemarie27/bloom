@@ -80,6 +80,20 @@ describe("Oura sync when one permission is unticked", () => {
   });
 });
 
+describe("breathing rate history", () => {
+  it("is read back 3 years once, then left alone", async () => {
+    const { syncOura } = await import("../api/_lib/oura");
+    refuse = new Set();
+    await syncOura(10);
+    const sleeps = asked.filter((a) => a.path === "sleep").map((a) => a.start).sort();
+    expect((Date.now() - Date.parse(sleeps[0])) / 86_400_000).toBeGreaterThan(1078);
+    expect(stored.filled).toContain("breathing_history");
+    asked.length = 0;
+    await syncOura(10);
+    expect(asked.filter((a) => a.path === "sleep")).toHaveLength(1);
+  });
+});
+
 describe("Oura tags", () => {
   it("land on her labels", async () => {
     const { ouraTagName } = await import("../shared/tags");
