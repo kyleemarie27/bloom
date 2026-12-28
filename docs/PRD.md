@@ -368,6 +368,8 @@ Screenshots 186–189.
 
 Screenshots 210–211.
 
+- [x] Ask reads Oura's overnight breathing rate (Dec 28, 2026): last night and the last 14 days in its snapshot, any date or monthly average through its look-ups. The first sync after this reads 3 years of history once. Main account only.
+
 Open: the protein target (103 g) comes from the general goal formula; pregnancy guidance is about 71 g or more. Worth confirming which she wants shown.
 
 

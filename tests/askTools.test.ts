@@ -23,7 +23,7 @@ vi.mock("../api/_lib/db", () => {
       if (text.includes("FROM meals") && text.includes("BETWEEN")) {
         return { rows: [{ date: "2026-11-02", slot: "dinner", kcal: 520, protein_g: 38, items: [{ name: "Salmon", amount: "5 oz", kcal: 290, proteinG: 31, fiberG: 0 }, { name: "Rice", kcal: 230, proteinG: 7, fiberG: 1 }] }] };
       }
-      if (text.includes("FROM wearable_days")) return { rows: [{ date: "2026-11-02", sleep_score: 81, hrv: "44.0", rhr: 58, temp_dev: "0.20", steps: 9000, active_kcal: 410, active_target_kcal: 500 }] };
+      if (text.includes("FROM wearable_days")) return { rows: [{ date: "2026-11-02", sleep_score: 81, hrv: "44.0", rhr: 58, resp_rate: "15.2", temp_dev: "0.20", steps: 9000, active_kcal: 410, active_target_kcal: 500 }] };
       if (text.includes("FROM tags")) return { rows: [{ date: "2026-11-02", name: "Alcohol", amount: "2.0", at: null }] };
       return { rows: [] };
     },
@@ -108,7 +108,8 @@ describe("Ask's look-ups", () => {
     expect(result).toMatchObject({ type: "tool_result", tool_use_id: "t1" });
     const day = JSON.parse(result.content).days[0];
     expect(day.foodTotals).toEqual({ kcal: 520, proteinG: 38, fiberG: 1, slots: ["dinner"] });
-    expect(day.oura).toMatchObject({ hrvMs: 44, moveGoalKcal: 500, tempVsBaselineF: 0.36 });
+    expect(day.oura).toMatchObject({ hrvMs: 44, breathsPerMin: 15.2, moveGoalKcal: 500, tempVsBaselineF: 0.36 });
+    expect(queries.find((x) => x.text.includes("FROM wearable_days"))!.text).toContain("resp_rate");
     expect(day.labels).toEqual(["Alcohol 2"]);
     // Journal reads only her own answers.
     expect(queries.find((x) => x.text.includes("FROM journal"))!.text).toContain("author='me'");
