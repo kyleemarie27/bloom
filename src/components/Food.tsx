@@ -12,35 +12,34 @@ const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
 const RECENT_MS = 36 * 3600_000;
 
 /**
- * Calories against the day's range: a soft band for the range and a fill for what's eaten.
- * No red, ever: past the range the fill just keeps going in the same color.
+ * One meter for calories, protein, carbs, fat and caffeine, so they read the same way: the goal (or the top
+ * of the range) always sits at 80% of the bar, and its marks stay visible over the fill. No red, ever: past
+ * the goal the fill just keeps going, and the scale only stretches when it would run off the end.
  */
-export function RangeBar({ value, low, high, label, unit = "kcal" }: { value: number; low: number; high: number; label: string; unit?: string }) {
-  const max = Math.max(high * 1.2, value * 1.05, 1);
+export function Meter({ value, low, high, label, unit, past = false, word = "goal" }: { value: number; low?: number; high: number; label: string; unit: string; past?: boolean; word?: "goal" | "limit" }) {
+  const max = Math.max(high * 1.25, value * 1.02, 1);
   const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
+  const range = low !== undefined && Math.round(low) !== Math.round(high);
+  const goal = range ? `${fmt(low!)}–${fmt(high)}` : fmt(high);
   return (
-    <div className="food-bar" role="img" aria-label={`${label}: ${fmt(value)} ${unit}, range ${fmt(low)} to ${fmt(high)}`}>
-      <div className="row between small"><span>{label}</span><span><b>{fmt(value)}</b> <span className="muted">/ {low === high ? fmt(high) : `${fmt(low)}–${fmt(high)}`} {unit}</span></span></div>
+    <div className="food-bar" role="img" aria-label={`${label}: ${fmt(value)} ${unit}, ${range ? `range ${fmt(low!)} to ${fmt(high)}` : `${word} ${fmt(high)}`}`}>
+      <div className="row between small"><span>{label}</span><span><b>{fmt(value)}</b> <span className="muted">/ {goal} {unit}</span></span></div>
       <div className="food-track">
-        <span className="food-range" style={{ left: pct(low), width: `calc(${pct(high)} - ${pct(low)})` }} />
-        <span className="food-fill" style={{ width: pct(value) }} />
+        {range && <span className="food-range" style={{ left: pct(low!), width: `calc(${pct(high)} - ${pct(low!)})` }} />}
+        <span className={`food-fill${past ? " past" : ""}`} style={{ width: pct(value) }} />
+        {range && <span className="food-mark" style={{ left: pct(low!) }} />}
+        <span className="food-mark" style={{ left: pct(high) }} />
       </div>
     </div>
   );
 }
 
-/** A plain progress bar toward a target, with the floor marked when there is one. */
-export function MacroBar({ value, target, floor, label }: { value: number; target: number; floor?: number; label: string }) {
-  const max = Math.max(target * 1.25, value, 1);
-  return (
-    <div className="food-bar" role="img" aria-label={`${label}: ${fmt(value)} of ${fmt(target)} g`}>
-      <div className="row between small"><span>{label}</span><span><b>{fmt(value)}</b> <span className="muted">/ {fmt(target)} g</span></span></div>
-      <div className="food-track thin">
-        {floor ? <span className="food-floor" style={{ left: `${(floor / max) * 100}%` }} title={`Floor ${floor} g`} /> : null}
-        <span className="food-fill" style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
-      </div>
-    </div>
-  );
+export function RangeBar({ unit = "kcal", ...p }: { value: number; low: number; high: number; label: string; unit?: string }) {
+  return <Meter {...p} unit={unit} />;
+}
+
+export function MacroBar({ value, target, label }: { value: number; target: number; label: string }) {
+  return <Meter value={value} high={target} label={label} unit="g" />;
 }
 
 /** The weekly review: a small change already applied, or a bigger one waiting for one tap. */
@@ -96,7 +95,7 @@ export function FoodCard() {
       {t ? (
         <>
           <RangeBar value={eaten.kcal} low={t.rangeLow} high={t.rangeHigh} label="Calories" />
-          <MacroBar value={eaten.proteinG} target={t.proteinG} floor={t.proteinFloorG} label="Protein" />
+          <MacroBar value={eaten.proteinG} target={t.proteinG} label="Protein" />
         </>
       ) : <p className="muted small">Your calorie range shows after a weigh-in.</p>}
       <CaffeineMeter today={today} />

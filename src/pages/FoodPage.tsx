@@ -44,11 +44,11 @@ export function FoodPage({ date: arg }: { date?: string }) {
         {t ? (
           <>
             <RangeBar value={eaten.kcal} low={t.rangeLow} high={t.rangeHigh} label="Calories" />
-            <MacroBar value={eaten.proteinG} target={t.proteinG} floor={t.proteinFloorG} label="Protein" />
+            <MacroBar value={eaten.proteinG} target={t.proteinG} label="Protein" />
             {t.carbRangeG
               ? <RangeBar value={eaten.carbsG} low={t.carbRangeG[0]} high={t.carbRangeG[1]} label="Carbs" unit="g" />
               : <MacroBar value={eaten.carbsG} target={t.carbsG} label="Carbs" />}
-            <MacroBar value={eaten.fatG} target={t.fatG} floor={t.fatFloorG} label="Fat" />
+            <MacroBar value={eaten.fatG} target={t.fatG} label="Fat" />
             <p className="small coach-line">{foodLine(t, eaten, new Date().getHours())}</p>
             <TodayLine t={t} at={row?.changedAt} />
             {mode !== "pregnancy" && <p className="tiny muted">{goalInfo?.headline}. {phaseLean(mode, phase, goalInfo?.firstCycleAfterLoss)}</p>}

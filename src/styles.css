@@ -1009,8 +1009,10 @@ i.ld-pending { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mute
 .food-bar { display: flex; flex-direction: column; gap: 5px; }
 .food-track { position: relative; height: 12px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .food-track.thin { height: 7px; }
-.food-range { position: absolute; top: 0; bottom: 0; background: var(--follicular-soft); box-shadow: inset 1px 0 0 var(--follicular), inset -1px 0 0 var(--follicular); }
+.food-range { position: absolute; top: 0; bottom: 0; background: var(--follicular-soft); }
+.food-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.6; }
 .food-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--brand); opacity: 0.85; }
+.food-fill.past { background: var(--caution); }
 .food-fill.soft { background: var(--follicular); opacity: 0.7; }
 .food-floor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0.35; z-index: 1; }
 .coach-line { font-family: var(--serif); font-size: 17px; line-height: 1.35; }
@@ -1251,10 +1253,6 @@ button.cap-link { background: none; border: 0; padding: 0; cursor: pointer; font
 
 /* Caffeine meter on Today: today against 200 mg, a 7-day strip. Past the line turns clay, never red. */
 .caffeine { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-.caffeine-track { overflow: visible; }
-.caffeine-fill { background: var(--accent); opacity: 0.9; }
-.caffeine.past .caffeine-fill { background: var(--caution); }
-.caffeine-limit { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.55; border-radius: 1px; }
 .caffeine-foot { align-items: center; gap: 8px; }
 .caffeine-line { margin: 0; flex: 1; }
 .caffeine-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
