@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays, localToday } from "../../shared/dates";
-import { gaLabel, gaLong, type Gestation } from "../../shared/pregnancy";
+import { gaLabel, gaLong, knownToDoctor, type Gestation } from "../../shared/pregnancy";
 import { personalGestation, scansForAi, timelineForAi } from "../../shared/scans";
 import type { Pregnancy } from "../../shared/types";
 import { weekContent, type WeekContent } from "../content/pregnancy";
@@ -20,7 +20,8 @@ type Src = Pick<ReturnType<typeof useStore>, "byDate" | "meals" | "wearable" | "
 function diveFor(date: string, preg: Pregnancy, src: Src) {
   const g = personalGestation(date, preg);
   const week = weekContent(g.weeks);
-  const key = `read1-${gaLabel(g).replace(" ", "")}`;
+  const known = knownToDoctor([...src.byDate.values()], preg, date);
+  const key = `read1-${gaLabel(g).replace(" ", "")}${known.length ? `-k${known.map((k) => k.replace(/\W/g, "")).join("-")}` : ""}`;
   const context = {
     pregnant: true,
     today: date,
@@ -34,6 +35,7 @@ function diveFor(date: string, preg: Pregnancy, src: Src) {
     alreadyInTheApp: [week.headline, week.days[Math.max(0, Math.min(6, g.days))], ...week.baby.map((b) => b.t)],
     upcomingAppointments: preg.appointments.filter((a) => a.date >= date).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2).map((a) => ({ date: a.date, title: a.title })),
     recentLabs: src.labs.filter((l) => l.date >= addDays(date, -60)).slice(-12).map((l) => ({ date: l.date, test: l.test })),
+    doctorAlreadyKnows: known,
     recentLogs: [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(date, -n)).map((d) => {
       const l = src.byDate.get(d);
       return l ? { date: d, symptoms: l.symptoms, mood: l.mood, ...l.preg } : null;

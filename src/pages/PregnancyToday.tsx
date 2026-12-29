@@ -12,6 +12,7 @@ import { TodaysQuestion } from "../components/TodaysQuestion";
 import { DuelCard } from "../components/DuelCard";
 import { useEffect } from "react";
 import { useStore } from "../lib/store";
+import { useViewer } from "../lib/viewer";
 import { newId, usePregnancy, useSavePregnancy, type Timeline } from "../lib/pregnancy";
 
 /**
@@ -82,6 +83,7 @@ const LEVEL_LABEL = { urgent: "Call now", call: "Call your doctor today", mentio
 
 export function Alerts({ flags, preg }: { flags: PregFlag[]; preg: Pregnancy }) {
   const save = useSavePregnancy();
+  const mine = useViewer() !== "partner";
   const asked = (f: PregFlag) => preg.questions.some((q) => q.text.startsWith(f.title));
   const ask = (f: PregFlag) =>
     save({ questions: [...preg.questions, { id: newId(), text: `${f.title} (logged ${prettyDate(f.date)})`, created: localToday(), done: null }] });
@@ -95,6 +97,11 @@ export function Alerts({ flags, preg }: { flags: PregFlag[]; preg: Pregnancy }) 
           {f.level !== "urgent" && (
             <button className="btn ghost small alert-ask" onClick={() => ask(f)} disabled={asked(f)}>
               {asked(f) ? "On the questions list ✓" : "+ Add to the questions for the doctor"}
+            </button>
+          )}
+          {f.level !== "urgent" && mine && (
+            <button className="btn ghost small alert-ask" onClick={() => save({ handled: { ...preg.handled, [f.id]: f.date } })}>
+              My doctor knows
             </button>
           )}
         </div>

@@ -13,7 +13,7 @@ import { PHASE_NAME, phaseFor, type CycleModel } from "../../shared/cycle";
 import { addDays, diffDays } from "../../shared/dates";
 import { healthChecks } from "../../shared/health";
 import { patternFor } from "../../shared/patterns";
-import { activePregnancy, gaLong, gestation, pregnancyFlags, standardSchedule } from "../../shared/pregnancy";
+import { activePregnancy, gaLong, gestation, knownToDoctor, pregnancyFlags, standardSchedule } from "../../shared/pregnancy";
 import { scansForAi, timelineForAi } from "../../shared/scans";
 import { DEFAULT_WAIT_LIST, type DayLog, type LhTest, type Settings } from "../../shared/types";
 import { waitListActive } from "./cycleToday";
@@ -40,6 +40,7 @@ export function buildAskContext(model: CycleModel, logs: DayLog[], lhTests: LhTe
         .filter((l) => l.date >= since)
         .map(({ date, symptoms, mood, notes, preg: p }) => ({ date, symptoms, mood, notes, ...p })),
       warningFlags: pregnancyFlags(logs, preg, today).map((f) => ({ level: f.level, title: f.title, date: f.date })),
+      doctorAlreadyKnows: knownToDoctor(logs, preg, today),
       appointments: preg.appointments.map((a) => ({ date: a.date, title: a.title })),
       openQuestionsForDoctor: preg.questions.filter((q) => !q.done).map((q) => q.text),
       typicalScheduleNow: standardSchedule(preg).filter((s) => s.to >= today).slice(0, 4).map((s) => `${s.title} (weeks ${s.fromWeek}-${s.toWeek})`),

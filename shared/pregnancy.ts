@@ -179,14 +179,31 @@ export interface PregFlag {
 const has = (l: DayLog | undefined, s: string) => !!l?.symptoms?.some((x) => x.toLowerCase() === s.toLowerCase());
 
 /**
+ * Her doctor already knows: she tapped "My doctor knows", or she's had a scan on or after the day she
+ * logged light bleeding. Anything logged on a later day shows again, and urgent cards always show.
+ */
+export function doctorKnows(f: PregFlag, preg: Pregnancy): boolean {
+  if (f.level === "urgent") return false;
+  if ((preg.handled?.[f.id] ?? "") >= f.date) return true;
+  return f.id === "bleeding" && !!preg.scans?.some((s) => s.date >= f.date);
+}
+
+/** Recent warning signs her doctor already knows about, so the AI doesn't send her back to the phone. */
+export function knownToDoctor(logs: DayLog[], preg: Pregnancy, today: string): string[] {
+  return pregnancyFlags(logs, preg, today, true).filter((f) => doctorKnows(f, preg)).map((f) => `${f.id}, logged ${f.date}`);
+}
+
+/**
  * Warning signs in the last few days of logs, using the "call your provider" lists from ACOG
  * and the NHS. General information, not a diagnosis; anything urgent says so plainly.
+ * Non-urgent ones clear once her doctor knows (see doctorKnows); `all` keeps them, for the visit summary.
  */
-export function pregnancyFlags(logs: DayLog[], preg: Pregnancy, today: string): PregFlag[] {
+export function pregnancyFlags(logs: DayLog[], preg: Pregnancy, today: string, all = false): PregFlag[] {
   const since = addDays(today, -2);
   const recent = logs.filter((l) => l.date >= since && l.date <= today && l.date >= preg.lmp).sort((a, b) => b.date.localeCompare(a.date));
   const flags: PregFlag[] = [];
   const add = (f: PregFlag) => {
+    if (!all && doctorKnows(f, preg)) return;
     if (!flags.some((x) => x.id === f.id)) flags.push(f);
   };
 

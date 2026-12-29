@@ -127,7 +127,7 @@ function VisitSummary({ preg }: { preg: Pregnancy }) {
   const [to, setTo] = useState(today);
   const logs = useMemo(() => dayLogs.filter((l) => l.date >= from && l.date <= to), [dayLogs, from, to]);
   const s = useMemo(() => summarize(logs), [logs]);
-  const flags = pregnancyFlags(dayLogs, preg, today);
+  const flags = pregnancyFlags(dayLogs, preg, today, true);
   const g = gestation(today, preg);
   const cycleLen = model.avgCycleLength;
   const span = diffDays(to, from) + 1;
