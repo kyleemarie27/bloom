@@ -90,6 +90,8 @@ export interface Pregnancy {
   timeline?: "dates" | "body" | null;
   /** The ovulation day the due date was set from, when dueDateSource is "ovulation" and it was entered by hand. */
   ovulationDate?: string | null;
+  /** Warning cards she's told her doctor about: flag id → the latest logged day that covers. Urgent ones never count. */
+  handled?: Record<string, string> | null;
   /** First names, so the partner view can say "How Kylee is doing" instead of guessing pronouns. */
   momName?: string | null;
   partnerName?: string | null;

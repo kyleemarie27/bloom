@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildModel, timeline } from "../shared/cycle";
 import { addDays } from "../shared/dates";
-import { babySize, dueDateFrom, gestation, pregnancyFlags, standardSchedule } from "../shared/pregnancy";
+import { babySize, dueDateFrom, gestation, knownToDoctor, pregnancyFlags, standardSchedule } from "../shared/pregnancy";
 import { DEFAULT_SETTINGS, type DayLog, type LhTest, type Pregnancy } from "../shared/types";
 import { ART } from "../src/components/art";
 import { WEEKS } from "../src/content/pregnancy";
@@ -104,6 +104,25 @@ describe("pregnancyFlags", () => {
     const later = "2027-02-10"; // 21+ weeks
     expect(pregnancyFlags([day({ date: later, preg: { bpSys: 145, bpDia: 92 } })], p, later)[0]).toMatchObject({ id: "bp-high", level: "call" });
     expect(pregnancyFlags([day({ date: later, preg: { bpSys: 165, bpDia: 100 } })], p, later)[0]).toMatchObject({ id: "bp-severe", level: "urgent" });
+  });
+
+  it("clears a non-urgent card once her doctor knows, and brings it back for a later day", () => {
+    const spot = [day({ preg: { bleeding: "spotting" } })];
+    const scan = (date: string) => ({ ...p, scans: [{ id: "s", date }] }) as typeof p;
+    expect(pregnancyFlags(spot, scan("2026-10-12"), "2026-10-13")).toEqual([]);
+    expect(pregnancyFlags(spot, scan("2026-10-11"), "2026-10-13")).toHaveLength(1);
+    const told = { ...p, handled: { bleeding: "2026-10-12" } };
+    expect(pregnancyFlags(spot, told, "2026-10-13")).toEqual([]);
+    expect(knownToDoctor(spot, told, "2026-10-13")).toEqual(["bleeding, logged 2026-10-12"]);
+    // The visit summary keeps it.
+    expect(pregnancyFlags(spot, told, "2026-10-13", true)).toHaveLength(1);
+    expect(pregnancyFlags([...spot, day({ date: "2026-10-13", preg: { bleeding: "spotting" } })], told, "2026-10-13")).toHaveLength(1);
+  });
+
+  it("never hides an urgent card", () => {
+    const told = { ...p, handled: { bleeding: "2026-10-12", "bleeding-heavy": "2026-10-12" }, scans: [{ id: "s", date: "2026-10-12" }] } as typeof p;
+    expect(pregnancyFlags([day({ preg: { bleeding: "heavy" } })], told, "2026-10-12")[0]).toMatchObject({ level: "urgent" });
+    expect(pregnancyFlags([day({ preg: { bleeding: "spotting", pain: "strong" } })], told, "2026-10-12")[0]).toMatchObject({ level: "urgent" });
   });
 
   it("ignores logs older than a few days", () => {

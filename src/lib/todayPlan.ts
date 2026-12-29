@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addDays } from "../../shared/dates";
-import { gaLabel, gaLong, standardSchedule, type Gestation } from "../../shared/pregnancy";
+import { gaLabel, gaLong, knownToDoctor, standardSchedule, type Gestation } from "../../shared/pregnancy";
 import { personalGestation, scansForAi, timelineForAi } from "../../shared/scans";
 import type { DayLog, Pregnancy } from "../../shared/types";
 import { weekContent, type WeekContent } from "../content/pregnancy";
@@ -49,6 +49,7 @@ function context(date: string, g: Gestation, preg: Pregnancy, week: WeekContent,
     weekToDoList: week.todo.map((t) => t.t),
     upcomingAppointments: preg.appointments.filter((a) => a.date >= date).slice(0, 3).map((a) => `${a.date}: ${a.title}`),
     typicallyDueSoon: standardSchedule(preg).filter((s) => s.to >= date).slice(0, 3).map((s) => `${s.title} (weeks ${s.fromWeek}-${s.toWeek})`),
+    doctorAlreadyKnows: knownToDoctor([...byDate.values()], preg, date),
     recentLogs: days.map((d) => {
       const l = byDate.get(d);
       return l ? { date: d, symptoms: l.symptoms, mood: l.mood, ...l.preg } : null;
@@ -72,7 +73,9 @@ export function useTodayPlan(date: string, p: { g: Gestation; preg: Pregnancy; w
   // she says she is: once after the first check-in, and again if she changes it.
   const today = byDate.get(date);
   const checkIn = today ? `${today.symptoms ?? ""}|${today.mood ?? ""}` : "";
-  const liveKey = g ? `preg-${gaLabel(g).replace(" ", "")}${checkIn.replace(/\|/g, "") ? `-c${hash(checkIn)}` : ""}` : "";
+  // Rewritten once her doctor knows about something, so the line stops asking her to call.
+  const known = p ? knownToDoctor([...byDate.values()], p.preg, date).join("|") : "";
+  const liveKey = g ? `preg-${gaLabel(g).replace(" ", "")}${known ? `-k${hash(known)}` : ""}${checkIn.replace(/\|/g, "") ? `-c${hash(checkIn)}` : ""}` : "";
   const key = useSettled(liveKey);
 
   useEffect(() => {
