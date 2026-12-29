@@ -3,6 +3,7 @@ import { CAFFEINE_LIMIT_MG, DRINKS, caffeineDay, caffeineWeek, drinkItem, type D
 import { dayItems, slotFor } from "../../shared/food";
 import { api } from "../lib/api";
 import { useStore } from "../lib/store";
+import { Meter } from "./Food";
 
 /** The caffeine meter on Today: today's mg against 200, the last seven days, and a one-tap drink log. */
 export function CaffeineMeter({ today }: { today: string }) {
@@ -10,21 +11,10 @@ export function CaffeineMeter({ today }: { today: string }) {
   const [open, setOpen] = useState(false);
   const d = caffeineDay(dayItems(meals, today));
   const week = caffeineWeek(meals, today);
-  const max = Math.max(CAFFEINE_LIMIT_MG * 1.5, d.mg * 1.05);
-  const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`;
   const wmax = Math.max(CAFFEINE_LIMIT_MG * 1.5, ...week.map((w) => w.mg));
   return (
     <div className={`caffeine${d.past ? " past" : ""}`}>
-      <div className="food-bar" role="img" aria-label={`Caffeine: ${d.mg} of ${CAFFEINE_LIMIT_MG} mg today`}>
-        <div className="row between small">
-          <span>Caffeine</span>
-          <span><b>{d.mg}</b> <span className="muted">/ {CAFFEINE_LIMIT_MG} mg</span></span>
-        </div>
-        <div className="food-track caffeine-track">
-          <span className="food-fill caffeine-fill" style={{ width: pct(d.mg) }} />
-          <span className="caffeine-limit" style={{ left: pct(CAFFEINE_LIMIT_MG) }} title={`${CAFFEINE_LIMIT_MG} mg`} />
-        </div>
-      </div>
+      <Meter value={d.mg} high={CAFFEINE_LIMIT_MG} label="Caffeine" unit="mg" past={d.past} word="limit" />
       <div className="row between caffeine-foot">
         <p className="tiny muted caffeine-line">{d.line}</p>
         <button className="btn small ghost" onClick={() => setOpen(true)}>＋ Drink</button>
